@@ -98,7 +98,7 @@ if($item_type == "invoice" && is_numeric($item_id)){
 
 $inst_table = new Table();
 
-$QUERY = "SELECT credit, status FROM cc_card WHERE username = '" . $_SESSION["pr_login"] ."' AND uipass = '" . $_SESSION["pr_password"] . "'";
+$QUERY = "SELECT credit, status, username, useralias, UNIX_TIMESTAMP(creationdate) creationdate, email FROM cc_card WHERE username = '" . $_SESSION["pr_login"] ."' AND uipass = '" . $_SESSION["pr_password"] . "'";
 
 $customer_info = $inst_table -> SQLExec($DBHandle, $QUERY);
 
@@ -115,6 +115,7 @@ if ($customer_info[0][1] != "1" && $customer_info[0][1] != "8") {
 
 $credit_cur = $customer_info[0][0] / $mycur;
 $credit_cur = round($credit_cur, 3);
+$customer_info = $customer_info[0];
 
 
 
@@ -129,9 +130,9 @@ $payment_modules = new payment;
 
 ?>
 <script language="javascript">
-function checkamount()
+function checkamount(form)
 {
- 	if (document.checkout_amount.amount == "")
+	if (form.amount.value == "")
 	{
 		alert('Please enter some amount.');
 		return false;
@@ -184,7 +185,6 @@ function rowOutEffect(object) {
 <br>
 
 
-    <table width="80%" cellspacing="0" cellpadding="2" align=center>
 <?php
     $selection = $payment_modules->selection();
 ?>
@@ -235,81 +235,57 @@ function rowOutEffect(object) {
 <?php
     }
 ?>
-  <table class="infoBox" width="85%" cellspacing="0" cellpadding="2" align=center rules=rows>
+  <style type="text/css">
+    #checkout-payment-methods td { padding-right:18px; }
+  </style>
+  <table id="checkout-payment-methods" class="infoBox" width="85%" cellspacing="0" cellpadding="2" align=center rules=rows>
 <?php
     if ($A2B->config["epayment_method"]['enable'] && $ACXPAYMENT_HISTORY >0) {
-    $radio_buttons = 0;
     $form_action_url = tep_href_link("checkout_confirmation", '', 'SSL');
     for ($i=0, $n=sizeof($selection); $i<$n; $i++) {
-    echo tep_draw_form('checkout_amount'.$i, $form_action_url, 'post', 'onsubmit="checkamount()"');
+        $form_id = 'checkout_amount'.$i;
+        $payment_fields = isset($selection[$i]['fields']) && is_array($selection[$i]['fields']) ? $selection[$i]['fields'] : array();
 ?>
-<tr>
-  <td><table width="100%" border="0" cellspacing="0" cellpadding="2">
-	<input name="item_id" type=hidden value="<?php echo $item_id?>">
-	<input name="item_type" type=hidden value="<?php echo $item_type?>">
-	<input name="payment" type=hidden value="<?php echo $selection[$i]['id']?>">
-    <tr height="50px">
-      <td width="150px" align=center>
-	<?php echo $SPOT[$selection[$i]['id']];?>
-      </td>
-      <td class="main" colspan="2" align=left>
-	<font class="fontstyle_002"><?php echo gettext("Refill");?> :</font>
-	<input class="form_input_text" name="amount" size="10" maxlength="10">
+<tr height="50px">
+  <td width="150px" align="center"><?php echo $SPOT[$selection[$i]['id']]; ?></td>
+  <td class="main" align="left" nowrap>
+    <form name="<?php echo $form_id; ?>" id="<?php echo $form_id; ?>" action="<?php echo tep_output_string($form_action_url); ?>" method="post" onsubmit="return checkamount(this)" style="margin:0;">
+      <?php echo tep_draw_hidden_field('item_id', $item_id); ?>
+      <?php echo tep_draw_hidden_field('item_type', $item_type); ?>
+      <?php echo tep_draw_hidden_field('payment', $selection[$i]['id']); ?>
+      <font class="fontstyle_002"><?php echo gettext("Refill"); ?> :</font>
+      <input class="form_input_text" name="amount" size="10" maxlength="10">
 <?php
         if (isset($selection[$i]['error'])) {
+            echo $selection[$i]['error'];
+        } elseif (count($payment_fields) == 1) {
+            echo $payment_fields[0]['field'];
+        } else {
+            echo tep_draw_hidden_field('wm_purse_type', mb_strtoupper(BASE_CURRENCY));
+            echo mb_strtoupper(BASE_CURRENCY);
+            foreach ($payment_fields as $field) {
 ?>
-	<class="main"><?php echo $selection[$i]['error']; ?>
+      <div class="main"><?php echo $field['title']; ?> <?php echo $field['field']; ?></div>
 <?php
-        } elseif (isset($selection[$i]['fields']) && is_array($selection[$i]['fields'])) {
-          if (sizeof($selection[$i]['fields'])>1){?>
-	<input name="wm_purse_type" type=hidden value="<?php echo mb_strtoupper(BASE_CURRENCY)?>">
-      <?php echo mb_strtoupper(BASE_CURRENCY)?>
-      </td>
-      <td style="padding-right:18px;" align=right>
-	<input type="submit" class="form_input_button" value=" <?php echo '>> '.gettext("Continue")?> " alt="Continue"  title="Continue">
-<?php	  }
-	if (sizeof($selection[$i]['fields'])==1) {
-	  echo $selection[$i]['fields'][0]['field'];?>
-      </td>
-      <td style="padding-right:18px;" align=right>
-	<input type="submit" class="form_input_button" value=" <?php echo '>> '.gettext("Continue")?> " alt="Continue"  title="Continue">
-      &nbsp;</td>
-<?php	}
-       else {?>
-      &nbsp;</td>
-    </tr>
-    <td width="150px"></td><td colspan="100%"><table width="100%" border="0" cellspacing="0" cellpadding="0"><tr><td>
-<?php
-       for ($j=0, $n2=sizeof($selection[$i]['fields']); $j<$n2; $j++) {
+            }
+        }
 ?>
-    <tr>
-      <td class="main" width="144px" align=left><?php echo $selection[$i]['fields'][$j]['title']?></td>
-      <td class="main" align=left><?php echo $selection[$i]['fields'][$j]['field']?></td>
-    </tr>
-<?php
-       }
-?>
-    </td></tr></table></td>
-<?php
-       }
-    } else {
-?>
-	<input name="wm_purse_type" type=hidden value="<?php echo mb_strtoupper(BASE_CURRENCY)?>">
-	<?php echo mb_strtoupper(BASE_CURRENCY)?>
-      </td>
-      <td style="padding-right:18px;" align=right>
-	<input type="submit" class="form_input_button" value=" <?php echo '>> '.gettext("Continue")?> " alt="Continue"  title="Continue">
-      &nbsp;</td>
-    </tr>
+    </form>
+  </td>
+  <td style="padding-right:18px;" align="left" nowrap>
+<?php if (!isset($selection[$i]['error'])) { ?>
+    <input type="submit" form="<?php echo $form_id; ?>" class="form_input_button" value=" <?php echo '>> '.gettext("Continue"); ?> " alt="Continue" title="Continue">
+<?php } ?>
+  </td>
+  <td width="100%"></td>
+</tr>
 <?php
     }
-?>
-</table>
-</td></tr>
-	</form>
-<?php
-    $radio_buttons++;
-  }}
+  if (!$static_amount && $A2B->config['epayment_method']['paypal_subscription_enabled'] == 1) {
+    $paypal_subscription_list = true;
+    include ("./lib/epayment/includes/paypal_subscription.php");
+  }
+  }
 ?>
 	</table>
 

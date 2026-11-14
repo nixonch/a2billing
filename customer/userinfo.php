@@ -87,10 +87,10 @@ if (!isset ($currencies_list[strtoupper($customer_info[22])][2]) || !is_numeric(
 
 $credit_cur = $customer_info[1] / $mycur;
 $credit_cur = round($credit_cur, 5);
-$useralias = $customer_info['useralias'];
-$creation_date = $customer_info['creationdate'];
-$username = $customer_info['username'];
 
+$aiphone_host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : (isset($_SERVER['SERVER_NAME']) ? $_SERVER['SERVER_NAME'] : '');
+$aiphone_utm_source = rawurlencode(trim((string) parse_url('http://' . $aiphone_host, PHP_URL_HOST), '[]'));
+$aiphone_promo_url = "https://chromewebstore.google.com/detail/pofkcckikkdhiieipefhkaelgnbdkcib?utm_source=" . $aiphone_utm_source . "&utm_medium=referral&utm_campaign=a2billing_customer_userinfo";
 
 $smarty->display('main.tpl');
 ?>
@@ -143,6 +143,11 @@ $smarty->display('main.tpl');
 			</td>
 			<td width="50%" nowrap="nowrap">
 			<br><font class="fontstyle_002"><?php echo gettext("BALANCE REMAINING");?> :</font><font class="fontstyle_007"> <?php display_refill_money($credit_cur,gettext($customer_info[22])); ?> </font>
+			<?php if ($A2B->config["epayment_method"]['enable'] && $ACXPAYMENT_HISTORY > 0) { ?>
+			<form action="checkout_payment.php" method="post" style="display:inline-block;margin:0 0 0 18px;">
+				<input type="submit" class="form_input_button" value="<?php echo gettext("BUY CREDIT"); ?>">
+			</form>
+			<?php } ?>
 			<br><br>
 			</td>
 			<?php
@@ -182,113 +187,22 @@ if(!empty($subscribe)){
 }
 ?>
 
-<?php if ($A2B->config["epayment_method"]['enable'] && $ACXPAYMENT_HISTORY >0){ ?>
-
-<br>
-
-<?php 
-	echo $PAYMENT_METHOD;
-?>
-
-<table style="width:80%;margin:0 auto;" cellspacing="0"  align="center" >
-	<tr>
-		<TD  valign="top" align="center" class="tableBodyRight"   >
-			<font size="2"><?php echo gettext("Click below to buy credit:");?> </font>
-		</TD>
-	</tr>
-	<tr>
-		<td align="center" colspan="2" class="tableBodyRight" >
-			<form action="checkout_payment" method="post" target="_blank">
-
-				<input type="submit" class="form_input_button" value="<?php echo gettext("BUY NOW");?>">
-				<br>
-			</form>
-		</td>
-	</tr>
-</table>
-
-<br/>
-<table style="width:80%;margin:0 auto;" cellspacing="0"  align="center" >
-	<?php
-	if($A2B->config['epayment_method']['paypal_subscription_enabled']==1){
-	    $vat= $_SESSION['vat'];
-	     $amount_subscribe = $A2B->config['epayment_method']['paypal_subscription_amount'];
-	    ?>
-	<tr background="<?php echo Images_Path; ?>/background_cells.gif" >
-		<TD  valign="top" align="center" class="tableBodyRight"   >
-			<font size="2"><?php echo gettext("Click below to subscribe an automated refill : ");?> </font>
-		    <?php
-		    $head_desc= $amount_subscribe." ".strtoupper(BASE_CURRENCY);
-		     if($vat>0)$head_desc .= " + ".(($vat/100)*$amount_subscribe)." ".strtoupper(BASE_CURRENCY).gettext(" of ").gettext("VAT")."";
-		     echo $head_desc;
-		     echo " (".gettext("for each")." ".$A2B->config['epayment_method']['paypal_subscription_period_number']." ";
-		     switch (strtoupper($A2B->config['epayment_method']['paypal_subscription_time_period'])) {
-			 case "D": echo gettext("Days");
-			     ;
-			     break;
-			 case "M": echo gettext("Months");
-			     break;
-			 case "Y": echo gettext("Years");
-			     break;
-			 default:
-			     break;
-		     }
-		     echo ")";
-		   ?>
-		</td>
-	</tr>
-	<tr>
-		<td align="center" colspan="2" class="tableBodyRight" >
-		    <img src="<?php echo KICON_PATH ?>/payments_paypal.gif" />
-		</td>
-	</tr>
-
-	<?php
-	    $desc = gettext("Automated refill")." ".$A2B->config['epayment_method']['paypal_subscription_amount']." ".strtoupper(BASE_CURRENCY);
-	    if($vat>0)$desc .= " + ".(($vat/100)*$amount_subscribe)." ".strtoupper(BASE_CURRENCY).gettext(" of ").gettext("VAT");
-	    $amount_subscribe = $amount_subscribe +(($vat/100)*$amount_subscribe);
-	    $key = securitykey(EPAYMENT_TRANSACTION_KEY, $username."^".$_SESSION["card_id"]."^".$useralias."^".$creation_date);
-	    $link= tep_href_link("A2B_recurring_payment?id=".$_SESSION["card_id"]."&key=".$key, '', 'SSL');
-	    $link_return= tep_href_link("userinfo?subscribe=true", '', 'SSL');
-	    $link_cancel= tep_href_link("userinfo?subscribe=false", '', 'SSL');
-	?>
-	
-	<tr>
-		<td align="center" colspan="2" class="tableBodyRight" >
-		    <form name="_xclick" action="<?php echo PAYPAL_PAYMENT_URL?>" method="post">
-		    <input type="hidden" name="cmd" value="_xclick-subscriptions">
-		    <input type="hidden" name="business" value="<?php echo $A2B->config['epayment_method']['paypal_subscription_account']?>">
-		    <input type="hidden" name="currency_code" value="<?php echo strtoupper(BASE_CURRENCY);?>">
-		    <input type="hidden" name="charset" value="UTF-8">
-		    <input type="hidden" name="lc" value="<?php echo LANG?>">
-		    <input type="hidden" name="email" value="<?php echo $customer_info[10]?>">
-		    <input type="hidden" name="no_shipping" value="1">
-		    <input type="hidden" name="no_note" value="1">
-		    <input type="hidden" name="notify_url" value="<?php echo $link?>">
-		    <input type="hidden" name="return" value="<?php echo $link_return?>">
-		    <?php echo tep_draw_hidden_field('cbt', gettext('Return to ').STORE_NAME); ?>
-		    <input type="hidden" name="cancel_return" value="<?php echo $link_cancel?>">
-		    <input type="hidden" name="item_name" value="<?php echo $desc?>">
-		    <input type="hidden" name="a3" value="<?php echo $amount_subscribe?>">
-		    <input type="hidden" name="p3" value="<?php echo $A2B->config['epayment_method']['paypal_subscription_period_number']?>">
-		    <input type="hidden" name="t3" value="<?php echo $A2B->config['epayment_method']['paypal_subscription_time_period']?>">
-		    <input type="hidden" name="src" value="1">
-		    <input type="hidden" name="sra" value="1">
-		    <input type="submit" class="form_input_button" value="<?php echo gettext("SUBSCRIPTION");?>">
-		    </form>
-		</td>
-	</tr>
-
-	<?php } ?>
-</table>
-
-
-
-
-<?php } else { ?>
-<br></br><br></br>
-
-<?php } ?>
+<style type="text/css">
+.aiphone-promo {
+    display: block;
+    width: 400px;
+    max-width: 100%;
+    margin: 10px auto 0;
+}
+.aiphone-promo img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+</style>
+<a class="aiphone-promo" href="<?php echo htmlspecialchars($aiphone_promo_url, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer">
+    <img src="images/aiphone-marquee-promo-1400x560-white-20261008-v4.png" width="400" height="160" alt="AiPhone — Your SIP, Your mobile. Click2Call + Conferencing">
+</a>
 </div>
 
 <?php
