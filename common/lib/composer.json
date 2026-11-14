@@ -1,19 +1,39 @@
 {
-  "name": "sipde.net/a2billing",
+  "name": "a2billing/a2billing",
   "description": "Phone billing system based on PHP",
   "require": {
-    "php": "^7.4 || ^8.0",
+    "php": "^5.6 || ^7.0 || ^8.0",
     "ext-gd": "*",
     "phpsysinfo/phpsysinfo": "^3.4.7",
     "mitoteam/jpgraph": "^10.5",
-    "adodb/adodb-php": "~5.22.12",
-    "smarty/smarty": "^5.0",
-    "guzzlehttp/guzzle": "^7.10",
-    "google/cloud-speech": "^0.24.0",
-    "google/cloud-storage": "^1.12",
+    "a2billing/google-integration": "^1.0",
+    "adodb/adodb-php": "~5.21.4 || ~5.22.12",
+    "smarty/smarty": "^3.1.48 || ^4.5.8 || ^5.0",
+    "guzzlehttp/guzzle": "^6.5.8 || ^7.10",
     "phpmailer/phpmailer": "^6.1",
-    "league/iso3166": "^4.0"
+    "league/iso3166": "^1.0.2 || ^2.1.5 || ^3.0 || ^4.0"
   },
+  "repositories": [
+    {
+      "type": "package",
+      "package": [
+        {
+          "name": "a2billing/google-integration",
+          "version": "1.0.1",
+          "type": "metapackage",
+          "require": {
+            "google/cloud-speech": "^0.24.0",
+            "google/cloud-storage": "^1.12"
+          }
+        },
+        {
+          "name": "a2billing/google-integration",
+          "version": "1.0.0",
+          "type": "metapackage"
+        }
+      ]
+    }
+  ],
   "license": "AGPL",
   "authors": [
     {
@@ -27,13 +47,12 @@
     }
   ],
   "config": {
-    "platform": { "php": "7.4.33" },
     "platform-check": true,
     "allow-plugins": false
   },
   "scripts": {
-    "post-install-cmd": "@php ../../addons/script/configure-phpsysinfo.php",
-    "post-update-cmd": "@php ../../addons/script/configure-phpsysinfo.php"
+    "post-install-cmd": "@php configure-phpsysinfo.php",
+    "post-update-cmd": "@php configure-phpsysinfo.php"
   },
   "minimum-stability": "stable",
   "prefer-stable" : true

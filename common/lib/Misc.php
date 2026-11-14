@@ -315,8 +315,8 @@ function getpost_ifset($test_vars) {
 		);
 	}
 	foreach ($test_vars as $test_var) {
+		global $$test_var;
 		if (isset ($_POST[$test_var])) {
-			global $$test_var;
 			$$test_var = $_POST[$test_var];
 			$$test_var = sanitize_data($$test_var);
 			if ($test_var == 'username' || $test_var == 'filterprefix' || $test_var == 'callerid' || $test_var == 'phonenumber' || $test_var == 'src') {
@@ -334,7 +334,6 @@ function getpost_ifset($test_vars) {
 
 			}
 		} elseif (isset ($_GET[$test_var])) {
-			global $$test_var;
 			$$test_var = $_GET[$test_var];
 			$$test_var = sanitize_data($$test_var);
 			//rebuild the search parameter to filter character to format card number
@@ -514,9 +513,10 @@ function display_money($value, $currency = BASE_CURRENCY) {
 }
 
 function display_refill_money($value, $currency = BASE_CURRENCY, $echoreturn = true) {
-	$body = explode(" ", $value);
+	$body = explode(" ", (string)$value);
 	if (isset($body[1]) && $body[1]!="1")
 		$currency = $body[1];
+	$value = (float)$body[0];
 	$tempval = 100*abs($value-floor($value));
 	$value = number_format($value, 5, '.', '');
 	$value = (round($tempval-floor($tempval),5) == 0) ? number_format($value, 2, '.', ' ') : rtrim(number_format($value, 5, '.', ' '), '0');
@@ -644,7 +644,7 @@ function display_minute($sessiontime) {
 }
 
 function display_2dec($var) {
-	echo number_format($var, 2);
+	echo number_format((float)$var, 2);
 }
 
 function display_2dec_percentage($var) {

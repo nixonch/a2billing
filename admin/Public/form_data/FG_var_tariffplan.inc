@@ -31,8 +31,10 @@
  * 
 **/
 
+$comp_date = $comp_date_plus = $val_dnidprefix = $val_calleridprefix = '';
 
-$json_data = $_POST["json_data"];
+
+$json_data = isset($_POST["json_data"]) ? $_POST["json_data"] : null;
 if (isset($json_data)) {
 	$json_data = stripslashes($json_data);
 	extract(json_decode($json_data,true,512));
@@ -187,7 +189,7 @@ $HD_Form -> AddEditElement (gettext("SELLER ID"),
 
 $HD_Form -> AddEditElement (gettext("ADD PREFIX"),
 			    "sellerdialprefix",
-			    "$value",
+			    '',
 			    "INPUT",
 			    "size=30 maxlength=20",
 			    "",

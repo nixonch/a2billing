@@ -414,7 +414,7 @@ class Table {
 		if ($func_table !="")
 			$this -> table = $func_table;
 		
-        $countFK = count($this->FK_TABLES);
+        $countFK = count((array)$this->FK_TABLES);
         for ($i = 0; $i < $countFK; $i++) {
             if ($this -> FK_DELETE == false && strpos($this -> FK_TABLES[$i], "cc_trunk_rand") === false) {
             	$QUERY = "UPDATE ".$this -> FK_TABLES[$i]." SET ".

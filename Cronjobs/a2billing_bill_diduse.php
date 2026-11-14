@@ -76,9 +76,6 @@ $verbose_level = 0;
 
 $groupcard = 5000;
 
-$A2B = new A2Billing();
-$A2B->load_conf($agi, NULL, 0, $idconfig);
-
 if ($A2B->config["database"]['dbtype'] == "postgres") {
 	$UNIX_TIMESTAMP = "date_part('epoch',";
 } else {
@@ -292,7 +289,7 @@ foreach ($res as $mydids) {
 	$user_mail_adrr = $mydids[6];
 	$user_card_id = $mydids[4];
 
-	if (!is_null($mail) && $mail_user && strlen($user_mail_adrr) > 5) {
+	if (!is_null($mail) && $mail_user && strlen((string)$user_mail_adrr) > 5) {
 	try {
 		$mail -> send($user_mail_adrr);
 	} catch (A2bMailException $e) {

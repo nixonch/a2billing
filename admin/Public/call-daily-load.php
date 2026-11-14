@@ -170,7 +170,7 @@ if (isset($fromstatsday_sday) && isset($fromstatsmonth_sday))
 if ($FG_DEBUG == 3) echo "<br>$date_clause<br>";
 
   
-if (strpos($SQLcmd, 'WHERE') > 0) { 
+if (strpos((string)$SQLcmd, 'WHERE') > 0) {
 	$FG_TABLE_CLAUSE = substr($SQLcmd,6).$date_clause; 
 } elseif (strpos($date_clause, 'AND') > 0) {
 	$FG_TABLE_CLAUSE = substr($date_clause,5); 

@@ -77,10 +77,6 @@ $verbose_level = 1;
 
 $groupcard = 5000;
 
-$A2B = new A2Billing();
-$A2B->load_conf($agi, NULL, 0, $idconfig);
-
-
 write_log(LOGFILE_CRONT_SUBSCRIPTIONFEE, basename(__FILE__) . ' line:' . __LINE__ . "[#### BATCH BEGIN ####]");
 
 if (!$A2B->DbConnect()) {
@@ -142,7 +138,7 @@ for ($page = 0; $page < $nbpagemax; $page++) {
     foreach ($result_subscriptions as $subscription) {
         $service_id = $subscription['service_id'];
         
-        if (!is_array($service_array[$service_id])) $service_array[$service_id] = array("totalcardperform" => 0 , "totalcredit" => 0 );
+        if (!isset($service_array[$service_id])) $service_array[$service_id] = array("totalcardperform" => 0 , "totalcredit" => 0 );
 
         $action = "";
 
@@ -189,7 +185,7 @@ for ($page = 0; $page < $nbpagemax; $page++) {
                 // paid : check if the system have to bill it again
                 $unix_bill_time = strtotime($subscription['next_billing_date']);
                 $unix_now = strtotime(date("d-m-Y"));
-                if ($unix_now>=$unix_limit){
+                if ($unix_now>=$unix_bill_time){
                     $action = "bill";
                 
                     $unix_startdate = strtotime($subscription['startdate']);
@@ -258,7 +254,7 @@ for ($page = 0; $page < $nbpagemax; $page++) {
                     $result = $instance_table->SQLExec($A2B->DBHandle, $QUERY, 0);
                     $mail = new Mail(Mail::$TYPE_SUBSCRIPTION_PAID,$card['id'] );
                     $mail -> replaceInEmail(Mail::$SUBSCRIPTION_FEE,$subscription['fee']);
-                    $mail -> replaceInEmail(Mail::$SUBSCRIPTION_ID,$subscription['id']);
+                    $mail -> replaceInEmail(Mail::$SUBSCRIPTION_ID,$subscription['service_id']);
                     $mail -> replaceInEmail(Mail::$SUBSCRIPTION_LABEL,$subscription['product_name']);
                     //update status to paid
 
@@ -304,7 +300,7 @@ for ($page = 0; $page < $nbpagemax; $page++) {
                     $mail -> replaceInEmail(Mail::$DAY_REMAINING_KEY, $billdaybefor_anniversary );
                     $mail -> replaceInEmail(Mail::$INVOICE_REF_KEY, $reference);
                     $mail -> replaceInEmail(Mail::$SUBSCRIPTION_FEE, $subscription['fee']);
-                    $mail -> replaceInEmail(Mail::$SUBSCRIPTION_ID, $subscription['id']);
+                    $mail -> replaceInEmail(Mail::$SUBSCRIPTION_ID, $subscription['service_id']);
                     $mail -> replaceInEmail(Mail::$SUBSCRIPTION_LABEL, $subscription['product_name']);
                     //insert charge
                     $QUERY = "INSERT INTO cc_charge (id_cc_card, amount, chargetype, id_cc_card_subscription, invoiced_status, description) VALUES ('" . $card['id'] . "', '" . $subscription['fee']  . "', '3','" . $subscription['card_subscription_id'] . "',1, '" . $subscription['product_name'] . "')";
@@ -344,9 +340,9 @@ for ($page = 0; $page < $nbpagemax; $page++) {
                 $result = $instance_table->SQLExec($A2B->DBHandle, $QUERY, 0);
                 if ($verbose_level >= 1)
 					echo "==> UPDATE CARD QUERY: 	$QUERY\n";
-                $mail = new Mail(Mail::$TYPE_SUBSCRIPTION_DISABLE_CARD, $subscription('card_id'));
+                $mail = new Mail(Mail::$TYPE_SUBSCRIPTION_DISABLE_CARD, $subscription['card_id']);
                 $mail -> replaceInEmail(Mail::$SUBSCRIPTION_FEE, $subscription['fee']);
-                $mail -> replaceInEmail(Mail::$SUBSCRIPTION_ID, $subscription['id']);
+                $mail -> replaceInEmail(Mail::$SUBSCRIPTION_ID, $subscription['service_id']);
                 $mail -> replaceInEmail(Mail::$SUBSCRIPTION_LABEL, $subscription['product_name']);
                 try {
                     $mail -> send();

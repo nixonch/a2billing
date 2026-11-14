@@ -291,8 +291,8 @@ function getRegistration($registration, $channelType = 'SIP'){
 		
 	}elseif($channelType == 'IAX2'){
 		$iax2Registration_arr = $registration;
-		$iaxRegistration_arrCount = count($iaxRegistration_arr);
-		$iaxRegistration_string = $iaxRegistration_arr[$iaxRegistration_arrCount - 1];
+		$iaxRegistration_arrCount = count($iax2Registration_arr);
+		$iaxRegistration_string = $iax2Registration_arr[$iaxRegistration_arrCount - 1];
 		$iaxRegistration = explode(' ', $iaxRegistration_string);
 		return $iaxRegistration[0];
 	}

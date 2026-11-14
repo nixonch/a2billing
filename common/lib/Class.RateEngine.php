@@ -34,7 +34,7 @@
  * 
 **/
 
-include_once (FSROOT."lib/Misc.php");
+include_once (dirname(__FILE__)."/Misc.php");
 
 class RateEngine
 {
@@ -60,6 +60,8 @@ class RateEngine
 	public $commission			= 0;
 	public $pos_dialingnumber		= true;
 	public $monfile			= false;
+	public $td;
+	public $prefixclause;
 
 	// List of dialstatus
 	public $dialstatus_rev_list;
@@ -79,8 +81,8 @@ class RateEngine
 		$this -> dialstatus		= '';
 		$this -> usedratecard		= '';
 		$this -> usedtrunk		= '';
-		$this -> lastcost		= '';
-		$this -> lastbuycost		= '';
+		$this -> lastcost		= 0;
+		$this -> lastbuycost		= 0;
 		$this -> pos_dialingnumber	= true;
 	}
 
@@ -113,10 +115,10 @@ class RateEngine
 
 		$mydnid = $mycallerid = "";
 		if (strlen($A2B->dnid)>=1) $mydnid = $A2B->dnid;
-		if (strlen($A2B->CallerID)>=1) $mycallerid = $A2B->CallerID;
+		if (strlen((string) $A2B->CallerID)>=1) $mycallerid = $A2B->CallerID;
 		if ($this->webui) $A2B -> debug( DEBUG, $agi, __FILE__, __LINE__, "[CC_asterisk_rate-engine - CALLERID : ".$A2B->CallerID."]",0);
 
-		$OUTOF_INTPREF_FORSURE = (strlen($A2B->myprefix)>0) ? " AND out_of_intern_prefix_for_sure = 0" : "" ;
+		$OUTOF_INTPREF_FORSURE = (strlen((string) $A2B->myprefix)>0) ? " AND out_of_intern_prefix_for_sure = 0" : "" ;
 		$DNID_SUB_QUERY = "AND 0 = (SELECT COUNT(dnidprefix) FROM cc_tariffgroup_plan RIGHT JOIN cc_tariffplan ON cc_tariffgroup_plan.idtariffplan=cc_tariffplan.id WHERE dnidprefix=SUBSTRING('$mydnid',1,length(dnidprefix)) AND idtariffgroup=$tariffgroupid ) ";
 		$CID_SUB_QUERY = "AND 0 = (SELECT count(calleridprefix) FROM cc_tariffgroup_plan RIGHT JOIN cc_tariffplan ON cc_tariffgroup_plan.idtariffplan=cc_tariffplan.id WHERE ('$mycallerid' LIKE CONCAT(calleridprefix,'%') OR calleridprefix LIKE '$mycallerid,%' OR calleridprefix LIKE '%,$mycallerid,%' OR calleridprefix LIKE '%,$mycallerid') AND idtariffgroup=$tariffgroupid )";
 		$max_len_prefix = min(strlen($phonenumber), 15);	// don't match more than 15 digits (the most I have on my side is 8 digit prefixes)
@@ -557,6 +559,10 @@ class RateEngine
 			$calling_party_timechargeb	= $agi->get_variable('TC_B', true);
 			$calling_party_stepchargec	= $agi->get_variable('SC_C', true);
 			$calling_party_timechargec	= $agi->get_variable('TC_C', true);
+			// Unset AGI variables are empty strings; absent charges and rates are zero.
+			if ($calling_party_rateinitial === '') $calling_party_rateinitial = 0;
+			if ($calling_party_connectcharge === '') $calling_party_connectcharge = 0;
+			if ($calling_party_disconnectcharge === '') $calling_party_disconnectcharge = 0;
 		}
 
 		// 2 KIND OF CALCULATION : PROGRESSIVE RATE & FLAT RATE
@@ -1195,43 +1201,20 @@ class RateEngine
 		    $QUERY = "INSERT INTO cc_call ($QUERY_COLUMN) VALUES ('{$A2B->uniqueid}', '{$A2B->channel}', ".
 			"$card_id, $card_caller, $card_called, '$idseller', '{$A2B->hostname}', ";
 
-		    if ($A2B->config["global"]['cache_enabled']) {
-			$QUERY .= " datetime( strftime('%s','now') - $sessiontime, 'unixepoch','localtime')";	
-		    } else {
-			if ($starttime) $QUERY .= "'$starttime' ";
-			else $QUERY .= "SUBDATE(CURRENT_TIMESTAMP, INTERVAL $sessiontime SECOND) ";
-		    }
+		    if ($starttime) $QUERY .= "'$starttime' ";
+		    else $QUERY .= "SUBDATE(CURRENT_TIMESTAMP, INTERVAL $sessiontime SECOND) ";
 
 		    $QUERY .= 	", '$sessiontime', $real_sessiontime, '$calledstation', $terminatecauseid, ";
-		    if ($A2B->config["global"]['cache_enabled']) {
-			$QUERY .= "datetime('now','localtime')";
-		    } else {
-			if ($starttime) $QUERY .= "ADDDATE('$starttime', INTERVAL $sessiontime SECOND) ";
-			else $QUERY .= "now()";
-		    }
+		    if ($starttime) $QUERY .= "ADDDATE('$starttime', INTERVAL $sessiontime SECOND) ";
+		    else $QUERY .= "now()";
 
 		    $QUERY .= " , '$signe_cc_call".a2b_round(abs($cost))."', ".
 					" $id_tariffgroup, $id_tariffplan, $id_ratecard, $trunk_id, '{$A2B->CallerID}', '$calltype', ".
 					" '$buycost', $id_card_package_offer, '{$A2B->dnid}', $calldestination, $id_did, $src_peername, $src_exten, $calledexten, ".a2b_round($this->margindillers).", ".a2b_round($this->commission).", '".$A2B->callback_id."')";
 
-		    if ($A2B->config["global"]['cache_enabled']) {
-			 //insert query in the cache system
-			$create = false;
-			if (! file_exists( $A2B -> config["global"]['cache_path']))
-				$create = true;
-			if ($db = sqlite_open($A2B -> config["global"]['cache_path'], 0666, $sqliteerror)) {
-			    if ($create)
-					sqlite_query($db,"CREATE TABLE cc_call ($QUERY_COLUMN)");
-			    sqlite_query($db,$QUERY);
-			    sqlite_close($db);
-			} else {
-				$A2B -> debug( ERROR, $agi, __FILE__, __LINE__, "[Error to connect to cache : $sqliteerror]\n");
-			}
-		    } else {
-			$result = $A2B->instance_table -> SQLExec ($A2B -> DBHandle, $QUERY, 0);
-			$A2B -> debug( INFO, $agi, __FILE__, __LINE__, "[CC_asterisk_stop : SQL: DONE : result=".$result."]");
-			$A2B -> debug( DEBUG, $agi, __FILE__, __LINE__, "[CC_asterisk_stop : SQL: $QUERY]");
-		    }
+		    $result = $A2B->instance_table -> SQLExec ($A2B -> DBHandle, $QUERY, 0);
+		    $A2B -> debug( INFO, $agi, __FILE__, __LINE__, "[CC_asterisk_stop : SQL: DONE : result=".$result."]");
+		    $A2B -> debug( DEBUG, $agi, __FILE__, __LINE__, "[CC_asterisk_stop : SQL: $QUERY]");
 		    if ($idseller > 0 && $buycost > 0) {
 			$QUERY = "UPDATE cc_card SET credit= credit+".a2b_round($buycost)." WHERE id=".$idseller;
 			$result = $A2B->instance_table -> SQLExec ($A2B -> DBHandle, $QUERY, 0);
@@ -1679,7 +1662,7 @@ class RateEngine
 					}
 				}
 				$this->pos_dialingnumber = max(strpos($ipaddress, '%dialingnumber%'),strpos($ipaddress, '%none%'));
-				$ipaddress = str_replace("%cardnumber%", $A2B->cardnumber, $ipaddress);
+				$ipaddress = str_replace("%cardnumber%", (string)$A2B->cardnumber, $ipaddress);
 				$ipaddress = str_replace("%none%", '', $ipaddress);
 				if (strncmp($destination, $prefix, strlen($prefix)) == 0 && strlen($prefix) > 1) {
 					$prefix="";
@@ -1753,7 +1736,7 @@ class RateEngine
 				$dialstr = $channel.$dialparams;
 				//ADDITIONAL PARAMETER 			%dialingnumber%,	%cardnumber%
 				$dialstr .= $addparameter;
-				$dialstr = str_replace("%cardnumber%", $A2B->cardnumber, $dialstr);
+				$dialstr = str_replace("%cardnumber%", (string)$A2B->cardnumber, $dialstr);
 				$dialstr = str_replace("%dialingnumber%", $prefix.$destination, $dialstr);
 				$this -> trunk_start_inuse($agi, $A2B, 1);
 				if ($agi) {
@@ -1912,8 +1895,8 @@ class RateEngine
 				if ($agi) {
 
 				    if ($this->dialstatus == "ANSWER") {
-					$answeredtime		= ceil(time()-$agi->get_variable("SHARED(ANSWER_TIMESTAMP)",true));
-					$temptime		= $agi->get_variable("CDR(billsec)",true);
+					$answeredtime		= ceil(time()-(float)$agi->get_variable("SHARED(ANSWER_TIMESTAMP)",true));
+					$temptime		= (int)$agi->get_variable("CDR(billsec)",true);
 
 					if ($answeredtime > 100000 || $answeredtime == $temptime - 1)
 					    $answeredtime	= $temptime;

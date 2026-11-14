@@ -53,7 +53,7 @@ include (dirname(__FILE__)."/lib/Class.A2Billing.php");
 include (dirname(__FILE__)."/lib/Class.RateEngine.php");
 include (dirname(__FILE__)."/lib/phpagi/phpagi.php");
 include (dirname(__FILE__)."/lib/phpagi/phpagi-asmanager.php");
-include (dirname(__FILE__)."/lib/Misc.php");
+include_once (dirname(__FILE__)."/lib/Misc.php");
 include (dirname(__FILE__)."/lib/interface/constants.php");
 
 $charge_callback = 0;
@@ -493,6 +493,10 @@ if ($mode == 'sms') {
 		    $A2B -> agiconfig['use_dnid']=0;
 		}
 	    } else {
+		if (!isset($did_id)) {
+		    $A2B -> debug( ERROR, $agi, __FILE__, __LINE__, '[No DID or CallerID found for this call]');
+		    exit(0);
+		}
 		$QUERY = "SELECT callback, phonenumber, username, verify, allciduse FROM cc_callerid, cc_card, cc_did WHERE cc_did.id = $did_id AND cid LIKE '$A2B->CallerID' AND cc_callerid.activated='t' AND status=1 AND cc_card.id=id_cc_card LIMIT 1";
 		$result = $A2B -> instance_table -> SQLExec ($A2B->DBHandle, $QUERY);
 		if (is_array($result)) {

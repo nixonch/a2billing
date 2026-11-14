@@ -50,7 +50,7 @@ $HD_Form->setDBHandler(DbConnect());
 $HD_Form->init();
 
 // ADD SPEED DIAL
-if (strlen($destination) > 0 && is_numeric($choose_speeddial)) {
+if (strlen((string)$destination) > 0 && is_numeric($choose_speeddial)) {
 
 	$FG_SPEEDDIAL_TABLE = "cc_speeddial";
 	$FG_SPEEDDIAL_FIELDS = "speeddial";

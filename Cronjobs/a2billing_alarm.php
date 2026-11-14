@@ -73,9 +73,6 @@ if ($pH->isActive()) {
 $verbose_level = 0;
 $groupcard = 5000;
 
-$A2B = new A2Billing();
-$A2B->load_conf($agi, NULL, 0, $idconfig);
-
 write_log(LOGFILE_CRONT_ALARM, basename(__FILE__) . ' line:' . __LINE__ . "[#### BATCH BEGIN ####]");
 
 if (!$A2B->DbConnect()) {
@@ -236,23 +233,23 @@ foreach ($result as $myalarm) {
 		//$type_list   ["0" ALOC, "1" ASR, "2" CIC]
 		switch ($myalarm[3]) {
 			case 1 :
+				$value = $ALOC;
 				if ($ALOC > $myalarm[4] || $ALOC < $myalarm[5]) {
-					$value = $ALOC;
 					$send_alarm = true;
 				}
 				$content = "\n\n The ALOC $ALOC seconds is outside the range max: " . $myalarm[4] . " min:" . $myalarm[5] . " defined in the alarm";
 				break;
 			case 2 :
+				$value = $ASR;
 				if ($ASR > $myalarm[4] || $ASR < $myalarm[5]) {
-					$value = $ASR;
 					$send_alarm = true;
 				}
 				$content = "\n\n The ASR " . $ASR . "% is outside the range max: " . $myalarm[4] . " min:" . $myalarm[5] . " defined in the alarm";
 				break;
 
 			case 3 :
+				$value = $max_fail;
 				if ($max_fail >= $myalarm[4]) {
-					$value = $max_fail;
 					$send_alarm = true;
 				}
 				$content = "\n\n The Max Consecutive Incomplete Calls : " . $max_fail . " calls is greater than the max: " . $myalarm[4] . " defined in the alarm";
@@ -280,7 +277,7 @@ foreach ($result as $myalarm) {
 			echo "\n\n ==> ALARM UPDATE QUERY: 	$QUERY\n";
 
 		// SEND REPORT
-		if (($send_alarm) && (strlen($myalarm[7]) > 0)) {
+		if (($send_alarm) && (strlen((string)$myalarm[11]) > 0)) {
 			$mail_subject = "A2BILLING ALARM : REPORT";
 			
 			$mail_content = "ALARM NAME = " . $myalarm[1];

@@ -71,9 +71,6 @@ if ($pH->isActive()) {
 	$pH->activate();
 }
 
-$A2B = new A2Billing();
-$A2B->load_conf($agi, NULL, 0, $idconfig);
-
 write_log(LOGFILE_CRONT_ARCHIVE_DATA, basename(__FILE__) . ' line:' . __LINE__ . "[#### ARCHIVING DATA BEGIN ####]");
 
 if (!$A2B->DbConnect()) {
@@ -81,9 +78,6 @@ if (!$A2B->DbConnect()) {
 	write_log(LOGFILE_CRONT_ARCHIVE_DATA, basename(__FILE__) . ' line:' . __LINE__ . "[Cannot connect to the database]");
 	exit;
 }
-
-$A2B = new A2Billing();
-$A2B->load_conf($agi, NULL, 0, $idconfig);
 
 $instance_table = new Table();
 

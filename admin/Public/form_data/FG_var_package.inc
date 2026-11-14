@@ -31,6 +31,8 @@
  * 
 **/
 
+$default_init = '';
+
 
 
 getpost_ifset(array('id', 'label', 'packagetype', 'billingtype','startday', 'freetimetocall'));

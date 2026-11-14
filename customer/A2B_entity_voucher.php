@@ -50,7 +50,7 @@ $HD_Form -> init();
 $currencies_list = get_currencies();
 
 
-if (strlen($voucher)>0) {
+if (strlen((string)$voucher)>0) {
 	
 	if (is_numeric($voucher)) {
 		

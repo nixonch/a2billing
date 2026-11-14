@@ -34,15 +34,15 @@
 
 include ("./lib/customer.defines.php");
 include ("./lib/customer.module.access.php");
-include ("./lib/Form/Class.FormHandler.inc.php");
-include ("./form_data/FG_var_ticket.inc");
-include ("./lib/customer.smarty.php");
-
 if (!has_rights(ACX_SUPPORT)) {
 	Header("HTTP/1.0 401 Unauthorized");
 	Header("Location: PP_error.php?c=accessdenied");
 	die();
 }
+
+include ("./lib/Form/Class.FormHandler.inc.php");
+include ("./form_data/FG_var_ticket.inc");
+include ("./lib/customer.smarty.php");
 
 getpost_ifset(array (
 	'title',
@@ -55,7 +55,7 @@ $HD_Form->setDBHandler(DbConnect());
 $HD_Form->init();
 
 // ADD TICKET
-if ((strlen($description) > 0 || strlen($title) > 0) && is_numeric($priority) && is_numeric($component)) {
+if ((strlen((string)$description) > 0 || strlen((string)$title) > 0) && is_numeric($priority) && is_numeric($component)) {
 
 	$fields = "creator,title, description, id_component, priority, viewed_cust";
 	$ticket_table = new Table('cc_ticket', $fields);
@@ -99,7 +99,7 @@ if ((strlen($description) > 0 || strlen($title) > 0) && is_numeric($priority) &&
 
 
 }
-elseif ((strlen($description) + strlen($title) == 0)) {
+elseif ((strlen((string)$description) + strlen((string)$title) == 0)) {
 	$update_msg = gettext("Please complete the title and description portions of the form.");
 } else {
 	$update_msg = gettext("Sorry, There was a problem creating your ticket.");

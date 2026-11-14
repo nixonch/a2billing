@@ -100,6 +100,7 @@ class A2Billing {
 	public $cardnumber;
 	public $CallerID;
 	public $CallerIDName = '';
+	public $cidphonenumber;
 	public $CallerIDext = '';
 	public $CID_handover = '';
 	public $cid_verify = true;
@@ -154,6 +155,9 @@ class A2Billing {
     */
 
 	public $channel;
+	public $src;
+	public $src_peername;
+	public $src_exten;
 	public $uniqueid;
 	public $accountcode;
 	public $dnid;
@@ -167,8 +171,12 @@ class A2Billing {
 	public $ipaddress;
 	public $rate;
 	public $destination;
+	public $realdestination;
+	public $oldphonenumber;
+	public $transfererchannel;
+	public $transferername;
 	public $dtmf_destination = false;
-	public $sip_iax_buddy;
+	public $sip_iax_buddy = '';
 	public $credit;
 	public $tariff;
 	public $active;
@@ -189,6 +197,12 @@ class A2Billing {
 	public $typepaid = 0;
 	public $removeinterprefix = 1;
 	public $restriction = 1;
+	public $monitor;
+	public $warning_threshold;
+	public $say_rateinitial;
+	public $say_balance_after_call;
+	public $id_diller;
+	public $cidactivated;
 	public $redial;
 	public $nbused = 0;
 	
@@ -214,8 +228,9 @@ class A2Billing {
 	public $cardholder_uipass;
 	public $id_campaign;
 	public $id_card;
+	public $card_id;
 	public $caller_concat_id = 0;
-//	public $card_caller = 0;
+	public $card_caller;
 //	public $card_called = 0;
 	public $useralias;
 	public $countryprefix;
@@ -227,6 +242,7 @@ class A2Billing {
 	
 	// Start time of the Script
 	public $G_startime = 0;
+	public $dl_short;
 	
 	// Enable voicemail for this card. For DID and SIP/IAX call
 	public $voicemail = 0;
@@ -258,6 +274,7 @@ class A2Billing {
 	* @access public
 	*/
 	public $CC_TESTING;
+	public $recalltime = false;
 	
 	// List of dialstatus
 	public $dialstatus_rev_list;
@@ -2770,7 +2787,7 @@ else
 	public function google_recognize($idcard,$send_sound,$send_text,$save_sound,$src,$dst,$mailaddr,$audioFile,$answeredtime,$languageCode)
 	{
 		$retcode = 1;
-		if (strlen($languageCode)<5 || $languageCode=='not_set') {
+		if (strlen((string)$languageCode)<5 || $languageCode=='not_set') {
 		    $languageCode = 'en-US';
 		    $alternateLangCode = array('ru-RU','uk-UA');
 		}
@@ -2814,7 +2831,12 @@ else
 			$transcript = $duration . ": " . sprintf ( "%02d", intval ( $answeredtime / 60 ) ) . ":" . sprintf ( "%02d", intval ( $answeredtime % 60 ) );
 
 			$keyFilePath = $this->config['global']['google_cloud_credential'];
-			if ($send_text && is_file($keyFilePath)) {
+			if ($send_text && (!class_exists(SpeechClient::class) || !class_exists(StorageClient::class))) {
+			    $message = 'Speech recognition is unavailable: the Google Cloud integration is not installed. Contact your administrator.';
+			    $transcript .= PHP_EOL . $message;
+			    write_log(LOGFILE_API_CALLBACK, basename(__FILE__) . ' line:' . __LINE__ . " [Speech2Text for cardID $idcard ($src -> $dst)]: " . $message);
+			    $retcode = 2;
+			} elseif ($send_text && is_file($keyFilePath)) {
 //			    $projectId = '';
 
 			    putenv("GOOGLE_APPLICATION_CREDENTIALS=".$keyFilePath);
@@ -4329,7 +4351,7 @@ $this -> debug( ERROR, $agi, __FILE__, __LINE__, "FAXRESOLUTION: ".$faxresolutio
 		if (strlen ($this->accountcode)>=1 && !$authentication) {
 			for ($i=0;$i<=1;$i++) {
 				$this->username = $this->cardnumber = $this->accountcode;
-				if ($callerID_enable!=1 || !is_numeric($this->CallerID) || $this->CallerID<=0 || $accountback>0) {
+				if (!isset($isused) || $callerID_enable!=1 || !is_numeric($this->CallerID) || $this->CallerID<=0 || $accountback>0) {
 					$QUERY = "SELECT credit, tariff, cc_card.activated, inuse, simultaccess, typepaid, creditlimit, cc_sip_buddies.language, removeinterprefix," .
 								" redial, enableexpire, UNIX_TIMESTAMP(expirationdate), expiredays, nbused, UNIX_TIMESTAMP(firstusedate)," .
 								" UNIX_TIMESTAMP(cc_card.creationdate), currency, lastname, firstname, email, uipass, id_campaign, cc_card.id," .

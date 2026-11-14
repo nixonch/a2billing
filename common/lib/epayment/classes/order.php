@@ -1,7 +1,7 @@
 <?php
 
   class order {
-    var $info, $totals, $products, $customer, $delivery, $content_type;
+    var $info, $totals, $products, $customer, $delivery, $billing, $content_type;
 
     public function __construct($order_amount = '')
     { 
@@ -41,20 +41,13 @@
 
 
       $this->info = array('currency' => isset($A2B->config["paypal"]['currency_code'])?$A2B->config["paypal"]['currency_code']:null,
-                          'currency_value' => $order['currency_value'],
-                          'payment_method' => $order['payment_method'],
-                          'cc_type' => $order['cc_type'],
-                          'cc_owner' => $order['cc_owner'],
-                          'cc_number' => $order['cc_number'],
-                          'cc_expires' => $order['cc_expires'],
                           'date_purchased' => '',
                           'orders_status' => '',
                           'last_modified' => '',
                           'total' => strip_tags($order_amount),
-                          'shipping_method' => ((substr($shipping_method['title'], -1) == ':') ? substr(strip_tags($shipping_method['title']), 0, -1) : strip_tags($shipping_method['title'])));
+                          'shipping_method' => '');
 
-      $this->customer = array('id' => $order['customers_id'],
-                              'name' => $order['username'],
+      $this->customer = array('name' => $order['username'],
                               'company' => '',
                               'street_address' => $order['address'],
                               'suburb' => '',
@@ -63,7 +56,6 @@
                               'state' => $order['state'],
                               'country' => $order['country'],
                               'format_id' => '',
-                              'telephone' => $order['telephone'],
                               'email_address' => $order['email']);
 
       $this->delivery = array('name' => $order['username'],

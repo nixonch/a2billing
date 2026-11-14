@@ -4,7 +4,7 @@ require_once dirname(dirname(__DIR__)) . '/DateFormat.php';
 include(dirname(__FILE__).'/../includes/methods/plugnpay.php');
 
 class plugnpay {
-    var $code, $title, $description, $enabled, $sort_order;
+    var $code, $title, $description, $enabled, $sort_order, $form_action_url;
     var $accepted_cc, $card_types, $allowed_types;
 
 	// class constructor

@@ -1329,6 +1329,10 @@ ALTER TABLE `cc_queue_rules`
 ADD `id_cc_card` INTEGER NOT NULL DEFAULT '0' AFTER `rule_name`,
 ADD INDEX `id_cc_card` ( `id_cc_card` );
 
+-- Index receipt totals and receipt item lookups.
+ALTER TABLE `cc_receipt_item`
+ADD INDEX `idx_cc_receipt_item_id_receipt` (`id_receipt`);
+
 -- Remove Moneybookers/Skrill registration and settings; retain payment history.
 DELETE FROM cc_payment_methods
 WHERE LOWER(payment_method) IN ('moneybookers', 'skrill')
@@ -1337,3 +1341,6 @@ DELETE FROM cc_configuration
 WHERE LOWER(configuration_key) REGEXP '^module_payment_(moneybookers|skrill)_';
 DELETE FROM cc_config
 WHERE LOWER(config_key) REGEXP '^(moneybookers|skrill)(_|$)';
+
+-- CDR are written directly to MySQL; remove obsolete SQLite buffer settings.
+DELETE FROM cc_config WHERE config_key IN ('cache_enabled', 'cache_path');

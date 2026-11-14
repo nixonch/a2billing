@@ -70,7 +70,7 @@ $HD_Form -> FG_ADDITION = true;
 
 $HD_Form -> AddEditElement (gettext("Name"),
 	"name",
-	"$value",
+	'',
 	"INPUT",
 	"size=35 maxlength=30",
 	"3",
@@ -79,7 +79,7 @@ $HD_Form -> AddEditElement (gettext("Name"),
 	
 $HD_Form -> AddEditElement (gettext("LABEL"),
 	"currency",
-	"$value",
+	'',
 	"INPUT",
 	"size=3 maxlength=3",
 	"0",

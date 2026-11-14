@@ -31,6 +31,8 @@
  * 
 **/
 
+$comp_date = $id_val = '';
+
 
 
 getpost_ifset(array('id', 'card_id', 'date', 'payment','description','added_refill','refill_type', 'payment_type'));
@@ -117,7 +119,7 @@ if (has_rights (ACX_MODIFY_PAYMENTS)) {
 	
 	$HD_Form -> AddEditElement (gettext("CUSTOMER ID"),
 				   "card_id",		
-				   "$value",	
+				   '',
 				   "POPUPVALUEALERT",
 				   "size=30 maxlength=50 ".$id_val,	
 				   "4",	

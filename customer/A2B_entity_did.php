@@ -263,7 +263,7 @@ if (!isset ($action_release) || $action_release == "confirm_release" || $action_
 			$confirm_buy_did = 0;
 	}
 
-	$voip_call = (strpos($destination,"/") > 2) ? 1 : 0 ;
+	$voip_call = (strpos((string) $destination,"/") > 2) ? 1 : 0 ;
 	if ($confirm_buy_did >= 2 /*&& ($voip_call==0 || ($voip_call==1 && strpos(substr($destination, strpos( $destination, '@')),'.')===false))*/) {
 		$instance_table_did_use = new Table();
 		$validated = ($voip_call==1) ? 0 : 1;
@@ -374,7 +374,7 @@ if (!isset ($action_release) || $action_release == "confirm_release" || $action_
 		$instance_table_did = new Table("cc_did", "DISTINCT cc_did.id, did, fixrate, connection_charge, selling_rate, aleg_retail_connect_charge, aleg_retail_cost_min");
 		$FG_TABLE_CLAUSE = "id_cc_country=$choose_country and id_cc_didgroup='" . $_SESSION["id_didgroup"] . "' and reserved=0";
 		$list_did = $instance_table_did->Get_list($HD_Form->DBHandle, $FG_TABLE_CLAUSE, "did", "ASC", null, null, null, null);
-		$nb_did = count($list_did);
+		$nb_did = is_array($list_did) ? count($list_did) : 0;
 	}
 	elseif ($assign >= 2) {
 		// LIST USED DID TO ADD PHONENUMBER
@@ -382,7 +382,7 @@ if (!isset ($action_release) || $action_release == "confirm_release" || $action_
 		$FG_TABLE_CLAUSE = "(id_cc_didgroup='" . $_SESSION["id_didgroup"] . "' or iduser='" . $_SESSION["card_id"] . "') and id_cc_card='" . $_SESSION["card_id"] . "' and cc_did_use.activated=1 AND ( releasedate IS NULL OR releasedate < '1984-01-01 00:00:00')  GROUP BY cc_did.id, did, fixrate ";
 		//$instance_table_did -> debug_st = 1;
 		$list_did = $instance_table_did->Get_list($HD_Form->DBHandle, $FG_TABLE_CLAUSE, "did", "ASC", null, null, null, null);
-		$nb_did = count($list_did);
+		$nb_did = is_array($list_did) ? count($list_did) : 0;
 	}
 	if ($form_action != 'ask-delete' && $form_action != 'ask-edit' && $form_action != 'edit') {
 ?>

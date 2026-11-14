@@ -67,7 +67,7 @@ $HD_Form -> FG_EDITION = true;
 $HD_Form -> FG_DELETION = true;
 $HD_Form -> FG_ADDITION = true;
 
-$comp_zero = $comp_date_plus='';
+$comp_zero = $comp_date = $comp_date_plus = $idd = '';
 if (isset($form_action) && $form_action=="ask-add") {
 	$begin_date = date("Y");
 	$end_date = date("-m-d H:i:s");

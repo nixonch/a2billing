@@ -1,12 +1,14 @@
 <?php
 
 //require_once('./lib/epayment/includes/methods/webmoney.php');
-define('MODULE_PAYMENT_WM_TEXT_TITLE', 'WebMoney');
-define('MODULE_PAYMENT_WM_TEXT_DESCRIPTION', 'WebMoney');
-define('MODULE_PAYMENT_WM_LMI_PAYMENT_DESC', 'Connection service');
+if (!defined('MODULE_PAYMENT_WM_TEXT_TITLE')) {
+	define('MODULE_PAYMENT_WM_TEXT_TITLE', 'WebMoney');
+	define('MODULE_PAYMENT_WM_TEXT_DESCRIPTION', 'WebMoney');
+	define('MODULE_PAYMENT_WM_LMI_PAYMENT_DESC', 'Connection service');
+}
 
 class webmoney {
-	var $code, $title, $description, $enabled, $current_wm_currency;
+	var $code, $title, $description, $enabled, $current_wm_currency, $sort_order, $form_action_url;
 
 	public function __construct() {
 		global $order;

@@ -4,7 +4,7 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit;
 }
-$lib = dirname(__DIR__, 2) . '/common/lib';
+$lib = __DIR__;
 $package = $lib . '/vendor/phpsysinfo/phpsysinfo';
 if (!is_file($lib . '/phpsysinfo.ini') || !is_file($package . '/read_config.php')) {
     fwrite(STDERR, "phpSysInfo package or project configuration is missing\n");

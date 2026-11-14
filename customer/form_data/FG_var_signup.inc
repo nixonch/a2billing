@@ -199,6 +199,12 @@ if (isset ($form_action) && $form_action == "add") {
 	$loginkey = MDP_STRING(20);
 }
 
+$language_editFG = $currency_editFG = $lastname_editFG = $firstname_editFG = '';
+$company_name_editFG = $address_editFG = $city_editFG = $state_editFG = $country_editFG = '';
+$zipcode_editFG = $id_timezone_editFG = $phone_editFG = $fax_editFG = '';
+$company_website_editFG = $VAT_RN_editFG = $VAT_editFG = '';
+$traffic_editFG = $traffic_target_editFG = $subscriber_editFG = $captcha = '';
+
 $language_list = Constants::getLanguagesList();
 if (LANGUAGE_ENABLE || $quicksignup)  {
 $HD_Form->AddEditElement(gettext("LANGUAGE")." *",
@@ -546,8 +552,6 @@ $mycredit		= $A2B->config["signup"]['credit'];
 
 $myactivated		= $A2B->config["signup"]['activated'] ? 't' : 'f';
 $mycreditlimit		= $A2B->config["signup"]['creditlimit'];
-$amaflag		= $A2B->config["signup"]['amaflag'];
-$context		= $A2B->config["signup"]['context'];
 
 if (has_rights (ACX_DISTRIBUTION))
 	$status = 1;

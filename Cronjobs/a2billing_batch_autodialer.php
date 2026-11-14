@@ -82,9 +82,6 @@ $verbose_level = 1;
 $timing = 6;
 $group = 20;
 
-$A2B = new A2Billing();
-$A2B->load_conf($agi, NULL, 0, $idconfig);
-
 write_log(LOGFILE_CRONT_BATCH_PROCESS, basename(__FILE__) . ' line:' . __LINE__ . "[#### BATCH BEGIN ####]");
 
 if (!$A2B->DbConnect()) {
@@ -161,7 +158,7 @@ for ($page = 0; $page < $nbpage; $page++) {
 
 	$result_phonenumbers = $instance_table->SQLExec($A2B->DBHandle, $sql);
 
-	foreach ($result_phonenumbers as $phone) {
+	foreach (is_array($result_phonenumbers) ? $result_phonenumbers : array() as $phone) {
 
 		if ($verbose_level >= 1)
 			print_r($phone);

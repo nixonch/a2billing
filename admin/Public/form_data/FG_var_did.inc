@@ -31,6 +31,9 @@
  * 
 **/
 
+$comp_date = $comp_date_plus = $didval = $fixval = '';
+getpost_ifset('deleteselected');
+
 
 getpost_ifset(array('id', 'did', 'activated', 'id_trunk', 'continuewithdid', 'allciduse', 'verify_callerid', 'voicebox', 'billingtype', 'startingdate', 'expirationdate', 'id_cc_didgroup', 'areaprefix', 'citylength', 'id_cc_country', 'fixrate', 'connection_charge','selling_rate', 'aleg_timeinterval', 'aleg_carrier_connect_charge', 'aleg_carrier_cost_min', 'aleg_carrier_initblock', 'aleg_carrier_increment', 'aleg_retail_connect_charge', 'aleg_retail_cost_min', 'aleg_retail_initblock', 'aleg_retail_increment', 'aleg_carrier_connect_charge_offp', 'aleg_carrier_cost_min_offp', 'aleg_carrier_initblock_offp', 'aleg_carrier_increment_offp', 'aleg_retail_connect_charge_offp', 'aleg_retail_cost_min_offp', 'aleg_retail_initblock_offp', 'aleg_retail_increment_offp', 'chanlang'));
 
@@ -222,7 +225,7 @@ $HD_Form -> AddEditElement (gettext("VOICEBOX"),
 
 $HD_Form -> AddEditElement (gettext("ALLOW PREFIXes"),
 	"callbackprefixallow",
-	"$value",
+	'',
 	"INPUT",
 	"size=30 maxlength=30 ",
 	"28",

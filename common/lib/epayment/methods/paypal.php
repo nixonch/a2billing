@@ -1,8 +1,8 @@
 <?php
-include(dirname(__FILE__).'/../includes/methods/paypal.php');
+include_once(dirname(__FILE__).'/../includes/methods/paypal.php');
 
 class paypal {
-    var $code, $title, $description, $enabled;
+    var $code, $title, $description, $enabled, $sort_order, $form_action_url;
     var $paypal_allowed_currencies;// = array('EUR', 'USD');
 //    var $paypal_allowed_currencies = array('CAD', 'EUR', 'GBP', 'JPY', 'USD', 'MXN', 'AUD', 'NZD', 'BRL');
 

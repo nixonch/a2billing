@@ -221,6 +221,7 @@ class FormHandler
 	* @public  - @type string
 	*/
 	var $FG_FILTER_FORM_ACTION = 'list';
+	var $FG_FILTER_FORM_ACTION2;
 	
 	var $FG_FILTER_APPLY = false;
 	var $FG_FILTERTYPE = 'INPUT'; // INPUT :: SELECT :: POPUPVALUE
@@ -251,6 +252,8 @@ class FormHandler
 	var $FG_FILTER_SEARCH_1_TIME_FIELD_BIS = '';
 	
 	var $FG_FILTER_SEARCH_3_TIME = false;
+	var $FG_FILTER_SEARCH_2_TIME_TEXT;
+	var $FG_FILTER_SEARCH_2_TIME_FIELD;
 	var $FG_FILTER_SEARCH_3_TIME_TEXT = '';
 	var $FG_FILTER_SEARCH_3_TIME_FIELD = 'creationdate';
 
@@ -389,6 +392,7 @@ class FormHandler
     * @public	-	@type string
     */
 	var $FG_EDITION_CLAUSE = " id='%id' ";
+	var $FG_DELETION_CLAUSE;
 
 	/**
     * Set the HIDDED VALUE for the edition/addition
@@ -562,7 +566,7 @@ class FormHandler
 		$cons->logSpeed('FormHandler Class : Line '.__LINE__);
 		self :: $Instance = $this;
 		$this -> FG_TABLE_NAME = $tablename;
-		$this -> FG_INSTANCE_NAME = $instance_name;
+		$this -> FG_INSTANCE_NAME = (string)$instance_name;
 		$this -> FG_TABLE_NAME_COUNT = $tablename_count;
 		
 	  	if ($this->FG_DEBUG) echo "".$this -> Host."";
@@ -754,7 +758,7 @@ class FormHandler
 				if (isset($processed[$name]) && is_scalar($processed[$name])) $edit_params[$name] = $processed[$name];
 			}
 			$hidden_names = explode(',', $this->FG_EDITION_HIDDEN_PARAM);
-			$hidden_values = explode(',', $this->FG_EDITION_HIDDEN_PARAM_VALUE);
+			$hidden_values = explode(',', (string)$this->FG_EDITION_HIDDEN_PARAM_VALUE);
 			foreach ($hidden_names as $index => $name) {
 				$name = trim($name);
 				if ($name !== '' && isset($hidden_values[$index])) $edit_params[$name] = $hidden_values[$index];
@@ -817,7 +821,7 @@ class FormHandler
 	function &getProcessed()
 	{
 		foreach ($this->_vars as $key => $value) {
-			if (!$this->_processed[$key] or empty($this->_processed[$key])) {
+			if (empty($this->_processed[$key])) {
 				$this->_processed[$key] = $this -> sanitize($value);
 				if($key=='username') {
 					//rebuild the search parameter to filter character to format card number
@@ -1182,9 +1186,9 @@ class FormHandler
 		{		
 			$cur = count($this->FG_TABLE_EDITION);
 			$this->FG_TABLE_EDITION[$cur] = array ( $displayname, $fieldname, $defaultvalue, $fieldtype, $fieldproperty, $regexpr_nb, $error_message,
-							$type_selectfield, $lie_tablename, $lie_tablefield, $lie_clause, $listname, $displayformat_selectfield, $check_emptyvalue,
-							$custom_query, $displayinput_defaultselect, $comment_above);
-			$this->FG_TABLE_COMMENT[$cur] = $comment;
+							$type_selectfield, $lie_tablename, $lie_tablefield, $lie_clause, $listname, $displayformat_selectfield, (string)$check_emptyvalue,
+							(string)$custom_query, $displayinput_defaultselect, $comment_above);
+			$this->FG_TABLE_COMMENT[$cur] = (string)$comment;
 			$this->FG_TABLE_ADITION[$cur] = $this->FG_TABLE_EDITION[$cur];
 			$this->FG_NB_TABLE_ADITION = $this->FG_NB_TABLE_EDITION = count($this->FG_TABLE_EDITION);
 		}
@@ -1528,7 +1532,8 @@ class FormHandler
 
 			$this->FG_ORDER = $processed['order'];
 			$this->FG_SENS = $processed['sens'];
-			$this -> CV_CURRENT_PAGE = $processed['current_page'];
+			$this -> CV_CURRENT_PAGE = isset($processed['current_page']) && is_numeric($processed['current_page'])
+				? max(0, (int) $processed['current_page']) : 0;
 
 			$session_limit = $this->FG_TABLE_NAME."-displaylimit";
 			if (isset($_SESSION[$session_limit]) && is_numeric($_SESSION[$session_limit])){
@@ -1979,6 +1984,7 @@ class FormHandler
 			$this->FG_EDITION_CLAUSE = str_replace("%id", $id, $this->FG_EDITION_CLAUSE);
 		}
 		$ins_real = false;
+		$param_update = '';
 		$edition_parameters = array();
 		for($i=0;$i<$this->FG_NB_TABLE_EDITION;$i++) {
 

@@ -45,7 +45,7 @@ include (dirname(__FILE__)."/lib/Class.A2Billing.php");
 include (dirname(__FILE__)."/lib/Class.RateEngine.php");
 include (dirname(__FILE__)."/lib/phpagi/phpagi.php");
 include (dirname(__FILE__)."/lib/phpagi/phpagi-asmanager.php");
-include (dirname(__FILE__)."/lib/Misc.php");
+include_once (dirname(__FILE__)."/lib/Misc.php");
 include (dirname(__FILE__)."/lib/interface/constants.php");
 
 
@@ -113,7 +113,8 @@ if ($mode == 'standard') {
     $A2B -> debug( DEBUG, $agi, __FILE__, __LINE__, "QUERY : $QUERY");
     $result = $A2B -> instance_table -> SQLExec ($A2B->DBHandle, $QUERY, 1, 0); // 300 ?
     
-    foreach ($result as $res_monitor) {
+    $arr_monitor = array();
+    foreach (is_array($result) ? $result : array() as $res_monitor) {
 	    $arr_monitor[$res_monitor[0]] = array ( "label" => $res_monitor[1],
 											    "text_intro" => $res_monitor[2],
 											    "query_type" => $res_monitor[3],
@@ -121,7 +122,7 @@ if ($mode == 'standard') {
 											    "result_type" => $res_monitor[5]);
     }
 
-    if (!is_array($arr_monitor)) {
+    if (!$arr_monitor) {
 	    $A2B -> debug( DEBUG, $agi, __FILE__, __LINE__, "No monitoring configuration found!");
 	    $agi-> stream_file('prepaid-final', '#');
 	    exit;
@@ -140,7 +141,7 @@ if ($mode == 'standard') {
 		    continue;
 	    }
 
-	    if (!is_array($arr_monitor[$dial_code])) {
+	    if (!isset($arr_monitor[$dial_code])) {
 		    $agi-> stream_file('prepaid-no-dialcode', '#');
 		    $A2B -> debug( DEBUG, $agi, __FILE__, __LINE__, "Dial code : $dial_code not configured in monitoring");
 		    continue;
@@ -155,6 +156,7 @@ if ($mode == 'standard') {
 		    $QUERY = $arr_monitor[$dial_code]["query"];
 		    $A2B -> debug( DEBUG, $agi, __FILE__, __LINE__, "QUERY : $QUERY");
 		    $result = $A2B -> instance_table -> SQLExec ($A2B->DBHandle, $QUERY, 1, 10);
+		    if (!isset($result[0][0])) continue;
 		    $get_result = $result[0][0];
 		
 		    $A2B -> debug( DEBUG, $agi, __FILE__, __LINE__, "SAYING RESULT");
@@ -169,8 +171,10 @@ if ($mode == 'standard') {
 			    $A2B -> debug( DEBUG, $agi, __FILE__, __LINE__, "WRONG SHELL SCRIPT : $shellscript");
 		    }
 		    $A2B -> debug( DEBUG, $agi, __FILE__, __LINE__, "RUNNING SHELL SCRIPT : $shellscript");
+		    $output = array();
 		    exec(SCRIPT_CONFIG_DIR.$shellscript." 2> /dev/null", $output);
 		
+		    if (!isset($output[0])) continue;
 		    $get_result = $output[0];
 
 	    }
@@ -208,7 +212,7 @@ if ($mode == 'standard') {
     $A2B -> debug( DEBUG, $agi, __FILE__, __LINE__, "QUERY : $QUERY");
     $result = $A2B -> instance_table -> SQLExec ($A2B->DBHandle, $QUERY, 1, 0); // 300 ?
 
-    if (!is_array($result) or strlen($result[0][0])==0) {
+    if (!isset($result[0][0]) || strlen((string)$result[0][0])==0) {
         $agi-> espeak('There is No Phone number provisioned.', '#');
     } else {
         $did = $result[0][0];

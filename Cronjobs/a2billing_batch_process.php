@@ -80,9 +80,6 @@ $time_checks = 20; // number of minute to check with. i.e if time1-time2< $time_
 // this value must be greater then script run time. used only when checked if service msut be run.
 $run = 1; // set to 0 if u want to just report, no updates. must be set to 1 on productional
 
-$A2B = new A2Billing();
-$A2B->load_conf($agi, NULL, 0, $idconfig);
-
 write_log(LOGFILE_CRONT_BATCH_PROCESS, basename(__FILE__) . ' line:' . __LINE__ . "[#### BATCH BEGIN ####]");
 
 if (!$A2B->DbConnect()) {
@@ -117,7 +114,7 @@ if (!is_array($result)) {
 // 0 id, 1 name, 2 amount, 3 period, 4 rule, 5 daynumber, 6 stopmode,  7 maxnumbercycle, 8 status, 9 numberofrun, 
 // 10 datecreate, 11 datelastrun, 12 emailreport, 13 totalcredit, 14 totalcardperform, 15 dialplan 16 operate_mode
 
-write_log(LOGFILE_CRONT_BATCH_PROCESS, basename(__FILE__) . ' line:' . __LINE__ . "[Number of card found : $nb_card]");
+write_log(LOGFILE_CRONT_BATCH_PROCESS, basename(__FILE__) . ' line:' . __LINE__ . "[Number of services found : " . count($result) . "]");
 
 // mail variable for user notification
 
@@ -189,7 +186,7 @@ foreach ($result as $myservice) {
 	$instance_table->SQLExec($A2B->DBHandle, "begin;");
 	$query_count=0;
 	
-	foreach ($result_card as $mycard) {
+	foreach (is_array($result_card) ? $result_card : array() as $mycard) {
 		
 		$query_count=$query_count+1;
 		
@@ -271,7 +268,7 @@ foreach ($result as $myservice) {
 		echo "==> SERVICE UPDATE QUERY: 	$QUERY\n";
 
 	// SEND REPORT
-	if (strlen($myservice[12]) > 0) {
+	if (strlen((string)$myservice[12]) > 0) {
 		$mail_subject = "RECURRING SERVICES : REPORT";
 		
 		$mail_content = "SERVICE NAME = " . $myservice[1];

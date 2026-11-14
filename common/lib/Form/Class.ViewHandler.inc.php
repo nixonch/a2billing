@@ -314,16 +314,17 @@ if (is_array($list) && count($list)>0){
 							$record_clear = $this->FG_TABLE_COL[$i][10];
 							$record_display = $record_clear;
 							$link_display = $this->FG_TABLE_COL[$i][12];
-							if (count($select_list[0])>=5 && strlen($select_list[0][3])>0) {
+							if (count($select_list[0])>=5 && strlen((string)$select_list[0][3])>0) {
 							    $select_list[0][4] = str_replace($select_list[0][3], "<b>".$select_list[0][3]."</b>", $select_list[0][4]);
 							}
 							for ($l=count($select_list[0]);$l>=1;$l--){
 								if ($l==1 && $list[$ligne_number][$i-$k] >= 0)
 								    $record_display = str_replace("%1", "%1</a>", $record_display);
 								// Keep link markup out of values reused by calculated columns.
-								$record_display = str_replace("%$l", $select_list[0][$l-1], $record_display);
-								$record_clear = str_replace("%$l", $select_list[0][$l-1], $record_clear);
-								$link_display = str_replace("%$l", $this->displayLinkValue($select_list[0][$l-1], $link_display, true), $link_display);
+								$replacement = (string)$select_list[0][$l-1];
+								$record_display = str_replace("%$l", $replacement, $record_display);
+								$record_clear = str_replace("%$l", $replacement, $record_clear);
+								$link_display = str_replace("%$l", $this->displayLinkValue($replacement, $link_display, true), $link_display);
 							}
 							if ($list[$ligne_number][$i-$k] >= 0)
 								$record_display = "<a href=\"".$link_display."\">".$record_display;
@@ -396,7 +397,7 @@ if (is_array($list) && count($list)>0){
 
 					/**********************   IF LENGHT OF THE VALUE IS TOO LONG IT MIGHT BE CUT ************************/
 					if (is_null($record_clear)) $record_clear = $record_display;
-					if ( is_numeric($this->FG_TABLE_COL[$i][5]) && (strlen($record_display) > $this->FG_TABLE_COL[$i][5])  ){
+					if ( is_numeric($this->FG_TABLE_COL[$i][5]) && (strlen((string)$record_display) > $this->FG_TABLE_COL[$i][5])  ){
 						$record_display = substr($record_display, 0, $this->FG_TABLE_COL[$i][5])."";
 					} ?>
 					<TD valign="middle" align="<?php echo $this->FG_TABLE_COL[$i][3]?>" class="tableBody"><?php
@@ -406,7 +407,7 @@ if (is_array($list) && count($list)>0){
 						if (isset ($this->FG_TABLE_COL[$i][11]) && strlen($this->FG_TABLE_COL[$i][11])>1) {
 							print call_user_func($this->FG_TABLE_COL[$i][11], $record_display);
 						} else {
-							echo stripslashes($record_display);
+							echo stripslashes((string)$record_display);
 						}
 						?>
 					</TD>
@@ -419,7 +420,7 @@ if (is_array($list) && count($list)>0){
 								$findme = "|col$h|";
 								$pos = stripos($capcha, $findme);
 								if ($pos !== false) {
-									$capcha = str_replace($findme,$this->displayJsString(trim(strip_tags($val))),$capcha);
+									$capcha = str_replace($findme,$this->displayJsString(trim(strip_tags((string)$val))),$capcha);
 								}
 							}
 						}
@@ -481,7 +482,7 @@ if (is_array($list) && count($list)>0){
 								$new_FG_OTHER_BUTTON1_IMG = $this -> FG_OTHER_BUTTON1_IMG;
 								// we should depreciate |param| and only use |col|
 								if (strpos($this -> FG_OTHER_BUTTON1_LINK,"|param|")){
-									$new_FG_OTHER_BUTTON1_LINK = str_replace("|param|",$list[$ligne_number][$this->FG_NB_TABLE_COL],$this -> FG_OTHER_BUTTON1_LINK);
+									$new_FG_OTHER_BUTTON1_LINK = str_replace("|param|",(string)$list[$ligne_number][$this->FG_NB_TABLE_COL],$this -> FG_OTHER_BUTTON1_LINK);
 									// SHOULD DO SMTH BETTER WITH paramx and get the x number to find the value to use
 								}
 								if (strpos($this -> FG_OTHER_BUTTON1_LINK,"|param1|")){

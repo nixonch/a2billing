@@ -95,7 +95,7 @@ $HD_Form -> AddEditElement (gettext("PREFIX"),
 	'$value',
 	"INPUT",
 	"size=30 maxlength=300",
-	"$dialprefix",
+	"",
 	gettext("Insert the Prefixe"),
 	"" , "", "", "", "" , "", "" ,"");
 	

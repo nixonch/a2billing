@@ -89,7 +89,7 @@ getpost_ifset(array('startnumber'));
 		}
 	}
 // ADD VIRTUAL FAX
-	if (strlen($startnumber)>0  && is_numeric($startnumber)) {
+	if (isset($startnumber) && strlen($startnumber)>0 && is_numeric($startnumber)) {
 		if ( $startnumber == '0' || $startnumber < $extmin || $extmax < $startnumber )	break;
 		$instance_sub_table = new Table('cc_fax');
 		$QUERY = "SELECT count(*) FROM cc_fax WHERE id_cc_card='".$_SESSION["card_id"]."'";

@@ -31,6 +31,8 @@
  * 
 **/
 
+$comp_date = '';
+
 
 
 getpost_ifset(array('id', 'id_card', 'date'));
@@ -69,7 +71,7 @@ $HD_Form -> FG_DELETION = true;
 
 $HD_Form -> AddEditElement (gettext("ID CUSTOMER"),
 			   "id_card",		
-			   "$value", "POPUPVALUE", "size=30 maxlength=50",	
+			   '', "POPUPVALUE", "size=30 maxlength=50",
 			   "4",	gettext("Insert the Customer ID"),
 			    "" , "", "", "", "", 				
 				"A2B_entity_card.php?popup_select=1&", ", 'CardNumberSelection','width=550,height=330,top=20,left=100,scrollbars=1'" ,

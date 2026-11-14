@@ -94,7 +94,7 @@ $HD_Form -> FG_ADDITION = true;
 //$HD_Form -> FG_OTHER_BUTTON1_LINK = "javascript:;\" onClick=\"MM_openBrWindow('CC_entity_subscription_details.php?displayfooter=0&popup_select=1&displayheader=0&id=|param|','','scrollbars=yes,resizable=yes,width=600,height=350')\"";
 //$HD_Form -> FG_OTHER_BUTTON1_IMG = Images_Path . "/icon-viewdetails.gif";
 
-$comp_zero = $comp_date_plus='';
+$comp_zero = $comp_date = $comp_date_plus = '';
 if (isset($form_action) && $form_action=="ask-add") {
 	$begin_date = date("Y");
 	$end_date = date("-m-d H:i:s");
@@ -108,7 +108,7 @@ if (isset($form_action) && $form_action=="ask-add") {
 
 $HD_Form -> AddEditElement (gettext("LABEL"),
 	"label",
-	"$value",
+	'',
 	"INPUT",
 	"size=35 maxlength=30",
 	"3",

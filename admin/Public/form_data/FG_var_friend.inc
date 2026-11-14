@@ -42,6 +42,7 @@ getpost_ifset(array('defaultuser', 'subscribemwi', 'vmexten', 'cid_number', 'cal
 'allowtransfer', 'autoframing', 'maxcallbitrate', 'outboundproxy', 'regserver', 'rtpkeepalive', 'dbsecret ', 'regcontext ', 'sourceaddress ', 'mohinterpret', 'cbe',
 'mohsuggest ', 'inkeys', 'outkey', 'sendani', 'fullname', 'maxauthreq', 'encryption', 'ignorecryptolifetime', 'transport', 't38pt_udptl', 'forceencryption', 'transfer', 'jitterbuffer', 
 'forcejitterbuffer', 'codecpriority', 'qualifysmoothing', 'qualifyfreqok ', 'qualifyfreqnotok ', 'timezone', 'adsi', 'filterprefix', 'filterprefix2', 'current_page'));
+getpost_ifset(array('avpf', 'force_avp', 'icesupport', 'dtlsenable', 'dtlsverify', 'dtlssetup', 'rtcp_mux'));
 
 if ($atmenu=='sip') {
 	$HD_Form = new FormHandler("cc_sip_buddies", gettext("SIP Config"));
@@ -163,9 +164,12 @@ if ($form_action=="ask-add") {
 	$pass =  MDP_STRING(10);
 	$pass_secret = "value='".$pass."'";
 } else {
-$maxi=$acc='';
+$maxi = $acc = $pass_secret = '';
 }
 
+$AMAFLAGS_default = $CANREINVITE_default = $DISALLOW_default = $ALLOW_default = $HOST_default = '';
+$CONTEXT_default = $REGSECONDS_default = $CANCALLFORWARD_default = $TRUNK_default = $LANGUAGE_default = '';
+$RTPTIMEOUT_default = $RTPHOLDTIMEOUT_default = $RTPKEEPALIVE_default = $QUALIFY_default = '';
 if ($form_action=="ask-add" || $form_action == "add_sip" || $form_action == "add_iax") {
 	$AMAFLAGS_default= "value='".$A2B->config["peer_friend"]['amaflag']."'";
 	$CANREINVITE_default= "value=''";
@@ -278,7 +282,7 @@ if ($atmenu=='sip') {
 
 $HD_Form -> AddEditElement ("NAME",
 						   "name",
-						   "$value",
+						   '',
 						   "INPUT",
 						    "size=40 $maxi maxlength=40",
 						   "9",

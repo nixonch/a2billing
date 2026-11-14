@@ -3,6 +3,7 @@
 
 
 class InvoiceItem {
+	public $id;
 	private $description;
 	private $date;
 	private $price;

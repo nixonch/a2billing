@@ -212,7 +212,7 @@ if ($posted == 1) {
 	if ($SQLcmd == "")	$tmpcmd = " WHERE ";
 	else			$tmpcmd = " AND ";
 	$wheretmp = "GREATEST(0,IF(ROUND(UNIX_TIMESTAMP(t1.starttime)-INSERT(t1.uniqueid,1,1,1))>3000,ROUND(UNIX_TIMESTAMP(t1.starttime)-INSERT(t1.uniqueid,1,1,1))-3600,ROUND(UNIX_TIMESTAMP(t1.starttime)-INSERT(t1.uniqueid,1,1,1))))";
-	if (ctype_digit($waitup1)) {
+	if (ctype_digit((string)$waitup1)) {
 		if ($waitup1type == "4") {
 			$SQLcmd .= $tmpcmd . $waitup1 . " < " . $wheretmp;
 			$tmpcmd = " AND ";
@@ -224,7 +224,7 @@ if ($posted == 1) {
 			$tmpcmd = " AND ";
 		}
 	} else $waitup1 = "";
-	if (ctype_digit($waitup2)) {
+	if (ctype_digit((string)$waitup2)) {
 		if ($waitup2type == "2") {
 			$SQLcmd .= $tmpcmd . $wheretmp . " <= " . $waitup2;
 		} elseif ($waitup2type == "3") {
@@ -1182,7 +1182,7 @@ foreach ( $list as $recordset ) {
 					$record_display = $recordset [$i];
 				}
 				
-				if (is_numeric ( $FG_TABLE_COL [$i] [5] ) && (strlen ( $record_display ) > $FG_TABLE_COL [$i] [5])) {
+				if (is_numeric ( $FG_TABLE_COL [$i] [5] ) && (strlen ( (string)$record_display ) > $FG_TABLE_COL [$i] [5])) {
 					$record_display = substr ( $record_display, 0, $FG_TABLE_COL [$i] [5] - 3 ) . "";
 				
 				}
@@ -1346,7 +1346,7 @@ if ($profit > 500 && $rand_num==4 && SHOW_DONATION) {
 		$tmc = $data [1] / $data [3];
 		
 		if ((! isset ( $resulttype )) || ($resulttype == "min")) {
-			$tmc = sprintf ( "%02d", intval ( $tmc / 60 ) ) . ":" . sprintf ( "%02d", intval ( $tmc % 60 ) );
+			$tmc = sprintf ( "%02d", intval ( $tmc / 60 ) ) . ":" . sprintf ( "%02d", intval ( $tmc ) % 60 );
 		} else {
 			
 			$tmc = intval ( $tmc );
@@ -1426,7 +1426,7 @@ if ($profit > 500 && $rand_num==4 && SHOW_DONATION) {
 				}
 				
 				if ((! isset ( $resulttype )) || ($resulttype == "min")) {
-					$total_tmc = sprintf ( "%02d", intval ( ($totalminutes / $totalcall) / 60 ) ) . ":" . sprintf ( "%02d", intval ( ($totalminutes / $totalcall) % 60 ) );
+					$total_tmc = sprintf ( "%02d", intval ( ($totalminutes / $totalcall) / 60 ) ) . ":" . sprintf ( "%02d", intval ( $totalminutes / $totalcall ) % 60 );
 					$totalminutes = sprintf ( "%02d", intval ( $totalminutes / 60 ) ) . ":" . sprintf ( "%02d", intval ( $totalminutes % 60 ) );
 				} else {
 					$total_tmc = intval ( $totalminutes / $totalcall );

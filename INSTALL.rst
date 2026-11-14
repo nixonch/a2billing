@@ -84,6 +84,13 @@ A2BILLING INSTALLATION GUIDE
 
         Google Cloud Speech-to-Text: recognize conversations and send results by email
 
+        Composer automatically prefers the dependency set with the Speech and Storage SDKs.
+        With current Composer security checks enabled, if no compatible secure SDK dependency set is available,
+        it installs the core application without these SDKs. Selection follows dependency compatibility and security
+        advisories, with no fixed PHP version exclusions. Do not disable the security or platform checks.
+        Without the SDKs, conversation transcription and emailed transcripts (SEND TEXT) are unavailable.
+        Audio email attachments (SEND SOUND) and Google Text-to-Speech greetings do not require these SDKs.
+
         Enable billing and the Cloud Speech-to-Text API; enable Cloud Storage for recordings of 60 seconds or longer.
         Set global.google_cloud_credential (Google Cloud Credentials Path) to the service-account JSON file; the default is /etc/credentials.json.
         Keep this file outside the web document root and readable by the PHP callback service account, with permissions such as 0640.
@@ -93,6 +100,8 @@ A2BILLING INSTALLATION GUIDE
         Install and start the PHP callback service from section 2.9, even if telephone callbacks are unused.
         Configure email delivery in the global SMTP settings. Set the customer's FORWARD TO EMAIL (speech2mail), enable SEND TEXT (send_text),
         and optionally SEND SOUND (send_sound).
+        If SEND TEXT is requested without the SDKs, the email and callback log explain that Google Cloud integration
+        is not installed; the queue item receives an error status, and requested audio attachments are still sent.
 
         The current recording code requires Asterisk Monitor/StopMonitor (res_monitor) and WAV support (format_wav).
         Check availability before enabling SEND TEXT:
@@ -181,6 +190,7 @@ A2BILLING INSTALLATION GUIDE
             - sudo -u billing composer --working-dir=/usr/local/src/a2billing/common/lib check-platform-reqs --no-dev
 
         Resolve validation or PHP compatibility errors before continuing. Use a matching dependency set; do not bypass platform requirements.
+        With current Composer security checks enabled, PHP 7.2 must be at least 7.2.5 because of the Guzzle dependency.
         Keep the repository's library and asset symbolic links intact.
 
 
@@ -405,10 +415,11 @@ A2BILLING INSTALLATION GUIDE
         Debian / Ubuntu:
             - sudo systemctl enable --now cron.service
 
-        Edit the billing user's crontab:
+        Use Cronjobs/crontab.billing.example exclusively for user billing. The installed crontab is /var/spool/cron/billing.
+        Edit it with:
             - sudo crontab -u billing -e
 
-        Add the required jobs without a username field. Adjust paths and schedules to your installation; uncomment optional jobs only when needed.
+        Copy the required jobs from /var/www/billing/Cronjobs/crontab.billing.example without a username field. Preserve existing jobs; adjust paths and schedules to your installation and uncomment optional jobs only when needed.
 
             SHELL=/bin/sh
             PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -416,25 +427,27 @@ A2BILLING INSTALLATION GUIDE
             MAILTO=""
 
             # Monthly subscription processing
-            0 6 1 * * cd /usr/local/src/a2billing/common/lib && /usr/bin/php /usr/local/src/a2billing/Cronjobs/a2billing_subscription_fee.php >> /var/log/a2billing/cron.log 2>&1
+            0 6 1 * * cd /var/www/billing/common/lib && /usr/bin/php /var/www/billing/Cronjobs/a2billing_subscription_fee.php >> /var/log/a2billing/cron.log 2>&1
             # Hourly low-balance notifications
-            0 * * * * cd /usr/local/src/a2billing/common/lib && /usr/bin/php /usr/local/src/a2billing/Cronjobs/a2billing_notify_account.php >> /var/log/a2billing/cron.log 2>&1
+            0 * * * * cd /var/www/billing/common/lib && /usr/bin/php /var/www/billing/Cronjobs/a2billing_notify_account.php >> /var/log/a2billing/cron.log 2>&1
             # Optional DID charges and expiry handling
-            # 15 5 * * * cd /usr/local/src/a2billing/common/lib && /usr/bin/php /usr/local/src/a2billing/Cronjobs/a2billing_bill_diduse.php >> /var/log/a2billing/cron.log 2>&1
+            # 15 5 * * * cd /var/www/billing/common/lib && /usr/bin/php /var/www/billing/Cronjobs/a2billing_bill_diduse.php >> /var/log/a2billing/cron.log 2>&1
             # Optional recurring-service processing
-            # 0 12 * * * cd /usr/local/src/a2billing/common/lib && /usr/bin/php /usr/local/src/a2billing/Cronjobs/a2billing_batch_process.php >> /var/log/a2billing/cron.log 2>&1
+            # 0 12 * * * cd /var/www/billing/common/lib && /usr/bin/php /var/www/billing/Cronjobs/a2billing_batch_process.php >> /var/log/a2billing/cron.log 2>&1
             # Daily invoice processing
-            0 6 * * * cd /usr/local/src/a2billing/common/lib && /usr/bin/php /usr/local/src/a2billing/Cronjobs/a2billing_batch_billing.php >> /var/log/a2billing/cron.log 2>&1
+            0 6 * * * cd /var/www/billing/common/lib && /usr/bin/php /var/www/billing/Cronjobs/a2billing_batch_billing.php >> /var/log/a2billing/cron.log 2>&1
             # Hourly alarms
-            0 * * * * cd /usr/local/src/a2billing/common/lib && /usr/bin/php /usr/local/src/a2billing/Cronjobs/a2billing_alarm.php >> /var/log/a2billing/cron.log 2>&1
+            0 * * * * cd /var/www/billing/common/lib && /usr/bin/php /var/www/billing/Cronjobs/a2billing_alarm.php >> /var/log/a2billing/cron.log 2>&1
             # Optional campaign autodialer
-            # */5 * * * * cd /usr/local/src/a2billing/common/lib && /usr/bin/php /usr/local/src/a2billing/Cronjobs/a2billing_batch_autodialer.php >> /var/log/a2billing/cron.log 2>&1
+            # */5 * * * * cd /var/www/billing/common/lib && /usr/bin/php /var/www/billing/Cronjobs/a2billing_batch_autodialer.php >> /var/log/a2billing/cron.log 2>&1
 
         Save the crontab and check the installed entries:
             - sudo crontab -u billing -l
 
         cron applies the saved entries automatically. Schedules use the server's local time; output is written to /var/log/a2billing/cron.log.
         For email notifications, enable notifications.cron_notifications and the customer's notification setting.
+
+        Optional root maintenance examples are in Cronjobs/crontab.root.example. Review commands and paths, then copy selected entries into root's crontab with sudo crontab -u root -e (/var/spool/cron/root).
 
 
     2.9. Step 9: PHP callback daemon with systemd

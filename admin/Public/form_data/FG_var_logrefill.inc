@@ -31,6 +31,8 @@
  * 
 **/
 
+$comp_date = $id_val = '';
+
 
 
 getpost_ifset(array('id', 'card_id', 'date', 'credit','description,added_invoice'));
@@ -106,7 +108,7 @@ if (has_rights (ACX_MODIFY_REFILLS)) {
 	
 	$HD_Form -> AddEditElement (gettext("ID CUSTOMER"),
 				"card_id",
-				"$value", "POPUPVALUEALERT", "size=30 maxlength=50 ".$id_val,
+				'', "POPUPVALUEALERT", "size=30 maxlength=50 ".$id_val,
 				"4",	gettext("Insert the Customer ID"),
 				"" , "", "", "", "",
 				"A2B_entity_card.php?popup_select=1&", ", 'Card Number Selection',true,false,'#445760',event.pageX+25,event.pageY-200,'UL',null,null,null,null,null,sendValueCallback" ,

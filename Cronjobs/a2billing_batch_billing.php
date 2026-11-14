@@ -79,9 +79,6 @@ $verbose_level = 0;
 $groupcard = 5000;
 $oneday = 24 * 60 * 60;
 
-$A2B = new A2Billing();
-$A2B->load_conf($agi, NULL, 0, $idconfig);
-
 write_log (LOGFILE_CRONT_INVOICE, basename(__FILE__) . ' line:' . __LINE__ . "[#### CRONT BILLING BEGIN ####]");
 
 if (!$A2B->DbConnect()) {

@@ -113,7 +113,7 @@ $HD_Form -> FG_ADDITION = true;
 
 $HD_Form -> AddEditElement (gettext("ID"),
 			   "id",		
-			   "$value",	
+			   '',
 			   "INPUT",	
 			   "size=10 READONLY maxlength=10",	
 			   "4",	
@@ -174,7 +174,7 @@ $HD_Form -> AddEditElement (gettext("AMOUNT"),
 
 $HD_Form -> AddEditElement (gettext("ID CARD"),
 			   "card_id",		
-			   "$value",	
+			   '',
 			   "POPUPVALUEALERT",
 			   "size=30 maxlength=50",	
 			   "4",	

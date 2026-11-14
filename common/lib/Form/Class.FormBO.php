@@ -1192,8 +1192,8 @@ class FormBO {
 		$FormHandler = FormHandler::GetInstance();
 		$processed = $FormHandler->getProcessed();
 		$id = $FormHandler -> RESULT_QUERY; // DEFINED BEFORE FG_ADDITIONAL_FUNCTION_AFTER_ADD		
-		$sip = stripslashes($processed['sip_buddy']);
-		$iax = stripslashes($processed['iax_buddy']);
+		$sip = stripslashes((string)$processed['sip_buddy']);
+		$iax = stripslashes((string)$processed['iax_buddy']);
 		$language = stripslashes($processed['language']);
 		
 		// $FormHandler -> FG_QUERY_EXTRA_HIDDED - username, useralias, uipass, loginkey

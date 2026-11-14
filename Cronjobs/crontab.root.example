@@ -1,0 +1,10 @@
+# Optional examples for root's crontab, installed as /var/spool/cron/root.
+# Review commands and paths, then copy selected entries with: crontab -u root -e
+# Entries have five schedule fields followed by the command, without a username.
+# All jobs are disabled until explicitly uncommented.
+
+27 4 * * * /usr/sbin/ntpdate -s us.pool.ntp.org && /sbin/hwclock -w
+* * * * * /usr/local/asterisk/bin/check_ip.sh
+* * * * * /usr/local/asterisk/bin/callback_check.sh
+* * * * * /var/www/billing/Cronjobs/callback_daemon_check.php
+10 * * * * /usr/local/asterisk/bin/clear_sms.sh

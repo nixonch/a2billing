@@ -104,7 +104,7 @@ $HD_Form -> FG_OTHER_BUTTON1_ALT = gettext("View details");
 
 $HD_Form -> AddEditElement (gettext("NAME"),
 	"name",
-	"$value",
+	'',
 	"INPUT",
 	"",
 	"3",
@@ -131,7 +131,7 @@ $HD_Form -> AddEditElement (gettext("TYPE"),
 
 $HD_Form -> AddEditElement (gettext("MAX VALUE"),
 	"maxvalue",
-	"$value",
+	'',
 	"INPUT",
 	"",
 	"",

@@ -162,6 +162,7 @@ class Mail {
 
 	public function __construct($type, $id_card = null, $lg = null, $msg = null, $title = null, &$DBHandle = null)
 	{		
+		$card = null;
 		if ($DBHandle === null) $DBHandle = Connection::GetDBHandler();
 		
 		if (!empty ($type)) {
@@ -251,6 +252,7 @@ class Mail {
 
 	public function replaceInEmail($key, $val)
 	{
+		if ($val === null) $val = '';
 		$this->message = str_replace($key, $val, $this->message);
 		$this->title = str_replace($key, $val, $this->title);
 	}

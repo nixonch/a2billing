@@ -32,7 +32,7 @@
 **/
 
 
-$json_data = $_POST["json_data"];
+$json_data = isset($_POST["json_data"]) ? $_POST["json_data"] : null;
 if (isset($json_data)) {
 	$json_data = stripslashes($json_data);
 	extract(json_decode($json_data,true,512));
@@ -224,7 +224,7 @@ if (isset($form_action) && $form_action=="ask-edit") {
             $selecteddest = ($destination && array_search($destination,array_column($destlist,0))===false) ? "<OPTION value=\"$destination\">".$destination."</OPTION>" : NULL;
         } else $selecteddest = NULL;
 } else {
-	$selectedgreeting = $selecteddest = NULL;
+	$selectedgreeting = $selectedcalleesound = $selecteddest = NULL;
 }
 $HD_Form -> AddEditElement (gettext("PLAY_SOUND"),
 	"playsound",

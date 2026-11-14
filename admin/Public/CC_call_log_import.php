@@ -296,7 +296,7 @@ function sendtoupload(form){
            </td>
          </tr>
          <tr>
-           <td nowrap>Dialprefixes to import:</td><td><input class="form_input_text" id="prefix2import" name="prefix2import" size="20" maxlength="20 value="<?php if(strlen($prefix2import)>0) echo $prefix2import;?>"></td>
+           <td nowrap>Dialprefixes to import:</td><td><input class="form_input_text" id="prefix2import" name="prefix2import" size="20" maxlength="20 value="<?php if(strlen((string)$prefix2import)>0) echo $prefix2import;?>"></td>
          </tr>
   <tr>
   </tr>

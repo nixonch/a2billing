@@ -78,9 +78,6 @@ if ($pH->isActive()) {
 $verbose_level = 0;
 $groupcard = 5000;
 
-$A2B = new A2Billing();
-$A2B->load_conf($agi, NULL, 0, $idconfig);
-
 write_log(LOGFILE_CRONT_CHECKACCOUNT, basename(__FILE__) . ' line:' . __LINE__ . "[#### BATCH BEGIN ####]");
 
 if (!$A2B->DbConnect()) {
@@ -163,7 +160,7 @@ for ($page = 0; $page < $nbpagemax; $page++) {
 			echo "------>>>  ID = " . $mycard['id'] . " - CARD =" . $mycard['username'] . " - BALANCE =" . $mycard['credit'] . " \n";
 
 		// SEND NOTIFICATION
-		if (strlen($mycard['email_notification']) > 0 || strlen($mycard['email']) > 0) { // ADD CHECK EMAIL
+		if (strlen((string)$mycard['email_notification']) > 0 || strlen((string)$mycard['email']) > 0) { // ADD CHECK EMAIL
 
 			// Sent Mail
 			try {
@@ -176,7 +173,7 @@ for ($page = 0; $page < $nbpagemax; $page++) {
 			}
 			
 			try {
-				if (strlen($mycard['email_notification']) > 0)
+				if (strlen((string)$mycard['email_notification']) > 0)
 					$mail->send($mycard['email_notification']);
 				else
 					$mail->send($mycard['email']);

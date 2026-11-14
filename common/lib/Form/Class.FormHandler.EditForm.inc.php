@@ -305,7 +305,7 @@ function updatecontent(id_el, record, field_inst, instance)
 <?php		}
 
 			if ($this->FG_DEBUG == 1) print($this->FG_TABLE_EDITION[$i][3]);
-				if(($this->FG_DISPLAY_SELECT == true) && (strlen($this->FG_SELECT_FIELDNAME)>0) && (strlen($list[0][$this->FG_SELECT_FIELDNAME])>0) && ($this->FG_CONF_VALUE_FIELDNAME == $this->FG_TABLE_EDITION[$i][1]))
+				if(($this->FG_DISPLAY_SELECT == true) && (strlen($this->FG_SELECT_FIELDNAME)>0) && (strlen((string)$list[0][$this->FG_SELECT_FIELDNAME])>0) && ($this->FG_CONF_VALUE_FIELDNAME == $this->FG_TABLE_EDITION[$i][1]))
 				{
 				$valuelist = explode(",", $list[0][$this->FG_SELECT_FIELDNAME]);
 				
@@ -439,8 +439,8 @@ function updatecontent(id_el, record, field_inst, instance)
 											if (intval($select_recordset[1]) & intval($list[0][$i]))
 												$recordshow .= "selected";
 										} else {
-											$temprecord = explode(';', $list[0][$i]);
-											if (strcmp($temprecord[0],$select_recordset[1])==0) {
+											$temprecord = explode(';', (string)$list[0][$i]);
+											if (strcmp($temprecord[0],(string)$select_recordset[1])==0) {
 												$recordshow .= $list[0][$i]."' selected";
 											} else {
 												$recordshow .= $select_recordset[1]."' ";
@@ -629,7 +629,7 @@ function updatecontent(id_el, record, field_inst, instance)
 								$value_display = $this->FG_TABLE_EDITION[$i][12];
 								$nb_recor_k = count($unselect_recordset);
 								for ($k=1;$k<=$nb_recor_k;$k++) {
-									$value_display  = str_replace("%$k", $unselect_recordset[$k-1], $value_display );
+									$value_display  = str_replace("%$k", (string)$unselect_recordset[$k-1], $value_display );
 								}
 							} else {
 								$value_display = $unselect_recordset[0];

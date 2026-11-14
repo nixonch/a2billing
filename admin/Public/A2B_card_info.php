@@ -101,7 +101,7 @@ echo Display_Login_Button ($DBHandle, $id);
 						<?php echo gettext("SERIAL NUMBER") ?> :
 					</td>
 					<td class="tableBodyRight"  background="../Public/templates/default/images/background_cells.gif" width="70%">
-						<?php echo str_pad($card['serial'], $A2B->config["webui"]['card_serial_length'] , "0", STR_PAD_LEFT); ?> 
+						<?php echo str_pad((string)$card['serial'], $A2B->config["webui"]['card_serial_length'] , "0", STR_PAD_LEFT); ?>
 					</td>
 			   </tr>
 			   <tr height="20px">
@@ -851,7 +851,7 @@ if ((is_array($refill_result) ? sizeof($refill_result) : 0)>0 && $refill_result[
 $call_table = new Table('cc_call,cc_prefix','*');
 $call_clause = "card_id = ".$id." AND cc_call.destination = cc_prefix.prefix";
 $call_result = $call_table -> Get_list($DBHandle, $call_clause, 'starttime', 'DESC', NULL, NULL, 10, 0);
-if (sizeof($call_result)>0 && $call_result[0]!=null) {
+if ((is_array($call_result) ? sizeof($call_result) : 0)>0 && $call_result[0]!=null) {
 ?>
 <table class="toppage_maintable">
 	<tr>
@@ -1001,8 +1001,8 @@ if((is_array($did_destination_result) ? sizeof($did_destination_result) : 0)>0 &
 ?>
 <?php 
 if ( ((is_array($payment_result) ? sizeof($payment_result) : 0)>0 && $payment_result[0]!=null) ||
-        (sizeof($call_result)>0 && $call_result[0]!=null) ||
-        (sizeof($refill_result)>0 && $refill_result[0]!=null) ) {
+        ((is_array($call_result) ? sizeof($call_result) : 0)>0 && $call_result[0]!=null) ||
+        ((is_array($refill_result) ? sizeof($refill_result) : 0)>0 && $refill_result[0]!=null) ) {
 ?>
 <br/>
 <div style="width : 90%; text-align : right; margin-left:auto;margin-right:auto;" >

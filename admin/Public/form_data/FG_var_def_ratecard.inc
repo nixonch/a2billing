@@ -31,8 +31,10 @@
  * 
 **/
 
+$comp_date = $comp_date_plus = '';
+
 // put all the destination name to lowercase
-$json_data = $_POST["json_data"];
+$json_data = isset($_POST["json_data"]) ? $_POST["json_data"] : null;
 if (isset($json_data)) {
     $json_data = stripslashes($json_data);
     extract(json_decode($json_data,true,512));
@@ -45,7 +47,7 @@ getpost_ifset(array('id', 'idtariffplan', 'dialprefix', 'destination', 'buyrate'
 'rounding_threshold', 'additional_block_charge', 'additional_block_charge_time', 'additional_grace','minimal_cost','announce_time_correction',
 'cancelsearch_callplanlcr', 'deleteselected', 'filterprefix', 'filterprefix2'));
 
-$destination = strtolower ($destination);
+$destination = strtolower ((string)$destination);
 
 if ( (empty($form_action) || $form_action=="list") && $deleteselected != 'true') {
 	$HD_Form = new FormHandler("cc_ratecard LEFT JOIN cc_prefix ON prefix=cc_ratecard.destination LEFT JOIN cc_tariffplan ON cc_tariffplan.id=cc_ratecard.idtariffplan", "Rates");
@@ -603,7 +605,7 @@ $HD_Form -> AddEditElement(gettext("TRUNK"),
 
 $HD_Form -> AddEditElement (gettext("TRUNK AHEAD PREFIX"),
     "ratecarddialprefix",
-    "$value",
+    '',
     "INPUT",
     "size=30 maxlength=20",
     "",

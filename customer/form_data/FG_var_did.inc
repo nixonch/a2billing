@@ -142,7 +142,7 @@ if (isset($form_action) && ($form_action=='ask-edit' || $form_action=='edit')) {
 	$country_field = '';
 	$validated = 1;
 
-	if (strpos($destination,"/") > 2) {
+	if (strpos((string) $destination,"/") > 2) {
 	    // It's a Voip Call
 	    $resmax = $DBHandle -> Execute("SELECT * FROM cc_did_destination WHERE id='$id' AND id_cc_card=".(int)$_SESSION['card_id']." AND destination='$destination' AND validated=1");
 

@@ -1,0 +1,44 @@
+SHELL=/bin/bash
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+MAILTO=""
+
+# Crontab exclusively for user billing, installed as /var/spool/cron/billing.
+# Edit with: crontab -u billing -e
+# Copy the required jobs and adjust paths to your installation.
+# Entries have five schedule fields followed by the command, without a username.
+# For details see man 5 crontab
+
+# Example of job definition:
+# .---------------- minute (0 - 59)
+# |  .------------- hour (0 - 23)
+# |  |  .---------- day of month (1 - 31)
+# |  |  |  .------- month (1 - 12) OR jan,feb,mar,apr ...
+# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7) OR sun,mon,tue,wed,thu,fri,sat
+# |  |  |  |  |
+# *  *  *  *  * command to be executed
+
+# update the currency table
+18 * * * * php /var/www/billing/Cronjobs/currencies_update.php
+
+# manage the monthly services subscription
+0 6 1 * * php /var/www/billing/Cronjobs/a2billing_subscription_fee.php
+
+# To check account of each Users and send an email if the balance is less than the user have choice.
+0 * * * * php /var/www/billing/Cronjobs/a2billing_notify_account.php
+
+# this script will browse all the DID that are reserve and check if the customer need to pay for it
+# bill them or warn them per email to know if they want to pay in order to keep their DIDs
+15 5 * * * php /var/www/billing/Cronjobs/a2billing_bill_diduse.php
+
+# This script will take care of the recurring service.
+#0 12 * * * php /var/www/billing/Cronjobs/a2billing_batch_process.php
+
+# To generate invoices and for each user.
+0 6 * * * php /var/www/billing/Cronjobs/a2billing_batch_billing.php
+
+# to proceed the autodialer
+#*/5 * * * * php /var/www/billing/Cronjobs/a2billing_batch_autodialer.php
+
+# manage alarms
+0 * * * * php /var/www/billing/Cronjobs/a2billing_alarm.php
+

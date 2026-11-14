@@ -53,8 +53,9 @@ $HD_Form -> FG_ADDITION = true;
 $HD_Form -> FG_EDITION = true;
 $HD_Form -> FG_DELETION = true;
 
+$value = '';
 if (isset ($form_action) && $form_action == "ask-add") {
-	$value = 0;
+	$value = '0';
 }
 $instance_config_table = new Table("cc_card_concat", "concat_id");
 $return = $instance_config_table -> Get_list($DBHandle,NULL,"concat_id","ASC",NULL,NULL,NULL,NULL,"GROUP BY concat_id");
@@ -85,7 +86,7 @@ $HD_Form -> AddEditElement (gettext("ID CARD"),
 
 $HD_Form -> AddEditElement (gettext("ROOT CONTROL"),
 			"root_manager",
-			"$value",
+			$value,
 			"RADIOBUTTON",
 			"",
 			"",
@@ -94,7 +95,7 @@ $HD_Form -> AddEditElement (gettext("ROOT CONTROL"),
 
 $HD_Form -> AddEditElement (gettext("ADMINISTER VoIP & DID INSIDE THE UNION"),
 			"foreignvoipconf",
-			"$value",
+			$value,
 			"RADIOBUTTON",
 			"",
 			"",
@@ -103,7 +104,7 @@ $HD_Form -> AddEditElement (gettext("ADMINISTER VoIP & DID INSIDE THE UNION"),
 
 $HD_Form -> AddEditElement (gettext("ACCESS TO UNION'S LOGS"),
 			"foreignlogs",
-			"$value",
+			$value,
 			"RADIOBUTTON",
 			"",
 			"",
@@ -113,7 +114,7 @@ $HD_Form -> AddEditElement (gettext("ACCESS TO UNION'S LOGS"),
 
 $HD_Form -> AddEditElement (gettext("OPEN LOGS"),
 			"mylogs",
-			"$value",
+			$value,
 			"RADIOBUTTON",
 			"",
 			"",
@@ -123,7 +124,7 @@ $HD_Form -> AddEditElement (gettext("OPEN LOGS"),
 
 $HD_Form -> AddEditElement (gettext("ACCESS TO UNION'S RECORDS"),
 			"foreignrecords",
-			"$value",
+			$value,
 			"RADIOBUTTON",
 			"",
 			"",
@@ -133,7 +134,7 @@ $HD_Form -> AddEditElement (gettext("ACCESS TO UNION'S RECORDS"),
 
 $HD_Form -> AddEditElement (gettext("OPEN RECORDS"),
 			"myrecords",
-			"$value",
+			$value,
 			"RADIOBUTTON",
 			"",
 			"",

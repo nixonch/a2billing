@@ -31,6 +31,8 @@
  * 
 **/
 
+$comp_date = '';
+
 
 
 getpost_ifset(array('id', 'id_card', 'date','title','description'));
@@ -38,7 +40,6 @@ getpost_ifset(array('id', 'id_card', 'date','title','description'));
  
 if (!isset($form_action) || $form_action=="list") {
 	$list_query = "cc_receipt LEFT JOIN cc_card ON cc_card.id=id_card";
-	$list_query .= " LEFT JOIN ( SELECT st1.id_receipt, SUM(st1.price) as total_price FROM cc_receipt_item AS st1 GROUP BY st1.id_receipt) as items ON items.id_receipt = cc_receipt.id ";
 	$HD_Form = new FormHandler($list_query,"Receipt");
 } else {
 	$HD_Form = new FormHandler("cc_receipt","Receipt");
@@ -81,7 +82,7 @@ $HD_Form ->FG_LIST_ADDING_BUTTON_IMG1 = Images_Path ."/money.png" ;
 
 $status_list = Constants::getInvoiceStatusList();
 
-$filter_amount_with_vat ='total_price';
+$filter_amount_with_vat = '(SELECT SUM(st1.price) FROM cc_receipt_item AS st1 WHERE st1.id_receipt = cc_receipt.id) AS total_price';
 $list_refill_type=Constants::getRefillType_List();
 $HD_Form -> AddViewElement(gettext("ID"), "cc_receipt.id", "7%", "center", "sort");
 $HD_Form -> AddViewElement(gettext("ACCOUNT"), "username", "10%", "center", "sort", "", "30", "", "", "", "", "linktocustomer");
@@ -104,7 +105,7 @@ $HD_Form -> FG_DELETION = true;
 
 $HD_Form -> AddEditElement (gettext("ID CUSTOMER"),
 			   "id_card",		
-			   "$value", "POPUPVALUEALERT", "size=30 maxlength=50",
+			   '', "POPUPVALUEALERT", "size=30 maxlength=50",
 			   "4",	gettext("Insert the Customer ID"),
 			    "" , "", "", "", "", 				
 				"A2B_entity_card.php?popup_select=1&", ", 'Card Number Selection',true,false,'#445760',event.pageX+25,event.pageY-200,'UL',null,null,null,null,null,sendValueCallback" ,

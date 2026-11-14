@@ -161,14 +161,14 @@ else
 									$value_display =  $this->FG_TABLE_EDITION[$i][12];
 									$nb_recor_k = count($select_recordset);
 									for ($k=1;$k<=$nb_recor_k;$k++){
-										$value_display  = str_replace("%$k", $select_recordset[$k-1], $value_display );
+										$value_display  = str_replace("%$k", (string)$select_recordset[$k-1], $value_display );
 									}
 
 									}else{
 										$value_display = $select_recordset[0];
 									}
 						?>
-						<OPTION  value='<?php echo $select_recordset[1]?>' <?php if (strcmp($list[0][$i],$select_recordset[1])==0){ echo "selected"; } ?>>
+						<OPTION  value='<?php echo $select_recordset[1]?>' <?php if (strcmp((string)$list[0][$i],(string)$select_recordset[1])==0){ echo "selected"; } ?>>
 							<?php echo $value_display?>
 						</OPTION>
 						<?php

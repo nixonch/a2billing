@@ -235,7 +235,7 @@ if ($today && isset ( $tostatsday_sday ) && isset ( $tostatsmonth_sday )) {
 	$date_clause .= " AND t1.starttime <= '$cc_yearmonth $tostatsday_hour:$tostatsday_min:59'";
 }
 
-if (strpos ( $SQLcmd, 'WHERE' ) > 0) {
+if (strpos ( (string)$SQLcmd, 'WHERE' ) > 0) {
 	$FG_TABLE_CLAUSE = substr ( $SQLcmd, 6 ) . $date_clause;
 } elseif (strpos ( $date_clause, 'AND' ) > 0) {
 	$FG_TABLE_CLAUSE = substr ( $date_clause, 5 );
@@ -1049,7 +1049,7 @@ if ($nb_record) {
 			$waitup = $data[4]/$data[3];
 
 			if ((!isset($resulttype)) || ($resulttype=="min")){
-				$tmc = sprintf("%02d",intval($tmc/60)).":".sprintf("%02d",intval($tmc%60));
+				$tmc = sprintf("%02d",intval($tmc/60)).":".sprintf("%02d",intval($tmc)%60);
 			}else{
 				$tmc =intval($tmc);
 			}
@@ -1061,7 +1061,7 @@ if ($nb_record) {
 			}
 
 			if ((!isset($resulttype)) || ($resulttype=="min")){
-				$waitup = sprintf("%02d",intval($waitup/60)).":".sprintf("%02d",intval($waitup%60));
+				$waitup = sprintf("%02d",intval($waitup/60)).":".sprintf("%02d",intval($waitup)%60);
 			}else{
 				$waitup = intval($waitup);
 			}
@@ -1083,8 +1083,8 @@ if ($nb_record) {
 	<?php	}
 
 		if ((!isset($resulttype)) || ($resulttype=="min")){
-			$total_tmc = sprintf("%02d",intval(($totalminutes/$totalcall)/60)).":".sprintf("%02d",intval(($totalminutes/$totalcall)%60));
-			$total_waitup = sprintf("%02d",intval(($totalwaitup/$totalcall)/60)).":".sprintf("%02d",intval(($totalwaitup/$totalcall)%60));
+			$total_tmc = sprintf("%02d",intval(($totalminutes/$totalcall)/60)).":".sprintf("%02d",intval($totalminutes/$totalcall)%60);
+			$total_waitup = sprintf("%02d",intval(($totalwaitup/$totalcall)/60)).":".sprintf("%02d",intval($totalwaitup/$totalcall)%60);
 			$totalminutes = sprintf("%02d",intval($totalminutes/60)).":".sprintf("%02d",intval($totalminutes%60));
 		}else{
 			$total_tmc = intval($totalminutes/$totalcall);

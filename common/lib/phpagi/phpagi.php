@@ -34,7 +34,7 @@
     require_once(dirname(__FILE__) . DIRECTORY_SEPARATOR . 'phpagi-asmanager.php');
   }*/
 
-  define('AST_CONFIG_DIR', '/etc/asterisk/');
+  if (!defined('AST_CONFIG_DIR')) define('AST_CONFIG_DIR', '/etc/asterisk/');
   define('AST_SPOOL_DIR', '/var/spool/asterisk/');
   define('AST_TMP_DIR', AST_SPOOL_DIR . '/tmp/');
   define('DEFAULT_PHPAGI_CONFIG', AST_CONFIG_DIR . '/phpagi.conf');
@@ -1749,8 +1749,7 @@
     */
     public function which($cmd, $checkpath=NULL)
     {
-      global $_ENV;
-      $chpath = is_null($checkpath) ? $_ENV['PATH'] : $checkpath;
+      $chpath = is_null($checkpath) ? (string) getenv('PATH') : $checkpath;
 
       foreach(explode(':', $chpath) as $path)
         if(is_executable("$path/$cmd"))
@@ -1792,9 +1791,9 @@
  * @param integer $line line number of error
  * @param array $context variables in the current scope
  */
-  function phpagi_error_handler($level, $message, $file, $line, $context)
+  function phpagi_error_handler($level, $message, $file, $line, $context=array())
   {
-    if(ini_get('error_reporting') == 0) return; // this happens with an @
+    if(!(error_reporting() & $level)) return false; // includes errors suppressed with @
 
     @syslog(LOG_WARNING, $file . '[' . $line . ']: ' . $message);
 

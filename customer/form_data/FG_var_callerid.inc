@@ -35,9 +35,6 @@
 
 getpost_ifset(array('message', 'IDCust', 'id', 'idcust', 'id_cc_card', 'cid', 'blacklist', 'activated', 'atmenub', 'say_dialednumber', 'say_timetotalk'));
 
-if (strlen($HD_Form -> FG_TABLE_CLAUSE)>0)
-	$HD_Form -> FG_TABLE_CLAUSE.=" AND ";
-
 //$idcard = (has_rights(ACX_DISTRIBUTION) && ($popup_select>=1)) ? $idcust : $_SESSION["card_id"];
 $idcard = (!isset($idcust) || $idcust == "") ? $_SESSION["card_id"] : $idcust ;
 
@@ -69,7 +66,7 @@ $actived_list = Constants::getActivationTrueFalseList();
 $yesno = Constants::getYesNoList();
 
 $destlist = array();
-if (isset($idcust) && is_numeric($idcust)) {
+if (isset($idcust, $id) && is_numeric($idcust) && is_numeric($id)) {
     $QUERYpop = "SELECT DISTINCT calledstation
 		 FROM cc_call
 		 WHERE starttime > NOW() - INTERVAL 1 YEAR
@@ -110,12 +107,15 @@ if (!isset($idcust) || $idcust == "") {
 	    $destlist[] = array($val[0],$val[0]);
     }
 }
-$instance_table = new Table("cc_callerid", "phonenumber");
-$list = $instance_table -> Get_list($DBHandle, "id = $id", 0);
-if (is_array($list) && count($list)>0) {
-    $destination = $list[0][0];
-    $selecteddest = ($destination && array_search($destination,array_column($destlist,0))===false) ? "<OPTION value=\"$destination\">".$destination."</OPTION>" : NULL;
-} else $selecteddest = NULL;
+$selecteddest = NULL;
+if (isset($id) && is_numeric($id)) {
+    $instance_table = new Table("cc_callerid", "phonenumber");
+    $list = $instance_table -> Get_list($DBHandle, "id = $id", 0);
+    if (is_array($list) && count($list)>0) {
+        $destination = $list[0][0];
+        $selecteddest = ($destination && array_search($destination,array_column($destlist,0))===false) ? "<OPTION value=\"$destination\">".$destination."</OPTION>" : NULL;
+    }
+}
 
 $HD_Form -> AddViewElement(gettext("CALLERID"), "cid", "20%", "center", "sort");
 $HD_Form -> AddViewElement(gettext("D I S A"), "activated", "14%", "center\" nowrap \"", "", "26", "list", $actived_list);
@@ -146,6 +146,11 @@ if ($form_action=="ask-add") {
 	$warning_threshold      ='-2';
 	$say_rateinitial        = $say_balance_after_call = $verify = $say_dialednumber = $say_timetotalk = $cli_replace = $cli_localreplace = $cli_otherreplace = $blacklist = '0';
 }
+$limits_notify = array();
+$cidRO = "";
+$cli_access = 'disabled="true" style="color: gray;" ';
+$cli_prefix_access = " readonly";
+$two_currency = false;
 if (isset($form_action) && ($form_action=='ask-edit' || $form_action=='edit')) {
 
 	$QUERY = "SELECT status, currency FROM cc_card  WHERE id = $idcard";
@@ -159,7 +164,6 @@ if (isset($form_action) && ($form_action=='ask-edit' || $form_action=='edit')) {
 	$customer_info =$resmax -> fetchRow();
 
 	$currencies_list = get_currencies();
-	$two_currency = false;
 
 	if (!isset($currencies_list[strtoupper($customer_info [1])][2]) || !is_numeric($currencies_list[strtoupper($customer_info [1])][2]))
 		$mycur = 1;
@@ -174,7 +178,6 @@ if (isset($form_action) && ($form_action=='ask-edit' || $form_action=='edit')) {
 	$return = null;
 	$return = $instance_config_table -> Get_list($DBHandle, $QUERY, 0);
 	$values = explode(":",$return[0]["config_value"]);
-	$limits_notify = array();
 	$idx =0;
 	$limits_notify [$idx] = array(gettext("NEVER").'&nbsp;', -2);
 	foreach ($values as $val) {
@@ -187,9 +190,6 @@ if (isset($form_action) && ($form_action=='ask-edit' || $form_action=='edit')) {
 
 //--------------------------------------------------------------------------------------
 
-	$cidRO = "";
-	$cli_access = 'disabled="true" style="color: gray;" ';
-	$cli_prefix_access = " readonly";
 	$DBHandle_max = DbConnect();
 	$resmax = $DBHandle_max -> Execute("SELECT * FROM cc_callerid WHERE id='$id' AND verify=1 LIMIT 1");
 	if ( $resmax ) {
@@ -330,7 +330,7 @@ if ($form_action != 'ask-delete') {
 
 	$HD_Form -> AddEditElement (gettext("REPLACE BY PREFIX"),
 			    "cli_prefixreplace",
-			    "$value",
+			    '',
 			    "INPUT",
 			    "size=30 maxlength=30".$cli_prefix_access,
 			    "28",

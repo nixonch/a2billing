@@ -60,7 +60,7 @@ if (!has_rights(ACX_CALLER_ID) || !$result_security) {
 }
 
 // ADD SPEED DIAL
-if (strlen($add_callerid)>0) {
+if (strlen((string)$add_callerid)>0) {
 	$instance_sub_table = new Table("cc_callerid", "*");
 	$QUERY = "SELECT id FROM cc_card WHERE id = $idcard OR id_diller = $idcard";
 	$result = $instance_sub_table -> SQLExec ($HD_Form -> DBHandle, $QUERY);

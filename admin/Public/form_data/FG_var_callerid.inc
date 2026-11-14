@@ -32,7 +32,7 @@
 **/
 
 
-getpost_ifset(array('IDCust', 'id', 'cid', 'activated', 'verify', 'callback', 'warning_threshold', 'say_dialednumber', 'say_rateinitial', 'say_timetotalk', 'say_balance_after_call', 'cli_replace', 'cli_localreplace', 'cli_otherreplace'));
+getpost_ifset(array('IDCust', 'id', 'cid', 'activated', 'blacklist', 'verify', 'callback', 'warning_threshold', 'say_dialednumber', 'say_rateinitial', 'say_timetotalk', 'say_balance_after_call', 'cli_replace', 'cli_localreplace', 'cli_otherreplace'));
 
 $HD_Form = new FormHandler("cc_callerid", gettext("CallerID"));
 
@@ -135,7 +135,7 @@ $HD_Form -> AddEditElement (gettext("VERIFY"),
 
 $HD_Form -> AddEditElement (gettext("ID CARD"),
 			"id_cc_card",
-			"$value",
+			'',
 			"POPUPVALUEALERT",
 			"size=30 maxlength=50",
 			"4",
@@ -291,7 +291,7 @@ $HD_Form -> AddEditElement (gettext("OTHER REPLACE"),
 
 $HD_Form -> AddEditElement (gettext("REPLACE BY PREFIX"),
 			"cli_prefixreplace",
-			"$value",
+			'',
 			"INPUT",
 			"size=30 maxlength=30 ",
 			"28",

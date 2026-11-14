@@ -31,6 +31,8 @@
  * 
 **/
 
+$comp_date = '';
+
 
 
 getpost_ifset(array('id', 'id_card', 'date','title','description'));
@@ -138,7 +140,7 @@ $HD_Form -> FG_ADDITION = true;
 
 $HD_Form -> AddEditElement (gettext("ID CUSTOMER"),
 			   "id_card",		
-			   "$value", "POPUPVALUEALERT", "size=30 maxlength=50",
+			   '', "POPUPVALUEALERT", "size=30 maxlength=50",
 			   "4",	gettext("Insert the Customer ID"),
 			    "" , "", "", "", "", 				
 				"A2B_entity_card.php?popup_select=1&", ", 'Card Number Selection',true,false,'#445760',event.pageX+25,event.pageY-200,'UL',null,null,null,null,null,sendValueCallback" ,

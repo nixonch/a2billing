@@ -110,7 +110,7 @@ global $A2B;
 
 	$A2B -> cardnumber = $AmiVars[4];
 
-	$removeprefix	= explode(",",$trunk[4]);
+	$removeprefix	= explode(",",(string)$trunk[4]);
 	$prefix 	= $trunk[1];
 	$ipaddress	= $trunk[3];
 	$tech		= $trunk[2];
@@ -172,9 +172,6 @@ function statussave($status,$manager_id,$cc_id)
 $FG_DEBUG = 0;
 $verbose_level = 1;
 
-$A2B = new A2Billing();
-$A2B->load_conf($agi);
-
 if (!defined('PID'))
     define("PID", $A2B->config["daemon-info"]['pidfile']);
 
@@ -215,7 +212,7 @@ while(true)
 		" GROUP BY id";
 		
     $result=$instance_table->SQLExec($A2B->DBHandle, $query);
-    foreach ($result as $value) {
+    foreach (is_array($result) ? $result : array() as $value) {
 	list($cc_id,$cc_status,$cc_exten_leg_a,$cc_account,$cc_callerid,$cc_exten,$cc_context,$cc_priority,$cc_variable,$cc_timeout,$cc_reason,$cc_num_attempts_unavailable,$cc_num_attempts_busy,$cc_num_attempts_noanswer,$cc_timediff,$id_server_group,$duration,$secperaction,$callsperaction,$maxduration,$calleridprefix,$calleridlength,$flagringup)=$value;
 	if ($duration > 0) {
 		$cc_timediff = 0;
@@ -322,7 +319,7 @@ while(true)
 	AND (`cc_sheduler_ratecard`.`id_ringup` IS NULL OR (`weekdays` LIKE CONCAT('%',WEEKDAY(CONVERT_TZ(NOW(),@@global.time_zone,localtz)),'%') AND (TIME(CONVERT_TZ(NOW(),@@global.time_zone,localtz)) BETWEEN `timefrom` AND `timetill`
 	OR (`timetill`<=`timefrom` AND (TIME(CONVERT_TZ(NOW(),@@global.time_zone,localtz))<`timetill` OR TIME(CONVERT_TZ(NOW(),@@global.time_zone,localtz))>=`timefrom`)))))";
     $result1 = $instance_table->SQLExec($A2B->DBHandle, $query);
-    foreach ($result1 as $valringup) {
+    foreach (is_array($result1) ? $result1 : array() as $valringup) {
 	list($ringup_id,$simult_left,$trunks,$id_server_group,$cc_account,$acc_tariff,$cc_exten,$callerids,$timeout,$adding_attempts,$maxduration)=$valringup;
 	$query = "SELECT `id_trunk`,`trunkprefix`,`providertech`,`providerip`,`removeprefix`,`outbound_cidgroup_id` FROM `cc_trunk` WHERE `id_trunk` IN ($trunks) AND `status`='1' AND (`maxuse`='-1' OR `inuse`<`maxuse`) ORDER BY RAND() LIMIT 1";
 	$trunk = $instance_table->SQLExec($A2B->DBHandle, $query);
@@ -339,7 +336,7 @@ while(true)
 	$result = $instance_table->SQLExec($A2B->DBHandle, $query);
 	if (is_array($result) && count($result)>0) {
 //	    $ringupcount = count($result);
-	    foreach ($result as $valnum) {
+    foreach ($result as $valnum) {
 		list($cc_id,$try,$cc_exten_leg_a)=$valnum;
 		$cc_context = $A2B->config['callback']['context_callback'];
 //		$maxduration = -1;
@@ -359,14 +356,12 @@ while(true)
 		    register_shutdown_function(function(){ob_end_clean();posix_kill(getmypid(), SIGKILL);}, array());
 		    $A2B -> DbConnect($agi);
 		    $A2B -> set_instance_table ($instance_table);
-		    if ($callerids) {
-			$callerids = explode(',',$callerids);
-			foreach($callerids as $key=>$value){
-			    if ($value==$cc_exten_leg_a) unset($callerids[$key]);
-			}
+		    $callerids = $callerids ? explode(',',$callerids) : array();
+		    foreach($callerids as $key=>$value){
+			if ($value==$cc_exten_leg_a) unset($callerids[$key]);
 		    }
 		    if (count($callerids)>0) {
-			$outcid = $callerids[mt_rand(0, count($callerids)-1)];
+			$outcid = $callerids[array_rand($callerids)];
 //			$outcid .= "<$outcid>";
 		    } else {
 			$query = "SELECT cid FROM cc_outbound_cid_list WHERE activated = 1 AND outbound_cid_group = {$trunk[0][5]} AND cid NOT LIKE '$cc_exten_leg_a' ORDER BY RAND() LIMIT 1";
@@ -417,7 +412,7 @@ while(true)
     }
     $query="SELECT `id`,`id_cc_card`,`mailaddr`,`audiofile`,`answeredtime`,`languagecode`,`send_sound`,`send_text`,`save_sound`,`src`,`destination` FROM `cc_recognize_spool` WHERE `status`=0";
     $result=$instance_table->SQLExec($A2B->DBHandle, $query);
-    foreach ($result as $value) {
+    foreach (is_array($result) ? $result : array() as $value) {
 	list($cc_id,$cc_cardid,$cc_mailaddr,$cc_audiofile,$cc_answeredtime,$cc_languagecode,$cc_sendsound,$cc_sendtext,$cc_savesound,$cc_src,$cc_dest)=$value;
 	$query="UPDATE `cc_recognize_spool` SET `status`=1 WHERE `id`=$cc_id";
 	if (!$A2B->DBHandle->Execute($query)) {
