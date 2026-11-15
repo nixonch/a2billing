@@ -366,13 +366,25 @@ class RateEngine
 		if ($this->webui) $A2B -> debug( DEBUG, $agi, __FILE__, __LINE__, "[CC_RATE_ENGINE_ALL_CALCULTIMEOUT ($credit)]");
 		if (!is_array($this -> ratecard_obj) || count($this -> ratecard_obj)==0) return false;
 
-		for ($k=0;$k<count($this -> ratecard_obj);$k++) {
+		$this -> freecall = $this -> freetimetocall_left = $this -> package_to_apply = array();
+		foreach ($this -> ratecard_obj as $k => $ratecard) {
 			$res_calcultimeout = $this -> rate_engine_calcultimeout ($A2B,$credit,$k,$addtimeout);
 			if ($this->webui)
 				$A2B -> debug( DEBUG, $agi, __FILE__, __LINE__, "[CC_RATE_ENGINE_ALL_CALCULTIMEOUT: k=$k - res_calcultimeout:$res_calcultimeout]");
 
-			if (substr($res_calcultimeout,0,5)=='ERROR')	return false;
+			if (substr($res_calcultimeout,0,5)=='ERROR') {
+				if ($res_calcultimeout != 'ERROR CT1' && $res_calcultimeout != 'ERROR CT2') return false;
+				unset($this -> ratecard_obj[$k], $this -> freecall[$k],
+					$this -> freetimetocall_left[$k], $this -> package_to_apply[$k]);
+			}
 		}
+
+		$this -> ratecard_obj = array_values($this -> ratecard_obj);
+		$this -> freecall = array_values($this -> freecall);
+		$this -> freetimetocall_left = array_values($this -> freetimetocall_left);
+		$this -> package_to_apply = array_values($this -> package_to_apply);
+		$this -> number_trunk = count($this -> ratecard_obj);
+		if ($this -> number_trunk == 0) return false;
 
 		return (!$addtimeout)?true:$addtimeout;
 	}

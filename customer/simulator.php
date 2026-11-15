@@ -92,7 +92,7 @@ if ($called && $id_cc_card) {
 		if ($FG_DEBUG == 1)
 			echo "cardnumber = " . $result[0][0] . " - balance=$balance<br>";
 
-		if ($A2B->callingcard_ivr_authenticate_light($error_msg)) {
+		if ($A2B->callingcard_ivr_authenticate_light($error_msg, 0, false)) {
 			if ($FG_DEBUG == 1)
 				$RateEngine->debug_st = 1;
 
@@ -112,9 +112,13 @@ if ($called && $id_cc_card) {
 			if ($FG_DEBUG == 1)
 				echo "resfindrate=$resfindrate";
 
-			// IF FIND RATE
+			// Calculate display time without filtering the simulator's routes by credit.
 			if ($resfindrate != 0) {
-				$res_all_calcultimeout = $RateEngine->rate_engine_all_calcultimeout($A2B, $A2B->credit);
+				for ($k = 0; $k < count($RateEngine->ratecard_obj); $k++) {
+					$timeout = $RateEngine->rate_engine_calcultimeout($A2B, $A2B->credit, $k);
+					if (substr($timeout, 0, 5) == 'ERROR')
+						$RateEngine->ratecard_obj[$k]['alltimeout'] = 0;
+				}
 				if ($FG_DEBUG == 1)
 					print_r($RateEngine->ratecard_obj);
 			}

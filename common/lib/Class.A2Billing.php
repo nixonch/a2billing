@@ -4249,13 +4249,10 @@ $this -> debug( ERROR, $agi, __FILE__, __LINE__, "FAXRESOLUTION: ".$faxresolutio
 				if ($this->typepaid==1)
 					$this->credit = $this->credit + $this->creditlimit;
 
-				// CHECK credit < min_credit_2call / you have zero balance
-				if (!$this -> enough_credit_to_call()) {
-					$prompt = "prepaid-no-enough-credit-stop";
-				}
+				// Check balance after rate selection so EMERGENCY routes remain reachable.
 				// CHECK IF CALLERID ACTIVATED OR CARD NOT ACTIVE, CONTACT CUSTOMER SUPPORT
 //				elseif ( ($result[0][2] == "t" && $blacklist == 1) || $result[0][2] != "t" || $this->status != "1")
-				elseif ($blacklist == 1 || $result[0][2] != "t" || $this->status != "1")
+				if ($blacklist == 1 || $result[0][2] != "t" || $this->status != "1")
 					$prompt = "prepaid-auth-fail";
 
 				// CHECK IF THE CARD IS USED
@@ -4781,7 +4778,7 @@ $this -> debug( ERROR, $agi, __FILE__, __LINE__, "FAXRESOLUTION: ".$faxresolutio
 	}
 
 
-	public function callingcard_ivr_authenticate_light (&$error_msg,$simbalance=0) {
+	public function callingcard_ivr_authenticate_light (&$error_msg,$simbalance=0,$check_credit=true) {
 		
 		$res=0;
 		$QUERY = "SELECT credit, tariff, activated, inuse, simultaccess, typepaid, creditlimit, language, removeinterprefix, redial, enableexpire, " .
@@ -4840,7 +4837,7 @@ $this -> debug( ERROR, $agi, __FILE__, __LINE__, "FAXRESOLUTION: ".$faxresolutio
 			$this->credit = $this->credit + $this->creditlimit;
 		
 		// CHECK IF ENOUGH CREDIT TO CALL
-		if ( !$this->enough_credit_to_call()) {
+		if ($check_credit && !$this->enough_credit_to_call()) {
 			$error_msg = '<font face="Arial, Helvetica, sans-serif" size="2" color="red"><b>'.gettext("Error : Not enough credit to call !!!").'</b></font><br>';
 			return 0;
 		}
