@@ -564,7 +564,7 @@ $list = $HD_Form -> perform_action($form_action);
 
 if (!$invalid_filters && is_array($list) && count($list) > 0) {
 	// Bind this button to this search, including when another browser tab searches later.
-	$archive_token = bin2hex(random_bytes(16));
+	$archive_token = bin2hex(a2b_random_bytes(16));
 	if (!isset($_SESSION['call_archiving_searches'])) $_SESSION['call_archiving_searches'] = array();
 	$_SESSION['call_archiving_searches'][$archive_token] = array('clause' => $HD_Form->FG_TABLE_CLAUSE, 'parameters' => $search_parameters, 'order' => $order, 'sens' => $sens);
 	while (count($_SESSION['call_archiving_searches']) > 10) array_shift($_SESSION['call_archiving_searches']);

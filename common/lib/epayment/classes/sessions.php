@@ -149,7 +149,7 @@ if (!function_exists('session_start')) {
   }
 
   function _session_create_id() {
-    return md5(uniqid(microtime()));
+    return bin2hex(a2b_random_bytes(16));
   }
 
   function _session_cache_limiter() {

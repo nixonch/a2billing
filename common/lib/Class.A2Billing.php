@@ -1585,7 +1585,7 @@ class A2Billing {
 			$agi-> stream_file("{$this->username}/monteure".$num, $num);
 		}
 		usleep(mt_rand(0,1000000));
-		$num = (string)mt_rand(0,9);
+		$num = $this->MDP(1);
 		$res_dtmf = $agi->get_data("{$this->username}/rand".$num, 1, 1);
 		$dtmf = (string)$res_dtmf["result"];
 		if ($dtmf == $num) {
@@ -3652,13 +3652,9 @@ $this -> debug( ERROR, $agi, __FILE__, __LINE__, "FAXRESOLUTION: ".$faxresolutio
 	public function MDP( $chrs = 10 )
 	{
 		$pwd = "";
-		 mt_srand ((float) microtime() * 1000000);
-		 while (strlen($pwd) < $chrs)
-		 {
-			$chr = chr(mt_rand (0,255));
-			if (preg_match("/^[0-9]$/i", $chr))
-				$pwd = $pwd.$chr;
-		 };
+		while (strlen($pwd) < $chrs) {
+			$pwd .= preg_replace('/[^0-9]/', '', a2b_random_bytes($chrs - strlen($pwd)));
+		}
 		 return $pwd;
 	}
 

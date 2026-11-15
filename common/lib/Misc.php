@@ -426,22 +426,23 @@ function a2b_truncate_text($value, $max_length) {
 	return substr($value, 0, $max_length);
 }
 
-function a2b_uuid_v4() {
-	$data = false;
+function a2b_random_bytes($length) {
 	if (function_exists('random_bytes')) {
-		try {
-			$data = random_bytes(16);
-		} catch (\Exception $e) {
-			$data = false;
+		return random_bytes($length);
+	}
+	if (function_exists('openssl_random_pseudo_bytes')) {
+		$strong = false;
+		$data = openssl_random_pseudo_bytes($length, $strong);
+		if ($data === false || !$strong) {
+			throw new RuntimeException('Unable to obtain cryptographically secure random bytes.');
 		}
+		return $data;
 	}
-	if ($data === false && function_exists('openssl_random_pseudo_bytes')) {
-		$data = openssl_random_pseudo_bytes(16);
-	}
-	if (!is_string($data) || strlen($data) !== 16) {
-		$hex = md5(uniqid(mt_rand(), true));
-		return substr($hex, 0, 8).'-'.substr($hex, 8, 4).'-4'.substr($hex, 13, 3).'-a'.substr($hex, 17, 3).'-'.substr($hex, 20, 12);
-	}
+	throw new RuntimeException('No cryptographically secure random source is available.');
+}
+
+function a2b_uuid_v4() {
+	$data = a2b_random_bytes(16);
 
 	$data[6] = chr((ord($data[6]) & 0x0f) | 0x40);
 	$data[8] = chr((ord($data[8]) & 0x3f) | 0x80);
@@ -834,11 +835,9 @@ function MDP_STRING($chrs = LEN_CARDNUMBER)
 {
 	do {
 	    $pwd = "";
-	    mt_srand((float) microtime() * 1000000);
 	    while (strlen($pwd) < $chrs) {
-		$chr = chr(mt_rand(0, 255));
-		if (preg_match("/^[0-9a-z]$/i", $chr))
-			$pwd = $pwd . $chr;
+		$bytes = a2b_random_bytes($chrs - strlen($pwd));
+		$pwd .= preg_replace('/[^0-9a-z]/i', '', $bytes);
 	    }
 	} while (!preg_match('/(([a-zA-Z]\d)|(\d[a-zA-Z]))+/',$pwd));
 	return $pwd;
@@ -850,11 +849,9 @@ function MDP_STRING($chrs = LEN_CARDNUMBER)
 function MDP_NUMERIC($chrs = LEN_CARDNUMBER)
 {
     $myrand = "";
-    for($i = 0; $i < $chrs; $i++){
-        if ($i == 0)
-    	    $myrand .= mt_rand(1,9);
-	else
-    	    $myrand .= mt_rand(0,9);
+    while (strlen($myrand) < $chrs) {
+        $myrand .= preg_replace('/[^0-9]/', '', a2b_random_bytes($chrs - strlen($myrand)));
+        $myrand = ltrim($myrand, '0');
     }
     
     return $myrand;

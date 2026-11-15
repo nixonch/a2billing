@@ -1073,17 +1073,13 @@ require_once dirname(dirname(__DIR__)) . '/DateFormat.php';
 
     $rand_value = '';
     while (strlen($rand_value) < $length) {
-      if ($type == 'digits') {
-        $char = tep_rand(0,9);
-      } else {
-        $char = chr(tep_rand(0,255));
-      }
+      $bytes = a2b_random_bytes($length - strlen($rand_value));
       if ($type == 'mixed') {
-        if (preg_match('/^[a-z0-9]$/i', $char)) $rand_value .= $char;
+        $rand_value .= preg_replace('/[^a-z0-9]/i', '', $bytes);
       } elseif ($type == 'chars') {
-        if (preg_match('/^[a-z]$/i', $char)) $rand_value .= $char;
+        $rand_value .= preg_replace('/[^a-z]/i', '', $bytes);
       } elseif ($type == 'digits') {
-        if (preg_match('/^[0-9]$/', $char)) $rand_value .= $char;
+        $rand_value .= preg_replace('/[^0-9]/', '', $bytes);
       }
     }
 

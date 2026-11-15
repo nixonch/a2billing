@@ -397,7 +397,7 @@ $smarty->display('data_archiving_search.tpl');
 
 if ($archive_message !== '') print '<div align="center">'.htmlspecialchars($archive_message, ENT_QUOTES, 'UTF-8').'</div>';
 if (!$invalid_filters && is_array($list) && count($list) > 0) {
-	$archive_token = bin2hex(random_bytes(16));
+	$archive_token = bin2hex(a2b_random_bytes(16));
 	if (!isset($_SESSION['card_archiving_searches'])) $_SESSION['card_archiving_searches'] = array();
 	$_SESSION['card_archiving_searches'][$archive_token] = array('clause' => $HD_Form->FG_TABLE_CLAUSE, 'parameters' => $customer_search, 'navigation' => $navigation, 'order' => $order, 'sens' => $sens);
 	while (count($_SESSION['card_archiving_searches']) > 10) array_shift($_SESSION['card_archiving_searches']);
