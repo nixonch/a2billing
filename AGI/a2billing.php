@@ -2298,6 +2298,7 @@ if ($charge_callback) {
 		// IF FIND RATE
 		if ($resfindrate != 0) {
 			if (isset($usedratecard)) {
+				$RateEngine -> usedratecard = -1;
 				for ($k=0;$k<count($RateEngine -> ratecard_obj);$k++) {
 					if ($RateEngine -> ratecard_obj[$k][6] == $usedratecard) {
 						$RateEngine -> usedratecard = $k;
@@ -2305,9 +2306,12 @@ if ($charge_callback) {
 					}
 				}
 			} else $RateEngine -> usedratecard = 0;
-			$res_all_calcultimeout = $RateEngine -> rate_engine_all_calcultimeout($A2B, $A2B->credit);
+			// Initialize the used tariff's package without filtering an already completed leg.
+			$res_calcultimeout = 'ERROR RATECARD';
+			if ($RateEngine -> usedratecard >= 0)
+				$res_calcultimeout = $RateEngine -> rate_engine_calcultimeout($A2B, $A2B->credit, $RateEngine -> usedratecard);
 
-			if ($res_all_calcultimeout) {
+			if (substr($res_calcultimeout, 0, 5) != 'ERROR' || $res_calcultimeout == 'ERROR CT1' || $res_calcultimeout == 'ERROR CT2') {
 				// SET CORRECTLY THE CALLTIME FOR THE 1st LEG
 				$RateEngine -> answeredtime  = time() - $G_startime;
 				$RateEngine -> dialstatus = 'ANSWERED';
@@ -2331,7 +2335,7 @@ if ($charge_callback) {
 					$QUERY = ",`cc_ringup`.`status`=IF(`lefte`='1',2,`cc_ringup`.`status`),`processed`=`processed`+1,`lefte`=`lefte`-1,`passed`=1,`keyspressed`='$A2B->dtmfs'";
 				}
 			} else {
-				$A2B -> debug( ERROR, $agi, __FILE__, __LINE__, "[CALLBACK 1ST LEG]:[ERROR - BILLING FOR THE 1ST LEG - rate_engine_all_calcultimeout: CALLED=$called_party]");
+				$A2B -> debug( ERROR, $agi, __FILE__, __LINE__, "[CALLBACK 1ST LEG]:[ERROR - BILLING FOR THE 1ST LEG - rate_engine_calcultimeout: $res_calcultimeout; CALLED=$called_party]");
 			}
 		} else {
 			$A2B -> debug( ERROR, $agi, __FILE__, __LINE__, "[CALLBACK 1ST LEG]:[ERROR - BILLING FOR THE 1ST LEG - rate_engine_findrates: CALLED=$called_party - RateEngine->usedratecard=".$RateEngine->usedratecard."]");
