@@ -1045,6 +1045,7 @@ class RateEngine
 	/*
 	 * RATE ENGINE - UPDATE SYSTEM (DURATIONCALL)
 	 * Calcul the duration allowed for the caller to this number
+	 * Returns false if the CDR INSERT fails; an intentionally omitted CDR is not an error.
 	 */
 	public function rate_engine_updatesystem (&$A2B, $agi, $calledstation, $doibill = 1, $didcall=0, $callback=0, $trunk_id=0, $td=NULL, $callback_mode=0, $starttime=0, $buycost=0)
 	{
@@ -1205,6 +1206,7 @@ class RateEngine
 			$card_called = ($calltype == 2 || $calltype == 3 || $calltype == 5) ? $card_id : "'0'";
 		}
 
+		$cdr_result = true;
 		if ($callback_mode == 0 || $cost != 0 || !is_numeric($callback_mode) || $A2B->CallerID != $A2B -> config["callback"]['callerid']) {
 
 		    $QUERY_COLUMN = "uniqueid, sessionid, card_id, card_caller, card_called, card_seller, nasipaddress, starttime, sessiontime, real_sessiontime, calledstation, ".
@@ -1225,6 +1227,9 @@ class RateEngine
 					" '$buycost', $id_card_package_offer, '{$A2B->dnid}', $calldestination, $id_did, $src_peername, $src_exten, $calledexten, ".a2b_round($this->margindillers).", ".a2b_round($this->commission).", '".$A2B->callback_id."')";
 
 		    $result = $A2B->instance_table -> SQLExec ($A2B -> DBHandle, $QUERY, 0);
+		    $cdr_result = $result;
+		    if (!$cdr_result)
+			$A2B -> debug( ERROR, $agi, __FILE__, __LINE__, "[CC_asterisk_stop : ERROR INSERT CDR: ".$A2B->DBHandle->ErrorMsg()."]");
 		    $A2B -> debug( INFO, $agi, __FILE__, __LINE__, "[CC_asterisk_stop : SQL: DONE : result=".$result."]");
 		    $A2B -> debug( DEBUG, $agi, __FILE__, __LINE__, "[CC_asterisk_stop : SQL: $QUERY]");
 		    if ($idseller > 0 && $buycost > 0) {
@@ -1331,6 +1336,7 @@ class RateEngine
 		monitor_recognize($A2B);
 		$A2B -> send_talk($agi, $A2B -> speech2mail, $this -> monfile, $sessiontime, $A2B -> current_language, $calldestination);
 		$this -> monfile = false;
+		return $cdr_result;
 	}
 	
 	/*

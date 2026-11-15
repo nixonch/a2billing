@@ -2296,10 +2296,10 @@ if ($charge_callback) {
 		
 		$resfindrate = $RateEngine -> rate_engine_findrates($A2B, $called_party, $A2B -> tariff);
 		// IF FIND RATE
-		if ($resfindrate != 0) {
-			if (isset($usedratecard)) {
+		if ($resfindrate != 0 || (isset($usedratecard) && $usedratecard !== '')) {
+			if (isset($usedratecard) && $usedratecard !== '') {
 				$RateEngine -> usedratecard = -1;
-				for ($k=0;$k<count($RateEngine -> ratecard_obj);$k++) {
+				for ($k=0;$resfindrate != 0 && $k<count($RateEngine -> ratecard_obj);$k++) {
 					if ($RateEngine -> ratecard_obj[$k][6] == $usedratecard) {
 						$RateEngine -> usedratecard = $k;
 						break;
@@ -2311,7 +2311,7 @@ if ($charge_callback) {
 			if ($RateEngine -> usedratecard >= 0)
 				$res_calcultimeout = $RateEngine -> rate_engine_calcultimeout($A2B, $A2B->credit, $RateEngine -> usedratecard);
 
-			if (substr($res_calcultimeout, 0, 5) != 'ERROR' || $res_calcultimeout == 'ERROR CT1' || $res_calcultimeout == 'ERROR CT2') {
+			if (substr($res_calcultimeout, 0, 5) != 'ERROR' || $res_calcultimeout == 'ERROR CT1' || $res_calcultimeout == 'ERROR CT2' || $res_calcultimeout == 'ERROR RATECARD') {
 				// SET CORRECTLY THE CALLTIME FOR THE 1st LEG
 				$RateEngine -> answeredtime  = time() - $G_startime;
 				$RateEngine -> dialstatus = 'ANSWERED';
@@ -2324,12 +2324,29 @@ if ($charge_callback) {
 					$A2B -> CallerID =  $A2B -> config["callback"]['callerid'];
 				unset($A2B->src);
 				//(ST) replace above code with the code below to store CDR for all callbacks and to only charge for the callback if requested
-				if ($callback_been_connected==1 || ($A2B -> agiconfig['callback_bill_1stleg_ifcall_notconnected']==1) )  {
+				if ($res_calcultimeout == 'ERROR RATECARD') {
+					$A2B -> debug( ERROR, $agi, __FILE__, __LINE__, "[CALLBACK 1ST LEG]:[ERROR RATECARD - RATECARD=$usedratecard; CALLBACKID={$A2B->callback_id}; RINGUPID=".
+						(isset($ringup_id) ? $ringup_id : '')."; RINGUPLISTID=".(isset($ringup_list_id) ? $ringup_list_id : '')."; CALLED=$called_party]");
+					$firstleg_recorded = false;
+					if ($RateEngine->answeredtime > 0) {
+						// Preserve the completed leg without assigning a different tariff or calculating its cost.
+						$cdr_query = "INSERT INTO cc_call (uniqueid, sessionid, card_id, card_called, nasipaddress, starttime, sessiontime, calledstation, ".
+							"terminatecauseid, stoptime, sessionbill, id_tariffgroup, id_tariffplan, id_ratecard, id_trunk, src, sipiax, buycost, id_card_package_offer, dnid, callbackid) ".
+							"VALUES (?, ?, ?, 0, ?, SUBDATE(CURRENT_TIMESTAMP, INTERVAL ? SECOND), ?, ?, 1, now(), NULL, NULL, NULL, NULL, ?, ?, 4, NULL, NULL, ?, ?)";
+						$cdr_params = array($A2B->uniqueid, $A2B->channel, $A2B->id_card, $A2B->hostname,
+							$RateEngine->answeredtime, $RateEngine->answeredtime, $called_party,
+							$callback_usedtrunk === '' ? null : $callback_usedtrunk, $A2B->CallerID, $A2B->dnid,
+							$A2B->callback_id === '' ? 0 : $A2B->callback_id);
+						$firstleg_recorded = $A2B->instance_table->SQLExec($A2B->DBHandle, $cdr_query, 0, 0, $cdr_params);
+						if (!$firstleg_recorded)
+							$A2B -> debug( ERROR, $agi, __FILE__, __LINE__, "[CALLBACK 1ST LEG]:[ERROR - INSERT CDR FOR UNKNOWN RATECARD: ".$A2B->DBHandle->ErrorMsg()."]");
+					}
+				} elseif ($callback_been_connected==1 || ($A2B -> agiconfig['callback_bill_1stleg_ifcall_notconnected']==1) )  {
 					//(ST) this is called if we need to bill the user
-					$RateEngine -> rate_engine_updatesystem($A2B, $agi, $A2B-> destination, 1, 0, 1, $callback_usedtrunk, $callback_td, $callback_mode);
+					$firstleg_recorded = $RateEngine -> rate_engine_updatesystem($A2B, $agi, $A2B-> destination, 1, 0, 1, $callback_usedtrunk, $callback_td, $callback_mode);
 				} else {
 					//(ST) this is called if we don't bill ther user but to keep track of call costs
-					$RateEngine -> rate_engine_updatesystem($A2B, $agi, $A2B-> destination, 0, 0, 1, $callback_usedtrunk, $callback_td, $callback_mode);
+					$firstleg_recorded = $RateEngine -> rate_engine_updatesystem($A2B, $agi, $A2B-> destination, 0, 0, 1, $callback_usedtrunk, $callback_td, $callback_mode);
 				}
 				if ($RateEngine->answeredtime > 0 && isset($ringup_list_id) && $ringup_list_id && $ringup_id) {
 					$QUERY = ",`cc_ringup`.`status`=IF(`lefte`='1',2,`cc_ringup`.`status`),`processed`=`processed`+1,`lefte`=`lefte`-1,`passed`=1,`keyspressed`='$A2B->dtmfs'";
