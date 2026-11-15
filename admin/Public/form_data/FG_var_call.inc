@@ -68,7 +68,7 @@ $HD_Form -> AddEditElement (gettext("CALL ID"),
 
 $HD_Form -> AddEditElement (gettext("ID CARD"),
 			   "card_id",		
-			   "$value",	
+			   '',
 			   "POPUPVALUE",	
 			   "size=30 maxlength=50",	
 			   "4",	

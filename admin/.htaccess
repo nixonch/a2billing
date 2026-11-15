@@ -1,3 +1,21 @@
+# Static assets: cache for 24 hours
+#<FilesMatch "(?i)\.(gif|ico|jpe?g|png|css|js|woff|ttf)$">
+#    FileETag All
+#    <IfModule mod_headers.c>
+#	Header unset Set-Cookie
+#	Header set Cache-Control "max-age=86400, must-revalidate"
+#    </IfModule>
+#</FilesMatch>
+
+# Audio files: revalidate cached content before each reuse
+#<FilesMatch "(?i)\.(wav|mp3|alaw|gsm|sln|g723|g729)$">
+#    FileETag All
+#    <IfModule mod_headers.c>
+#	Header unset Set-Cookie
+#	Header set Cache-Control "no-cache"
+#    </IfModule>
+#</FilesMatch>
+
 RewriteEngine On
 
 RewriteBase /

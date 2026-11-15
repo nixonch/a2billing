@@ -1191,7 +1191,7 @@ foreach ( $list as $recordset ) {
 		<TD vAlign=top align="<?php echo $FG_TABLE_COL [$i] [3]?>" class=tableBody><?php
 			if (isset ( $FG_TABLE_COL [$i] [11] ) && strlen ( $FG_TABLE_COL [$i] [11] ) > 1) {
 				call_user_func ( $FG_TABLE_COL [$i] [11], $record_display );
-			} elseif (strlen($record_display)>0) {
+			} elseif (strlen((string)$record_display)>0) {
 				echo stripslashes ( $record_display );
 			} else {
 				echo '&nbsp;';

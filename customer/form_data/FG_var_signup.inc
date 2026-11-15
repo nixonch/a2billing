@@ -139,7 +139,7 @@ if ($id_group != "" || $id_group != null) {
 
 //check subscriber
 
-$maxi = $maxi2 = $maxi3 = '';
+$maxi = $maxi2 = $maxi3 = $pass = $loginkey = '';
 //	-= Need to install GeoIP http://ua2.php.net/manual/en/geoip.setup.php =-
 if (($form_action == 'ask-add' || $form_action == 'add') && (geoip_db_avail(GEOIP_REGION_EDITION_REV0) || geoip_db_avail(GEOIP_REGION_EDITION_REV1))) {
 	$countryregion = geoip_record_by_name($_SERVER['REMOTE_ADDR']);
@@ -613,7 +613,7 @@ $HD_Form->FG_INTRO_TEXT_ASK_DELETION = gettext("If you really want to remove thi
 $HD_Form->FG_INTRO_TEXT_ADD = gettext("you can add easily a new " . $HD_Form->FG_INSTANCE_NAME . ".<br>Fill the following fields and confirm by clicking on the button add.");
 
 $HD_Form->FG_INTRO_TEXT_ADITION = '';
-$HD_Form->FG_TEXT_ADITION_CONFIRMATION = "<font>" . gettext("Thanks for registering with us.<br>A email with information about your account has been sent to ") . $_POST["email"] . "<br><br><b>" . gettext("Your card number is ") . $maxi . "</b><br><b>" . gettext("Your login is ") . $maxi2 . "</b><br><b>" . gettext("Your password is ") . $pass . "</b></font>";
+$HD_Form->FG_TEXT_ADITION_CONFIRMATION = "<font>" . gettext("Thanks for registering with us.<br>A email with information about your account has been sent to ") . (isset($_POST["email"]) ? $_POST["email"] : '') . "<br><br><b>" . gettext("Your card number is ") . $maxi . "</b><br><b>" . gettext("Your login is ") . $maxi2 . "</b><br><b>" . gettext("Your password is ") . $pass . "</b></font>";
 
 $HD_Form->FG_BUTTON_EDITION_SRC = $HD_Form->FG_BUTTON_ADITION_SRC = Images_Path . "/cormfirmboton.gif";
 $HD_Form->FG_ADD_PAGE_CONFIRM_BUTTON = gettext("SIGNUP");

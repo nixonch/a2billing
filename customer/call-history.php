@@ -930,7 +930,7 @@ if (!($popup_select>=1)) {
 									$record_display = $FG_TABLE_COL[$i][10];
 									
 									for ($l=1;$l<=count($field_list_sun);$l++){
-										$record_display = str_replace("%$l", $select_list[0][$l-1], $record_display);
+										$record_display = str_replace("%$l", (string)$select_list[0][$l-1], $record_display);
 									}
 								
 							}elseif ($FG_TABLE_COL[$i][6]=="list"){
@@ -941,7 +941,7 @@ if (!($popup_select>=1)) {
 									$record_display = $recordset[$i];
 							}
 							
-							if ( is_numeric($FG_TABLE_COL[$i][5]) && (strlen($record_display) > $FG_TABLE_COL[$i][5]) ) {
+							if ( is_numeric($FG_TABLE_COL[$i][5]) && (strlen((string)$record_display) > $FG_TABLE_COL[$i][5]) ) {
 								$record_display = substr($record_display, 0, $FG_TABLE_COL[$i][5]-3)."";
 							}
 							
@@ -951,7 +951,7 @@ if (!($popup_select>=1)) {
                  		 if (isset ($FG_TABLE_COL[$i][11]) && strlen($FG_TABLE_COL[$i][11])>1){
 						 	call_user_func($FG_TABLE_COL[$i][11], $record_display);
 						 }else{
-						 	echo stripslashes($record_display);
+							echo stripslashes((string)$record_display);
 						 }
 						 ?></TD>
 				 		 <?php  } ?>
