@@ -1809,7 +1809,7 @@ function isLuhnNum($num)
  */
 function normalize_day_of_month(&$day, $year_month, $inplace=0)
 {
-	if( isset($day) && isset($year_month)) {
+	if( isset($day) && isset($year_month) && $day !== '' && $year_month !== '') {
 		$year_month_ary = preg_split('/-/', $year_month);
 		$year = (int) $year_month_ary[0];
 		$month = (int) $year_month_ary[1];
