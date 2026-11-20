@@ -123,7 +123,6 @@ if (!isset($_SESSION['pr_login']) || !isset($_SESSION['pr_password']) || !isset(
 			die();
 		}
 		
-		$cust_default_right=1;
 		if ($pr_login) {
 			
 			$pr_login = $return[0];
@@ -131,41 +130,7 @@ if (!isset($_SESSION['pr_login']) || !isset($_SESSION['pr_password']) || !isset(
 			if ($FG_DEBUG == 1)
 				echo "<br>3. $pr_login-$pr_password-$cus_rights";
 			
-			$_SESSION["pr_login"]=$pr_login;
-			$_SESSION["pr_password"]=$pr_password;
-			
-			if(empty($return[10])) {
-				$_SESSION["cus_rights"]=$cust_default_right;
-			} else {
-				$_SESSION["cus_rights"]=$return[10]+$cust_default_right;
-			}
-						
-			$_SESSION["user_type"]		= "CUST";
-			$_SESSION["card_id"]		= $return[3];
-			$_SESSION["id_didgroup"]	= $return[4];
-			$_SESSION["tariff"]		= $return[5];
-			$_SESSION["vat"]		= $return[6];
-			$_SESSION["gmtoffset"]		= $return[7];
-			$_SESSION["voicemail"]		= $return[8];
-			$_SESSION["currency"]		= $return[11];
-			$_SESSION["email"]		= $return[12];
-			$_SESSION["margin_diller"]	= $return[13];
-			$_SESSION["timezone"]		= $return[14];
-			$_SESSION["dillertariffs"]	= $return[15];
-			$_SESSION["dillergroups"]	= $return[16];
-			$_SESSION["paypal"]		= $return[17];
-			$_SESSION["simultaccess"]	= $return[18];
-			
-			$QUERY = "SELECT ipaddress from cc_system_log WHERE agent=0 ORDER BY creationdate DESC LIMIT 1";
-			$res = $DBHandle -> Execute($QUERY);
-			if ($res!==false) {
-				$row [] = $res -> fetchRow();
-				$_SESSION["admin_ip"] = isset($row[0][0]) ? $row[0][0] : '';
-			}
-			
-			$log = new Logger();
-			$log -> insertLog($return[3], 1, "<b>LOGGED IN</b>", "User Logged in to website", '', $_SERVER['REMOTE_ADDR'], '', '', 2);
-			$log = null;
+			customer_start_login_session($return, $pr_password);
 
 			if ($_POST["done"]=="submit_sig") {
 			    sendSignin(0,gettext("SUCCESS"));
@@ -178,6 +143,43 @@ if (!isset($_SESSION['pr_login']) || !isset($_SESSION['pr_password']) || !isset(
 
 
 // Functions
+
+function customer_start_login_session($return, $password)
+{
+    global $DBHandle;
+    session_regenerate_id(true);
+    unset($_SESSION['password_reset'], $_SESSION['password_reset_csrf']);
+    $_SESSION['pr_login'] = $return[0];
+    $_SESSION['pr_password'] = $password;
+    $_SESSION['cus_rights'] = empty($return[10]) ? 1 : $return[10] + 1;
+    $_SESSION['user_type'] = 'CUST';
+    foreach (array(3 => 'card_id', 4 => 'id_didgroup', 5 => 'tariff', 6 => 'vat',
+        7 => 'gmtoffset', 8 => 'voicemail', 11 => 'currency', 12 => 'email',
+        13 => 'margin_diller', 14 => 'timezone', 15 => 'dillertariffs',
+        16 => 'dillergroups', 17 => 'paypal', 18 => 'simultaccess') as $index => $name) {
+        $_SESSION[$name] = $return[$index];
+    }
+    $res = $DBHandle->Execute('SELECT ipaddress FROM cc_system_log WHERE agent=0 ORDER BY creationdate DESC LIMIT 1');
+    if ($res !== false) {
+        $row = $res->fetchRow();
+        $_SESSION['admin_ip'] = isset($row[0]) ? $row[0] : '';
+    }
+    $log = new Logger();
+    $log->insertLog($return[3], 1, '<b>LOGGED IN</b>', 'User Logged in to website', '', $_SERVER['REMOTE_ADDR'], '', '', 2);
+}
+
+// Called only after a verified external identity or one-time token has resolved to this card.
+function customer_external_login($cardId)
+{
+    global $DBHandle;
+    $DBHandle = DbConnect();
+    $res = $DBHandle->Execute('SELECT useralias, uipass FROM cc_card WHERE id=?', array($cardId));
+    if (!$res || !($credentials = $res->fetchRow())) return false;
+    $return = login($credentials[0], $credentials[1]);
+    if (!is_array($return) || (int)$return[3] !== (int)$cardId) return false;
+    customer_start_login_session($return, $credentials[1]);
+    return true;
+}
 
 function login ($user, $pass)
 {

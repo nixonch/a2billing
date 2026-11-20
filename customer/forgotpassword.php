@@ -101,7 +101,7 @@ if (strlen(RETURN_URL_DISTANT_FORGETPASSWORD) > 1 && $show_message) {
 
 switch ($error) {
 	case 0 :
-		$login_message = gettext("Your login information email has been sent to you.");
+		$login_message = gettext("A password reset email has been sent to you.");
 		break;
 	case 1 :
 		$login_message = gettext("No such login exists.");

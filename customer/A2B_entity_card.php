@@ -69,6 +69,10 @@ echo $CC_help_card;
 // #### TOP SECTION PAGE
 $HD_Form -> create_toppage ($form_action);
 
+if ($oidc_error !== '') {
+    echo '<script>history.replaceState(null, "", ' . CustomerInput::script(CustomerOidc::PROFILE_URL) . ');</script>';
+}
+
 if($message == "editsuccess") {
 
 ?>

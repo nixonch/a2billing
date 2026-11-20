@@ -45,6 +45,8 @@ class Mail {
 	private $from_name = '';
 	private $to_email = '';
 	private $attachfile = '';
+	private $DBHandle;
+	private $signinCard;
 	
 	//mail type
 	public static $TYPE_PAYMENT = 'payment';
@@ -156,6 +158,8 @@ class Mail {
 	public static $CUSTOMER_LOGINKEY = '$loginkey$';
 	public static $CUSTOMER_CREDIT_NOTIFICATION = '$credit_notification$';
 	public static $CUSTOMER_INTERFACE = '$customerinterface$';
+	public static $CUSTOMER_FAST_SIGNIN = '$fastsignin$';
+	public static $CUSTOMER_PASSWORD_RESET = '$passwordreset$';
 
 	//used in all mail
 	public static $SYSTEM_CURRENCY = '$base_currency$';
@@ -164,6 +168,7 @@ class Mail {
 	{		
 		$card = null;
 		if ($DBHandle === null) $DBHandle = Connection::GetDBHandler();
+		$this->DBHandle = $DBHandle;
 		
 		if (!empty ($type)) {
 			$tmpl_table = new Table("cc_templatemail", "*");
@@ -244,6 +249,7 @@ class Mail {
 				$this->replaceInEmail(self :: $CUSTOMER_CREDIT_BASE_CURRENCY_KEY, $credit);
 				$this->replaceInEmail(self :: $CUSTOMER_CURRENCY, $currency);
 				$this->replaceInEmail(self :: $CUSTOMER_CREDIT_NOTIFICATION, $card['credit_notification']);
+				$this->signinCard = $card;
 
 			}
 			$this->replaceInEmail(self :: $SYSTEM_CURRENCY, BASE_CURRENCY);
@@ -328,9 +334,22 @@ class Mail {
 			$this->to_email = $to_email;
 		}
 		try {
-			a2b_mail($this->to_email, $this->title, $this->message, $this->from_email, $this->from_name, null, $this->attachfile);
+			$message = $this->message;
+			$reset = strpos($message, self::$CUSTOMER_PASSWORD_RESET) !== false;
+			if ($reset || strpos($message, self::$CUSTOMER_FAST_SIGNIN) !== false) {
+				global $A2B;
+				require_once __DIR__ . '/customer.email-login.php';
+				$card = $this->signinCard && strcasecmp(trim($this->to_email), trim($this->signinCard['email'])) === 0
+					? $this->signinCard : null;
+				$url = CustomerEmailLogin::issue($this->DBHandle, $card, $A2B->config['signup']['urlcustomerinterface'], $reset);
+				$message = str_replace($reset ? self::$CUSTOMER_PASSWORD_RESET : self::$CUSTOMER_FAST_SIGNIN,
+					htmlspecialchars($url, ENT_QUOTES, 'UTF-8'), $message);
+			}
+			a2b_mail($this->to_email, $this->title, $message, $this->from_email, $this->from_name, null, $this->attachfile);
 		} catch (\PHPMailer\PHPMailer\Exception $e) {
 			throw new A2bMailException("Error sent mail : ".$e->getMessage()."\n", 0, $e);
+        } catch (RuntimeException $e) {
+            throw new A2bMailException('Cannot create a one-time sign-in link.', 0, $e);
         }
 		
 	}

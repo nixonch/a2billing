@@ -48,6 +48,54 @@ $HD_Form -> FG_INTRO_TEXT_EDITION = '';
 $HD_Form -> FG_EDITION = true;
 $HD_Form -> FG_ADDITION = false;
 
+require_once __DIR__ . '/../../common/lib/customer.oidc.php';
+if (has_rights(ACX_ACCESS)) {
+    $oidc_error = isset($_GET['oidc_error']) && is_string($_GET['oidc_error']) ? $_GET['oidc_error'] : '';
+    $link_error = $oidc_error !== '' ? gettext('Could not update the link to the external account. Please try again.') : '';
+    $conflict_email = null;
+    if (isset($_GET['oidc_conflict'], $_SESSION['oidc_link_conflict'][$oidc_error])) {
+        $conflict = $_SESSION['oidc_link_conflict'][$oidc_error];
+        if ($conflict['id'] === $_GET['oidc_conflict'] && $conflict['card_id'] === $_SESSION['card_id']) {
+            $conflict_email = $conflict['email'];
+            unset($_SESSION['oidc_link_conflict'][$oidc_error]);
+        }
+    }
+    try {
+        $oidc = new CustomerOidc($A2B->config);
+        $providers = $oidc->providers();
+        if ($providers) {
+            $identities = DbConnect()->Execute('SELECT provider, email FROM cc_card_identity WHERE card_id=?', array($_SESSION['card_id']));
+            if (!$identities) throw new RuntimeException('Cannot read external identities');
+            $linked = array();
+            while ($identity = $identities->fetchRow()) $linked[$identity[0]] = $identity[1];
+            foreach ($providers as $provider => $label) {
+                $is_linked = isset($linked[$provider]);
+                $parameters = array('provider' => $provider, 'csrf' => CustomerOidc::csrf());
+                $parameters[$is_linked ? 'unlink' : 'link'] = '1';
+                $row_error = $provider === $oidc_error ? $link_error : '';
+                if ($row_error !== '' && $conflict_email !== null) {
+                    $row_error = $conflict_email === ''
+                        ? gettext('This account is already linked to another customer. Please try again with a different account.')
+                        : sprintf(gettext('Account %s is already linked to another customer. Please try again with a different account.'), $conflict_email);
+                }
+                $HD_Form->AddEditAction($label, $is_linked ? gettext('Unlink') : gettext('Link'),
+                    'oidc', $parameters, $is_linked ? $linked[$provider] : gettext('Link your account to sign in through this service.'), !$is_linked, $row_error);
+                if ($row_error !== '') $link_error = '';
+            }
+        }
+    } catch (Exception $error) {
+        error_log('Customer profile external accounts failed (' . get_class($error) . ')');
+        $HD_Form->FG_INTRO_TEXT_EDITION = gettext('External account settings are unavailable. Please try again later.');
+    }
+    if ($link_error !== '') {
+        if (isset(CustomerOidc::PROVIDERS[$oidc_error]) && !CustomerOidc::enabled($A2B->config, $oidc_error)) {
+            $link_error = sprintf(gettext('Sign-in through %s has just been disabled.'), CustomerOidc::PROVIDERS[$oidc_error]);
+        }
+        if ($HD_Form->FG_INTRO_TEXT_EDITION !== '') $HD_Form->FG_INTRO_TEXT_EDITION .= '<br>';
+        $HD_Form->FG_INTRO_TEXT_EDITION .= '<span class="liens" role="alert">' . CustomerInput::html($link_error) . '</span>';
+    }
+}
+
 $HD_Form -> AddEditElement (gettext("COMPANY NAME"),
 			   "company_name",
 			   '$value',

@@ -70,18 +70,36 @@
     <div ontouchstart="turn_start(event);" ontouchmove="turn_page(event);">
 
       <div class="forms">
-	<form class="form-forgot" method="post" name="formforgot">
+	<form class="form-forgot" method="post" name="formforgot"{if !empty($password_reset)} action="index"{/if}>
+{if !empty($password_reset)}
+          <input type="hidden" name="action" value="password_reset">
+          <input type="hidden" name="reset_grant" value="{$password_reset_grant|escape:'html'}">
+          <input type="hidden" name="csrf" value="{$password_reset_csrf|escape:'html'}">
+          <input type="text" name="reset_username" value="{$password_reset_email|escape:'html'}" autocomplete="username" hidden>
+          <div style="min-height:55px;display:flex;justify-content:center;align-items:center"><div class="login-title" id="warningforgot">{if !empty($password_reset_error)}{$password_reset_error|escape:'html'}{else}{gettext("Change Password")}{/if}</div></div>
+          <label for="new_password">{gettext("New Password")}</label>
+          <input class="form-styling" type="password" name="new_password" id="new_password" minlength="8" maxlength="49" pattern="(?=.*[a-zA-Z])(?=.*[0-9])[a-zA-Z0-9]+" autocomplete="new-password" required/>
+          <label for="confirm_password">{gettext("Confirm Password")}</label>
+          <input class="form-styling" type="password" name="confirm_password" id="confirm_password" minlength="8" maxlength="49" autocomplete="new-password" required/>
+          <div class="textinframe">{gettext("Use 8 to 49 Latin letters and numbers, including at least one of each.")}</div>
+          <button type="submit" class="btn-submit">{gettext("Save")}</button>
+{else}
           <div style="min-height:55px;display:flex;justify-content:center;align-items:center"><div class="login-title" id="warningforgot"></div></div>
           <label for="pr_email">{gettext("E-Mail / Phone number")}</label>
           <input class="form-styling" type="email" name="pr_email" id="pr_email"/>
           <a class="btn-submit btn-forgot">{gettext("Get password")}</a>
+{/if}
 	</form>
+{assign var=login_header_height value=(($A2Bconfig.oidc.enabled|default:'0' == '1') ? 88 : 55)}
 	<form class="form-signin" action="userinfo" method="post" name="formsignin">
-          <div style="min-height:55px;display:flex;justify-content:center;align-items:center"><div class="login-title" id="warningsignin"></div></div>
+          <div style="min-height:{$login_header_height}px;display:flex;justify-content:center;align-items:center">
+            <div class="login-title" id="warningsignin">{if !empty($signin_notice)}{$signin_notice|escape:'html'}{elseif !empty($signup_confirmed)}{$signup_confirmed.message|escape:'html'}{/if}</div>
+{include file="login_providers.tpl" providers_title=gettext("Log in with")}
+          </div>
           <label for="pr_login">{gettext("Login / E-mail")}</label>
-          <input autofocus class="form-styling" type="text" name="pr_login" id="pr_login"/>
+          <input autofocus class="form-styling" type="text" name="pr_login" id="pr_login"{if !empty($signup_confirmed)} value="{$signup_confirmed.login|escape:'html'}"{/if}/>
           <label for="pr_password">{gettext("Password")}</label>
-          <input class="form-styling" type="password" name="pr_password" id="pr_password"/>
+          <input class="form-styling" type="password" name="pr_password" id="pr_password"{if !empty($signup_confirmed)} value="{$signup_confirmed.password|escape:'html'}"{/if}/>
           <input type="checkbox" id="checkbox" class="checkbox"/>
           <label for="checkbox"><span class="ui"></span>{gettext("Keep me signed in")}</label>
           <a class="btn-submit btn-signin">{gettext("Login")}</a>
@@ -93,11 +111,18 @@
 	<form class="form-signup" action="" method="post" name="formsignup">
           <input type="hidden" name="country" id="country">
           <input type="hidden" name="id_timezone" id="id_timezone">
-          <div style="min-height:55px;display:flex;justify-content:center;align-items:center"><div class="login-title" id="warningsignup"></div></div>
+{if !empty($external_signup)}
+          <input type="hidden" name="external" value="1">
+          <input type="hidden" name="csrf" value="{$external_signup_csrf|escape:'html'}">
+{/if}
+          <div style="min-height:{$login_header_height}px;display:flex;justify-content:center;align-items:center">
+            <div class="login-title" id="warningsignup"></div>
+{include file="login_providers.tpl" providers_title=gettext("Sign up with")}
+          </div>
           <label for="fullname">{gettext("Full name")}</label>
-          <input class="form-styling" type="text" name="fullname" id="fullname"/>
+          <input class="form-styling" type="text" name="fullname" id="fullname"{if !empty($external_signup)} value="{$external_signup.fullname|default:''|escape:'html'}"{/if}/>
           <label for="r_email">{gettext("E-Mail")}</label>
-          <input class="form-styling" type="email" name="r_email" id="r_email"/>
+          <input class="form-styling" type="email" name="r_email" id="r_email"{if !empty($external_signup)} value="{$external_signup.email|default:''|escape:'html'}" readonly{/if}/>
           <label for="pr_country">{gettext("COUNTRY")}</label>
           <div class="select-styling">
 {a2b_countries}
@@ -169,8 +194,10 @@
 <script>
 function closeCookieScript() {
     $("#cookiescript_container").remove();
+{if empty($smarty.session.card_id) && empty($external_signup) && empty($password_reset) && empty($smarty.session.email_login_csrf)}
     document.cookie = "PHPSESSID=;max-age=-1;path=/";
     document.cookie = "UICSESSION="+self.crypto.randomUUID()+";path=/";
+{/if}
     var expiryDate = new Date();
     expiryDate.setMonth(expiryDate.getMonth() + 12);
     document.cookie = "cookiescript=set;expires="+expiryDate.toGMTString()+";path=/";
@@ -190,7 +217,37 @@ function closeCookieScript() {
 {/if}
 <script src="./javascript/jquery/jquery-1.7.2.min.js"></script>
 <script src="./javascript/index.js"></script>
-{if ($error >= 5)}
+{if !empty($restore_index_url)}
+<script>history.replaceState(null,"","index");</script>
+{/if}
+{if !empty($signin_notice)}
+<script>
+$(document).ready(function() {
+warningIDin = setTimeout(function() {
+$("#warningsignin").html('');
+},15000);
+});
+</script>
+{/if}
+{if !empty($password_reset)}
+<script>
+$(document).ready(function() {
+$(".forgot a").click();
+});
+</script>
+{elseif !empty($signup_confirmed) || !empty($signin_notice)}
+<script>
+$(document).ready(function() {
+$(".btn_in").click();
+});
+</script>
+{elseif !empty($external_signup)}
+<script>
+$(document).ready(function() {
+$(".btn_up").click();
+});
+</script>
+{elseif ($error >= 5)}
 <script language="JavaScript">
 $(document).ready(function() {
 $(".forgot a").click();

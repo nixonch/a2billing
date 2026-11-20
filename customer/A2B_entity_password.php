@@ -123,15 +123,15 @@ if ($form_action=="ask-update") {
 </tr>
 <tr>
     <td align=right><font class="fontstyle_002"><?php echo gettext("Old Password")?>&nbsp; :</font></td>
-    <td align=left><input name="OldPassword" type="password" class="form_input_text" ></td>
+    <td align=left><input name="OldPassword" type="password" class="form_input_text" autocomplete="current-password" ></td>
 </tr>
 <tr>
     <td align=right><font class="fontstyle_002"><?php echo gettext("New Password")?>&nbsp; :</font></td>
-    <td align=left><input name="NewPassword" type="password" class="form_input_text" ></td>
+    <td align=left><input name="NewPassword" type="password" class="form_input_text" autocomplete="new-password" ></td>
 </tr>
 <tr>
     <td align=right><font class="fontstyle_002"><?php echo gettext("Confirm Password")?>&nbsp; :</font></td>
-    <td align=left><input name="CNewPassword" type="password" class="form_input_text" ></td>
+    <td align=left><input name="CNewPassword" type="password" class="form_input_text" autocomplete="new-password" ></td>
 </tr>
 <tr>
     <td align=left colspan=2>&nbsp;</td>

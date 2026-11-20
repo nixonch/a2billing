@@ -727,7 +727,7 @@ msgstr "Додати поштовий індекс"
 
 #: form_data/FG_var_signup.inc:257 form_data/FG_var_card.inc:122
 msgid "TIMEZONE"
-msgstr ""
+msgstr "ЧАСОВИЙ ПОЯС"
 
 #: form_data/FG_var_signup.inc:268 form_data/FG_var_phonenumber.inc:61
 #: call-history.php:324
@@ -828,9 +828,8 @@ msgstr "Ваш номер телефону"
 
 #: form_data/FG_var_signup.inc:430 activate.php:111
 #: signup_confirmation.php:121
-#, fuzzy
 msgid "Your password is "
-msgstr "Забули пароль?"
+msgstr "Ваш пароль: "
 
 #: form_data/FG_var_signup.inc:433
 #, fuzzy
@@ -3623,30 +3622,27 @@ msgstr ""
 
 #: activate.php:103
 msgid "Welcome! Your account has been successfully activated. Thank you!"
-msgstr ""
+msgstr "Вітаємо! Ваш обліковий запис успішно активовано. Дякуємо!"
 
 #: activate.php:105 signup_confirmation.php:115
 msgid "Thank you for registering with us !"
-msgstr ""
+msgstr "дякуємо за реєстрацію!"
 
 #: activate.php:106 signup_confirmation.php:116
-#, fuzzy
 msgid "An email confirming your information has been sent to"
-msgstr "Вашу ідентифікаційну інформацію надіслано Вам на e-mail."
+msgstr "Лист із підтвердженням ваших даних надіслано на"
 
 #: activate.php:108 signup_confirmation.php:118
-#, fuzzy
 msgid "Your cardnumber is "
-msgstr "Ваш номер телефону"
+msgstr "Номер вашої картки: "
 
 #: activate.php:109 signup_confirmation.php:119
-#, fuzzy
 msgid "To login to your account :"
-msgstr "на Ваш рахунок!"
+msgstr "Для входу до вашого облікового запису:"
 
 #: activate.php:110 signup_confirmation.php:120
 msgid "Your card alias (login) is "
-msgstr ""
+msgstr "Ваш псевдонім картки (логін): "
 
 #: activate.php:115
 msgid "Follow the link to access your account : "
@@ -3768,12 +3764,11 @@ msgstr ""
 
 #: signup_confirmation.php:112
 msgid "thank you for registering with us!"
-msgstr ""
+msgstr "дякуємо за реєстрацію!"
 
 #: signup_confirmation.php:113
-#, fuzzy
 msgid "An activation email has been sent to"
-msgstr "Вашу ідентифікаційну інформацію надіслано Вам на e-mail."
+msgstr "Лист із посиланням для активації надіслано на"
 
 #: A2B_entity_did.php:82
 msgid "The following Destination-DID has been released:"
@@ -3998,6 +3993,25 @@ msgstr "Використати ваучер"
 #~ msgid "Configuration information for SIP and IAX Client. You can simply copy and paste it in your configuration files and can do neccessary modifications."
 #~ msgstr "Конфігураційна інформація для SIP та IAX клієнтів. Ви можете просто скопіювати і вставити в Ваші конфігураційні файли і зробити необхідні зміни."
 
+#: signup_confirmation.php
+msgid "Go to my account"
+msgstr "Перейти до кабінету"
+
+msgid "This sign-in link is invalid or has expired. Please use your login and password."
+msgstr "Посилання для входу недійсне або термін його дії минув. Скористайтеся логіном і паролем."
+
+msgid "Your password could not be saved. Please try again."
+msgstr "Не вдалося зберегти пароль. Повторіть спробу."
+
+msgid "Use 8 to 49 Latin letters and numbers, including at least one of each."
+msgstr "Використовуйте від 8 до 49 латинських літер і цифр, щонайменше одну літеру й одну цифру."
+
+msgid "A password reset email has been sent to you."
+msgstr "Вам надіслано лист для відновлення пароля."
+
+msgid "Your home phone can't receive SMS.<br>A password reset email has been sent to you."
+msgstr "Ваш домашній телефон не може отримувати SMS.<br>Вам надіслано лист для відновлення пароля."
+
 #~ msgid "Here you can view your ratecards"
 #~ msgstr "Тут Ви можете переглянути Ваші тарифні плани"
 
@@ -4007,3 +4021,98 @@ msgstr "Використати ваучер"
 #, fuzzy
 #~ msgid "hasn't been inserted. <br>"
 #~ msgstr "був доданий.<br>"
+
+
+#: templates/default/index.tpl
+msgid "Sign up with"
+msgstr "Зареєструватися через"
+
+#: signup.php
+msgid "Choose a valid country and timezone."
+msgstr "Виберіть коректні країну та часовий пояс."
+
+#: form_data/FG_var_signup.inc
+msgid "Please provide your First and Last name"
+msgstr "Вкажіть своє ім’я та прізвище"
+
+#: signup_confirmation.php
+msgid "The external account could not be linked. Use your login and password, then link it in account settings."
+msgstr "Не вдалося прив’язати зовнішній обліковий запис. Увійдіть за логіном і паролем, а потім прив’яжіть його в налаштуваннях облікового запису."
+
+#: signup.php
+msgid "Registration could not continue. Choose a valid country and timezone. If you already have an account, sign in with your login and password and link the external account in settings."
+msgstr "Не вдалося продовжити реєстрацію. Виберіть коректні країну та часовий пояс. Якщо у вас уже є обліковий запис, увійдіть за логіном і паролем та прив’яжіть зовнішній обліковий запис у налаштуваннях."
+
+#: form_data/FG_var_signup.inc
+msgid "Please wait 1 minute before making any other request for the signup!"
+msgstr "Зачекайте одну хвилину перед наступною спробою реєстрації!"
+
+#: signup.php
+msgid "The service did not provide a verified email address. Use regular registration or another external account."
+msgstr "Сервіс не надав підтверджену адресу електронної пошти. Зареєструйтеся звичайним способом або скористайтеся іншим зовнішнім обліковим записом."
+
+#: signup.php
+msgid "Use the email address confirmed by the service, or use regular registration with a different email address."
+msgstr "Скористайтеся адресою електронної пошти, підтвердженою сервісом, або зареєструйтеся звичайним способом з іншою адресою."
+
+#: signup.php
+msgid "Registration could not be completed. Please check your details and try again."
+msgstr "Не вдалося завершити реєстрацію. Перевірте введені дані та повторіть спробу."
+
+#: signup_confirmation.php
+msgid "Your account has been created. Please sign in to continue."
+msgstr "Ваш обліковий запис створено. Увійдіть, щоб продовжити."
+
+#: signup.php
+msgid "External sign-in has expired. Please sign in with the service again."
+msgstr "Термін дії входу через сервіс минув. Увійдіть через сервіс ще раз."
+
+#: templates/default/index.tpl
+msgid "Log in with"
+msgstr "Увійти через"
+
+#: templates/default/index.tpl
+msgid "E-Mail"
+msgstr "Ел. пошта"
+
+#: index.php signup_confirmation.php
+msgid "You can now close this tab."
+msgstr "Тепер можна закрити поточну вкладку."
+
+#: index.php
+msgid "External sign-in failed. The account may be inactive, blocked or already linked. Use your login and password or try again."
+msgstr "Не вдалося увійти через зовнішній сервіс. Можливо, обліковий запис неактивний, заблокований або вже прив’язаний. Увійдіть за допомогою логіна й пароля або повторіть спробу."
+
+#: form_data/FG_var_card.inc
+msgid "Could not update the link to the external account. Please try again."
+msgstr "Не вдалося змінити прив’язку зовнішнього облікового запису. Спробуйте ще раз."
+
+#: form_data/FG_var_card.inc
+#, php-format
+msgid "Account %s is already linked to another customer. Please try again with a different account."
+msgstr "Обліковий запис %s уже прив’язано до іншого клієнта. Спробуйте ще раз, вибравши інший обліковий запис."
+
+#: form_data/FG_var_card.inc
+msgid "This account is already linked to another customer. Please try again with a different account."
+msgstr "Цей обліковий запис уже прив’язано до іншого клієнта. Спробуйте ще раз, вибравши інший обліковий запис."
+
+#: form_data/FG_var_card.inc
+#, php-format
+msgid "Sign-in through %s has just been disabled."
+msgstr "Вхід через %s щойно вимкнено."
+
+#: form_data/FG_var_card.inc
+msgid "Link"
+msgstr "Прив’язати"
+
+#: form_data/FG_var_card.inc
+msgid "Unlink"
+msgstr "Відв’язати"
+
+#: form_data/FG_var_card.inc
+msgid "Link your account to sign in through this service."
+msgstr "Прив’яжіть обліковий запис, щоб входити через цей сервіс."
+
+#: form_data/FG_var_card.inc
+msgid "External account settings are unavailable. Please try again later."
+msgstr "Налаштування зовнішніх облікових записів недоступні. Спробуйте ще раз пізніше."

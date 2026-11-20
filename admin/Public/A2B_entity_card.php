@@ -45,6 +45,11 @@ if (! has_rights (ACX_CUSTOMER)) {
 	die();	   
 }
 
+$card_request = $HD_Form->getProcessed();
+if (isset($card_request['deleteselected'])) {
+    http_response_code(400);
+    exit(gettext('Use the customer deletion confirmation to remove a customer and linked records.'));
+}
 
 $HD_Form -> setDBHandler (DbConnect());
 $HD_Form -> init();

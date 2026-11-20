@@ -4921,3 +4921,109 @@ msgstr "ПАРОЛЬ ДОЛЖЕН СОСТОЯТЬ ИЗ ЦИФР И АНГЛИЙ
 #:
 msgid "(AT LEAST 8 CHARACTERS)"
 msgstr "(ВСЕГО НЕ МЕНЕЕ 8 СИМВОЛОВ)"
+
+#: signup_confirmation.php
+msgid "Go to my account"
+msgstr "Перейти в кабинет"
+
+msgid "This sign-in link is invalid or has expired. Please use your login and password."
+msgstr "Ссылка для входа недействительна или срок её действия истёк. Используйте логин и пароль."
+
+msgid "Your password could not be saved. Please try again."
+msgstr "Не удалось сохранить пароль. Повторите попытку."
+
+msgid "Use 8 to 49 Latin letters and numbers, including at least one of each."
+msgstr "Используйте от 8 до 49 латинских букв и цифр, хотя бы одну букву и одну цифру."
+
+msgid "A password reset email has been sent to you."
+msgstr "Вам отправлено письмо для восстановления пароля."
+
+msgid "Your home phone can't receive SMS.<br>A password reset email has been sent to you."
+msgstr "Ваш домашний телефон не может принимать SMS.<br>Вам отправлено письмо для восстановления пароля."
+
+
+#: templates/default/index.tpl
+msgid "Sign up with"
+msgstr "Зарегистрироваться через"
+
+#: signup.php
+msgid "Choose a valid country and timezone."
+msgstr "Выберите корректные страну и часовой пояс."
+
+#: signup_confirmation.php
+msgid "The external account could not be linked. Use your login and password, then link it in account settings."
+msgstr "Не удалось привязать внешний аккаунт. Войдите с логином и паролем, затем привяжите его в настройках аккаунта."
+
+#: signup.php
+msgid "Registration could not continue. Choose a valid country and timezone. If you already have an account, sign in with your login and password and link the external account in settings."
+msgstr "Не удалось продолжить регистрацию. Выберите корректные страну и часовой пояс. Если у вас уже есть аккаунт, войдите с логином и паролем и привяжите внешний аккаунт в настройках."
+
+#: signup.php
+msgid "The service did not provide a verified email address. Use regular registration or another external account."
+msgstr "Сервис не предоставил подтверждённый адрес электронной почты. Зарегистрируйтесь обычным способом или используйте другой внешний аккаунт."
+
+#: signup.php
+msgid "Use the email address confirmed by the service, or use regular registration with a different email address."
+msgstr "Используйте адрес электронной почты, подтверждённый сервисом, или зарегистрируйтесь обычным способом с другим адресом."
+
+#: signup.php
+msgid "Registration could not be completed. Please check your details and try again."
+msgstr "Не удалось завершить регистрацию. Проверьте введённые данные и повторите попытку."
+
+#: signup_confirmation.php
+msgid "Your account has been created. Please sign in to continue."
+msgstr "Ваш аккаунт создан. Войдите, чтобы продолжить."
+
+#: signup.php
+msgid "External sign-in has expired. Please sign in with the service again."
+msgstr "Срок действия входа через сервис истёк. Войдите через сервис ещё раз."
+
+#: templates/default/index.tpl
+msgid "Log in with"
+msgstr "Войти через"
+
+#: templates/default/index.tpl
+msgid "E-Mail"
+msgstr "Эл. почта"
+
+#: index.php signup_confirmation.php
+msgid "You can now close this tab."
+msgstr "Теперь можно закрыть текущую вкладку."
+
+#: index.php
+msgid "External sign-in failed. The account may be inactive, blocked or already linked. Use your login and password or try again."
+msgstr "Не удалось войти через внешний сервис. Возможно, аккаунт неактивен, заблокирован или уже привязан. Войдите с помощью логина и пароля или повторите попытку."
+
+#: form_data/FG_var_card.inc
+msgid "Could not update the link to the external account. Please try again."
+msgstr "Не удалось изменить привязку внешнего аккаунта. Повторите попытку."
+
+#: form_data/FG_var_card.inc
+#, php-format
+msgid "Account %s is already linked to another customer. Please try again with a different account."
+msgstr "Аккаунт %s уже привязан к другому клиенту. Повторите попытку, выбрав другой аккаунт."
+
+#: form_data/FG_var_card.inc
+msgid "This account is already linked to another customer. Please try again with a different account."
+msgstr "Этот аккаунт уже привязан к другому клиенту. Повторите попытку, выбрав другой аккаунт."
+
+#: form_data/FG_var_card.inc
+#, php-format
+msgid "Sign-in through %s has just been disabled."
+msgstr "Авторизацию через %s только что отключили."
+
+#: form_data/FG_var_card.inc
+msgid "Link"
+msgstr "Привязать"
+
+#: form_data/FG_var_card.inc
+msgid "Unlink"
+msgstr "Отвязать"
+
+#: form_data/FG_var_card.inc
+msgid "Link your account to sign in through this service."
+msgstr "Привяжите аккаунт, чтобы входить через этот сервис."
+
+#: form_data/FG_var_card.inc
+msgid "External account settings are unavailable. Please try again later."
+msgstr "Настройки внешних аккаунтов недоступны. Повторите попытку позже."

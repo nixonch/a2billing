@@ -10,6 +10,7 @@
     "adodb/adodb-php": "~5.21.4 || ~5.22.12",
     "smarty/smarty": "^3.1.48 || ^4.5.8 || ^5.0",
     "guzzlehttp/guzzle": "^6.5.8 || ^7.10",
+    "firebase/php-jwt": "^5.5.1 || ^6.11 || ^7.2",
     "phpmailer/phpmailer": "^6.1",
     "league/iso3166": "^1.0.2 || ^2.1.5 || ^3.0 || ^4.0"
   },

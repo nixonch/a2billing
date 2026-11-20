@@ -2,7 +2,8 @@
 
 $disable_load_conf = true;
 
-include ("lib/customer.defines.php");
+$email_link_response = defined('CUSTOMER_INPUT');
+if (!$email_link_response) include ("lib/customer.defines.php");
 
 getpost_ifset(array ('error', 'password', 'username', 'pr_email', 'action'));
 
@@ -63,9 +64,9 @@ if (isset ($pr_email) && isset ($action)) {
 				}
 			    }
 			    if ($notmobile) {
-				sendForgot(5,gettext("Your home phone can't receive SMS.<br>Login information has been sent to your e-mailbox.").$mailto);
+				sendForgot(5,gettext("Your home phone can't receive SMS.<br>A password reset email has been sent to you.").$mailto."<br><br>".gettext("You can now close this tab."));
 			    } else {
-				sendForgot(5,gettext("Your login information email<br>has been sent to you.").$mailto);
+				sendForgot(5,gettext("A password reset email has been sent to you.").$mailto."<br><br>".gettext("You can now close this tab."));
 			    }
 			}
 			switch(LANGUAGE) {
@@ -152,18 +153,95 @@ if (isset ($pr_email) && isset ($action)) {
 				sendForgot(7,gettext("Mail sender error.<br>Try again please."));
 			}
 		}
-		sendForgot(5,gettext("Your login information email<br>has been sent to you."));
+		sendForgot(5,gettext("A password reset email has been sent to you.")."<br><br>".gettext("You can now close this tab."));
 	} else {
 		sendForgot(7,gettext("Invalid Action"));
 	}
 }
 
+$password_reset = false;
+$password_reset_email = false;
+$password_reset_error = '';
+$email_login_error = $_SERVER['REQUEST_METHOD'] === 'POST' && isset($action) && $action === 'email_login_error';
+$password_reset_success = isset($_GET['password_reset_success']) && $_GET['password_reset_success'] === '1';
+$oidc_error = isset($_GET['oidc_error']) && $_GET['oidc_error'] === '1';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($action)
+    && ($action === 'password_reset_open' || $action === 'password_reset')) {
+    require_once __DIR__ . '/../common/lib/customer.email-login.php';
+    try {
+        $password_reset = isset($_POST['reset_grant'], $_POST['csrf'], $_SESSION['email_login_csrf'])
+            && is_string($_POST['csrf']) && hash_equals($_SESSION['email_login_csrf'], $_POST['csrf'])
+            && ($password_reset_email = CustomerEmailLogin::resetEmail(DbConnect(), $_POST['reset_grant'])) !== false;
+        if (!$password_reset) {
+            $email_login_error = true;
+        } elseif ($action === 'password_reset') {
+            if (!isset($_POST['new_password']) || !preg_match('/\A[a-zA-Z0-9]{8,49}\z/', $_POST['new_password'])
+                || !preg_match('/[a-zA-Z]/', $_POST['new_password']) || !preg_match('/[0-9]/', $_POST['new_password'])) {
+                $password_reset_error = gettext('Use 8 to 49 Latin letters and numbers, including at least one of each.');
+            } elseif (!isset($_POST['confirm_password']) || $_POST['new_password'] !== $_POST['confirm_password']) {
+                $password_reset_error = gettext('Value mismatch, New Password should be equal to Confirm New Password');
+            } elseif (CustomerEmailLogin::savePassword(DbConnect(), $_POST['reset_grant'], $_POST['new_password'])) {
+                header('Location: index?password_reset_success=1', true, 303);
+                exit;
+            } else {
+                $password_reset_error = gettext('Your password could not be saved. Please try again.');
+            }
+        }
+    } catch (Exception $error) {
+        error_log('Customer password reset failed (' . get_class($error) . ')');
+        $password_reset_error = gettext('Your password could not be saved. Please try again.');
+    }
+}
+
 include ("lib/customer.module.access.php");
 include ("lib/customer.smarty.php");
+$smarty->assign('password_reset', $password_reset);
+$smarty->assign('password_reset_error', $password_reset_error);
+$smarty->assign('restore_index_url', $email_link_response || $password_reset_success || $oidc_error);
+if ($password_reset || $password_reset_error !== '') {
+    header('Cache-Control: no-store');
+    header('Referrer-Policy: no-referrer');
+    $smarty->assign('password_reset_grant', $_POST['reset_grant']);
+    $smarty->assign('password_reset_csrf', $_POST['csrf']);
+    $smarty->assign('password_reset_email', $password_reset_email);
+}
+require_once __DIR__ . '/../common/lib/customer.oidc.php';
 
-if (has_rights(ACX_ACCESS)) {
+try {
+    $oidc = new CustomerOidc($A2B->config);
+    $smarty->assign('oidc_available_providers', $oidc->providers());
+    $smarty->assign('oidc_providers', CustomerOidc::enabled($A2B->config) ? CustomerOidc::PROVIDERS : array());
+} catch (Exception $error) {
+    error_log('Customer OIDC configuration failed (' . get_class($error) . ')');
+    $smarty->assign('oidc_providers', array());
+}
+
+$signin_notice = '';
+if ($email_login_error) {
+    $signin_notice = gettext('This sign-in link is invalid or has expired. Please use your login and password.');
+} elseif ($password_reset_success) {
+    $signin_notice = gettext('Your password is updated successfully.');
+} elseif ($oidc_error) {
+    $signin_notice = gettext('External sign-in failed. The account may be inactive, blocked or already linked. Use your login and password or try again.');
+}
+if (has_rights(ACX_ACCESS) && !$password_reset && $signin_notice === '') {
     Header("Location: userinfo");
     exit();
+}
+
+$signup_confirmed = isset($_SESSION['signup_confirmed']) ? $_SESSION['signup_confirmed'] : null;
+unset($_SESSION['signup_confirmed']);
+$smarty->assign('signup_confirmed', $signup_confirmed);
+$smarty->assign('signin_notice', $signin_notice);
+if ($signup_confirmed || $signin_notice !== '') {
+    header('Cache-Control: no-store');
+}
+
+$external_signup = SIGNUPENABLE ? CustomerOidc::pending($A2B->config) : null;
+$smarty->assign('external_signup', $external_signup);
+if ($external_signup) {
+    header('Cache-Control: no-store');
+    $smarty->assign('external_signup_csrf', CustomerOidc::csrf());
 }
 
 $zippostcode = '';

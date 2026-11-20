@@ -287,6 +287,19 @@ function updatecontent(id_el, record, field_inst, instance)
 ?>
 <table class="editform_table1" cellspacing="2">
 <?php
+    foreach ($this->FG_EDITION_ACTIONS as $action_index => $edit_action) {
+        $error_suffix = $edit_action['error'] !== '' ? '_red' : '';
+?>
+        <TR>
+            <TD valign="middle" class="form_head<?php echo $error_suffix; ?>"><?php echo htmlspecialchars($edit_action['label'], ENT_QUOTES, 'UTF-8'); ?></TD>
+            <TD valign="top" class="tableBodyRight" background="<?php echo Images_Path; ?>/background_cells<?php echo $error_suffix; ?>.gif">
+                <button type="submit" class="form_input_button" form="edit-action-<?php echo $action_index; ?>"><?php echo htmlspecialchars($edit_action['button'], ENT_QUOTES, 'UTF-8'); ?></button>
+                <span style="margin-left:8px;font-size:<?php echo $edit_action['hint'] ? '10px' : '14px'; ?>"><?php echo htmlspecialchars($edit_action['text'], ENT_QUOTES, 'UTF-8'); ?></span>
+                <?php if ($edit_action['error'] !== '') { ?><span class="liens" role="alert"><br><?php echo htmlspecialchars($edit_action['error'], ENT_QUOTES, 'UTF-8'); ?></span><?php } ?>
+            </TD>
+        </TR>
+<?php
+    }
 	for($i=0;$i<$this->FG_NB_TABLE_EDITION;$i++) { 
 		$pos = strpos((string)$this->FG_TABLE_EDITION[$i][14], ':'); // SQL CUSTOM QUERY
 		if (strlen((string)$this->FG_TABLE_EDITION[$i][16])>1) {
@@ -1243,3 +1256,10 @@ echo '<div>'.$this->FG_TABLE_COMMENT[$i]?>&nbsp;</div><?php
 	 </TD></TR>
               </TABLE>
 </FORM>
+<?php foreach ($this->FG_EDITION_ACTIONS as $action_index => $edit_action) { ?>
+<form id="edit-action-<?php echo $action_index; ?>" method="post" action="<?php echo htmlspecialchars($edit_action['action'], ENT_QUOTES, 'UTF-8'); ?>">
+<?php foreach ($edit_action['parameters'] as $name => $value) { ?>
+    <input type="hidden" name="<?php echo htmlspecialchars($name, ENT_QUOTES, 'UTF-8'); ?>" value="<?php echo htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); ?>">
+<?php } ?>
+</form>
+<?php } ?>

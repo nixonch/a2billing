@@ -72,7 +72,9 @@ $DBHandle = DbConnect();
 $lang_code = $_SESSION["language_code"];
 //if (has_rights(ACX_DISTRIBUTION)) $activatedbyuser = true;
 //else $activatedbyuser = $A2B->config['signup']['activatedbyuser'];
-$activatedbyuser = has_rights(ACX_DISTRIBUTION) ? true : $A2B->config['signup']['activatedbyuser'];
+$external_signup = !has_rights(ACX_ACCESS) && isset($_SESSION['oidc_signup_card'])
+    && $_SESSION['oidc_signup_card'] === (int)$_SESSION['id_signup'];
+$activatedbyuser = (has_rights(ACX_DISTRIBUTION) || $external_signup) ? true : $A2B->config['signup']['activatedbyuser'];
 if (!$activatedbyuser) {
 	$mailtype = Mail :: $TYPE_SIGNUP;
 } else {
@@ -89,7 +91,7 @@ try {
 	exit ();
 }
 
-$QUERY = "SELECT username, lastname, firstname, email, uipass, credit, useralias, loginkey, city FROM cc_card WHERE id=" . $_SESSION["id_signup"];
+$QUERY = "SELECT username, lastname, firstname, email, uipass, credit, useralias, loginkey FROM cc_card WHERE id=" . $_SESSION["id_signup"];
 if ($dealer_signup_popup) $QUERY .= " AND id_diller=" . (int)$_SESSION['card_id'];
 
 $res = $DBHandle->Execute($QUERY);
@@ -115,17 +117,38 @@ if ($FG_DEBUG == 1)
 
 try {
 	$mail->send();
+	if ($external_signup) {
+		$mail->setTitle("NEW ACCOUNT CREATED : " . $mail->getTitle());
+		$mail->send(ADMIN_EMAIL);
+	}
 } catch (A2bMailException $e) {
     $error_msg = $e->getMessage();
 }
+unset($_SESSION['oidc_signup_card']);
 
-if (!has_rights(ACX_DISTRIBUTION) && $list[0][8]=="") {
+if (!has_rights(ACX_DISTRIBUTION)) {
+    $external_warning = '';
+    if (!empty($_SESSION['oidc_signup_link_failed'])) {
+        $external_warning = '<br>' . gettext('The external account could not be linked. Use your login and password, then link it in account settings.');
+        unset($_SESSION['oidc_signup_link_failed']);
+    }
+    if ($external_signup) {
+        require_once __DIR__ . '/../common/lib/customer.oidc.php';
+        $provider_enabled = isset($_SESSION['oidc_signup_provider'])
+            && CustomerOidc::enabled($A2B->config, $_SESSION['oidc_signup_provider']);
+        unset($_SESSION['oidc_signup_provider']);
+        if (!$provider_enabled || !customer_external_login((int)$_SESSION['id_signup'])) {
+            sendForgot(7, gettext('Your account has been created. Please sign in to continue.'));
+        }
+        sendForgot(5, htmlspecialchars($list[0][2], ENT_QUOTES, 'UTF-8') . ', ' . gettext('Thank you for registering with us !') . $external_warning .
+            '<a class="btn-submit btn-account" href="userinfo">' . gettext('Go to my account') . '</a>');
+    }
     if (!$activatedbyuser){
-	sendForgot(5,$list[0][2].", ".gettext("thank you for registering with us!")."<br>".gettext("An activation email has been sent to")." <b>".$list[0][3]."</b>",$list[0][6],$list[0][4]);
+	sendForgot(5,$list[0][2].", ".gettext("thank you for registering with us!")."<br>".gettext("An activation email has been sent to")." <b>".$list[0][3]."</b>".$external_warning."<br><br>".gettext("You can now close this tab."),$list[0][6],$list[0][4]);
     } else {
 	sendForgot(5,$list[0][2].", ".gettext("Thank you for registering with us !")." ".gettext("An email confirming your information has been sent to")." <b>".$list[0][3]."</b><br><br>".
 	    gettext("Your cardnumber is ")."<b><font color=\"#00AA00\">".$list[0][0]."</font></b><br><br><u>".gettext("To login to your account :")."</u><br>".
-	    gettext("Your card alias (login) is ")." <b><font color=\"#00AA00\">".$list[0][6]."</font></b><br>".gettext("Your password is ")."<b><font color=\"#00AA00\">".$list[0][4]."</font></b>",$list[0][6],$list[0][4]);
+	    gettext("Your card alias (login) is ")." <b><font color=\"#00AA00\">".$list[0][6]."</font></b><br>".gettext("Your password is ")."<b><font color=\"#00AA00\">".$list[0][4]."</font></b>".$external_warning."<br><br>".gettext("You can now close this tab."),$list[0][6],$list[0][4]);
     }
 }
 if ($dealer_signup_popup) {

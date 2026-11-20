@@ -133,7 +133,7 @@ msgstr "E-Mail / Telefonnummer"
 
 #: templates/default/index.tpl
 msgid "Login / E-mail"
-msgstr "Login / E-mail"
+msgstr "Benutzername / E-Mail"
 
 #: templates/default/index.tpl
 msgid "Password"
@@ -4316,6 +4316,25 @@ msgstr "PASSWORT"
 #~ msgid "No Message Unknown"
 #~ msgstr "Keine Nachricht Unbekannt"
 
+#: signup_confirmation.php
+msgid "Go to my account"
+msgstr "Zum Kundenbereich"
+
+msgid "This sign-in link is invalid or has expired. Please use your login and password."
+msgstr "Dieser Anmeldelink ist ungültig oder abgelaufen. Bitte verwenden Sie Ihren Benutzernamen und Ihr Passwort."
+
+msgid "Your password could not be saved. Please try again."
+msgstr "Ihr Passwort konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+
+msgid "Use 8 to 49 Latin letters and numbers, including at least one of each."
+msgstr "Verwenden Sie 8 bis 49 lateinische Buchstaben und Ziffern, darunter mindestens einen Buchstaben und eine Ziffer."
+
+msgid "A password reset email has been sent to you."
+msgstr "Eine E-Mail zum Zurücksetzen Ihres Passworts wurde Ihnen gesendet."
+
+msgid "Your home phone can't receive SMS.<br>A password reset email has been sent to you."
+msgstr "Ihr Festnetztelefon kann keine SMS empfangen.<br>Eine E-Mail zum Zurücksetzen Ihres Passworts wurde Ihnen gesendet."
+
 #~ msgid "Deletion confirmation"
 #~ msgstr "Lösch-Bestätigung"
 
@@ -4324,3 +4343,114 @@ msgstr "PASSWORT"
 
 #~ msgid "Click here to consider it like viewed"
 #~ msgstr "Klicken Sie hier, zu prüfen, wie es sich"
+
+
+#: index.php
+msgid "To receiving SMS enter main phonenumber, please!"
+msgstr "Geben Sie Ihre Haupttelefonnummer ein, um eine SMS zu erhalten!"
+
+#: templates/default/index.tpl
+msgid "Sign up with"
+msgstr "Registrieren mit"
+
+#: index.php
+msgid "Login information SMS<br>has been sent to your phonenumber"
+msgstr "Eine SMS mit Ihren Zugangsdaten<br>wurde an Ihre Telefonnummer gesendet"
+
+#: signup.php
+msgid "Choose a valid country and timezone."
+msgstr "Wählen Sie ein gültiges Land und eine gültige Zeitzone."
+
+#: form_data/FG_var_signup.inc
+msgid "Please provide your First and Last name"
+msgstr "Geben Sie Ihren Vor- und Nachnamen ein"
+
+#: signup_confirmation.php
+msgid "The external account could not be linked. Use your login and password, then link it in account settings."
+msgstr "Das externe Konto konnte nicht verknüpft werden. Melden Sie sich mit Ihrem Benutzernamen und Passwort an und verknüpfen Sie es anschließend in den Kontoeinstellungen."
+
+#: signup.php
+msgid "Registration could not continue. Choose a valid country and timezone. If you already have an account, sign in with your login and password and link the external account in settings."
+msgstr "Die Registrierung konnte nicht fortgesetzt werden. Wählen Sie ein gültiges Land und eine gültige Zeitzone. Wenn Sie bereits ein Konto haben, melden Sie sich mit Ihrem Benutzernamen und Passwort an und verknüpfen Sie das externe Konto in den Einstellungen."
+
+#: form_data/FG_var_signup.inc
+msgid "Please wait 1 minute before making any other request for the signup!"
+msgstr "Warten Sie eine Minute, bevor Sie eine weitere Registrierung anfordern!"
+
+#: signup.php
+msgid "The service did not provide a verified email address. Use regular registration or another external account."
+msgstr "Der Dienst hat keine bestätigte E-Mail-Adresse übermittelt. Nutzen Sie die reguläre Registrierung oder ein anderes externes Konto."
+
+#: signup.php
+msgid "Use the email address confirmed by the service, or use regular registration with a different email address."
+msgstr "Verwenden Sie die vom Dienst bestätigte E-Mail-Adresse oder registrieren Sie sich regulär mit einer anderen E-Mail-Adresse."
+
+#: signup.php
+msgid "Registration could not be completed. Please check your details and try again."
+msgstr "Die Registrierung konnte nicht abgeschlossen werden. Prüfen Sie Ihre Angaben und versuchen Sie es erneut."
+
+#: signup_confirmation.php
+msgid "Your account has been created. Please sign in to continue."
+msgstr "Ihr Konto wurde erstellt. Melden Sie sich an, um fortzufahren."
+
+#: index.php
+msgid "SMS sender error.<br>Try again please."
+msgstr "Fehler beim SMS-Versand.<br>Bitte versuchen Sie es erneut."
+
+#: signup.php
+msgid "External sign-in has expired. Please sign in with the service again."
+msgstr "Die Anmeldung über den Dienst ist abgelaufen. Melden Sie sich erneut über den Dienst an."
+
+#: index.php
+msgid "No such phonenumber exists"
+msgstr "Diese Telefonnummer wurde nicht gefunden"
+
+#: templates/default/index.tpl
+msgid "Log in with"
+msgstr "Anmelden mit"
+
+#: templates/default/index.tpl
+msgid "E-Mail"
+msgstr "E-Mail-Adresse"
+
+#: index.php signup_confirmation.php
+msgid "You can now close this tab."
+msgstr "Sie können diesen Tab jetzt schließen."
+
+#: index.php
+msgid "External sign-in failed. The account may be inactive, blocked or already linked. Use your login and password or try again."
+msgstr "Die Anmeldung über den externen Dienst ist fehlgeschlagen. Das Konto ist möglicherweise inaktiv, gesperrt oder bereits verknüpft. Melden Sie sich mit Ihrem Benutzernamen und Passwort an oder versuchen Sie es erneut."
+
+#: form_data/FG_var_card.inc
+msgid "Could not update the link to the external account. Please try again."
+msgstr "Die Verknüpfung mit dem externen Konto konnte nicht geändert werden. Bitte versuchen Sie es erneut."
+
+#: form_data/FG_var_card.inc
+#, php-format
+msgid "Account %s is already linked to another customer. Please try again with a different account."
+msgstr "Das Konto %s ist bereits mit einem anderen Kundenkonto verknüpft. Bitte versuchen Sie es mit einem anderen Konto erneut."
+
+#: form_data/FG_var_card.inc
+msgid "This account is already linked to another customer. Please try again with a different account."
+msgstr "Dieses Konto ist bereits mit einem anderen Kundenkonto verknüpft. Bitte versuchen Sie es mit einem anderen Konto erneut."
+
+#: form_data/FG_var_card.inc
+#, php-format
+msgid "Sign-in through %s has just been disabled."
+msgstr "Die Anmeldung über %s wurde soeben deaktiviert."
+
+#: form_data/FG_var_card.inc
+msgid "Link"
+msgstr "Verknüpfen"
+
+#: form_data/FG_var_card.inc
+msgid "Unlink"
+msgstr "Verknüpfung aufheben"
+
+#: form_data/FG_var_card.inc
+msgid "Link your account to sign in through this service."
+msgstr "Verknüpfen Sie Ihr Konto, um sich über diesen Dienst anzumelden."
+
+#: form_data/FG_var_card.inc
+msgid "External account settings are unavailable. Please try again later."
+msgstr "Die Einstellungen für externe Konten sind nicht verfügbar. Bitte versuchen Sie es später erneut."

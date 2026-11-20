@@ -35,6 +35,24 @@
 include ("./lib/customer.defines.php");
 include ("./lib/customer.module.access.php");
 include ("./lib/Form/Class.FormHandler.inc.php");
+require_once __DIR__ . '/../common/lib/customer.oidc.php';
+
+// Dealer-created customers always use the original registration flow.
+$dealer_signup = has_rights(ACX_DISTRIBUTION);
+if (!$dealer_signup) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['form_action']) || $_POST['form_action'] !== 'add') {
+        header('Location: index', true, 303);
+        exit;
+    }
+    $_POST = array_intersect_key($_POST, array_flip(array('form_action', 'fullname', 'email', 'country', 'id_timezone', 'external', 'csrf')));
+    $_GET = array();
+}
+$external_signup = !has_rights(ACX_ACCESS) &&
+    isset($_POST['external']) && $_POST['external'] === '1';
+$external_identity = $external_signup ? CustomerOidc::pending($A2B->config) : null;
+if ($external_signup) {
+    header('Cache-Control: no-store');
+}
 
 if (!isset ($form_action))
 	$form_action = "ask-add";
@@ -43,15 +61,17 @@ if (!isset ($action))
 	$action = $form_action;
 
 
-// PROVISION TEST DATA
-if (false) {
-	$_POST["lastname"] = $_POST["firstname"] = $_POST["address"] = $_POST["city"] = $_POST["state"] = $_POST["country"] = 'SIGN-' . MDP_STRING(5) . '-' . MDP_NUMERIC(3);
-	$_POST["email"] = MDP_STRING(10) . '@sign-up.com';
-	$_POST["zipcode"] = $_POST["phone"] = '12345667789';
-}
-
 include ("./form_data/FG_var_signup.inc");
 include ("./lib/customer.smarty.php");
+if ($external_signup && !$external_identity) {
+    sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
+}
+if ($external_signup && empty($external_identity['email_verified'])) {
+    sendForgot(7, gettext('The service did not provide a verified email address. Use regular registration or another external account.'));
+}
+if ($external_signup && $email !== $external_identity['email']) {
+    sendForgot(7, gettext('Use the email address confirmed by the service, or use regular registration with a different email address.'));
+}
 
 if (!($A2B->config["signup"]['enable_signup'] && $countryregion['country_name']!='China' && !$_SESSION['card_id']) && !has_rights(ACX_DISTRIBUTION)) {
 	Header ("HTTP/1.0 401 Unauthorized");
@@ -59,25 +79,35 @@ if (!($A2B->config["signup"]['enable_signup'] && $countryregion['country_name']!
 	die();
 }
 
-getpost_ifset(array('subscriber_signup'));
-
-if (!is_numeric($subscriber_signup)) {
-	//check subscriber_signup
-	$table_check_subscriber = new Table("cc_subscription_signup", "COUNT(*)");
-	$clause_check_subscriber = "";
-	$result_check_subscriber = $table_check_subscriber->Get_list(DbConnect(), $clause_check_subscriber);
-	$check_subscriber = $result_check_subscriber[0][0];
-	if ($check_subscriber > 0) {
-		Header("Location: signup_service.php");
-		die();
-	}
-}
-
-
 $HD_Form->setDBHandler(DbConnect());
 $HD_Form->init();
 
-if ($id != "" || !is_null($id)) {
+if (!$dealer_signup) {
+    try {
+        CustomerOidc::validateLocation($HD_Form->DBHandle, $country, $id_timezone);
+    } catch (Exception $error) {
+        sendForgot(7, gettext('Choose a valid country and timezone.'));
+    }
+}
+
+$external_lock = null;
+if ($external_signup) {
+    try {
+        CustomerOidc::checkCsrf(isset($_POST['csrf']) ? $_POST['csrf'] : null);
+        if (!is_string($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Invalid email address');
+        $external_lock = 'oidc:' . substr(hash('sha256', $external_identity['issuer'] . "\0" . $external_identity['subject']), 0, 59);
+        $lock = $HD_Form->DBHandle->Execute('SELECT GET_LOCK(?, 0)', array($external_lock));
+        if (!$lock || !($locked = $lock->fetchRow()) || (int)$locked[0] !== 1) throw new RuntimeException('Registration in progress');
+        if (CustomerOidc::findCard($HD_Form->DBHandle, $external_identity)) throw new RuntimeException('Identity already registered');
+        $existing = $HD_Form->DBHandle->Execute('SELECT id FROM cc_card WHERE email=?', array($email));
+        if (!$existing || $existing->fetchRow()) throw new RuntimeException('Use the existing account to link this identity');
+    } catch (Exception $error) {
+        if ($external_lock !== null) $HD_Form->DBHandle->Execute('SELECT RELEASE_LOCK(?)', array($external_lock));
+        sendForgot(7, gettext('Registration could not continue. Choose a valid country and timezone. If you already have an account, sign in with your login and password and link the external account in settings.'));
+    }
+}
+
+if ($dealer_signup && ($id != "" || !is_null($id))) {
 	$HD_Form->FG_EDITION_CLAUSE = str_replace("%id", "$id", $HD_Form->FG_EDITION_CLAUSE);
 }
 
@@ -86,37 +116,37 @@ $HD_Form->FG_ADDITION_POPUP_DEFERRED = true;
 $list = $HD_Form->perform_action($form_action);
 
 if ($form_action == "add" && $HD_Form->is_add_saved()) {
-/**
-echo "form_action       = ".$form_action."<br>And go to signup_confirmation.php<br>";
-echo "language          = ".$language."<br>";
-echo "=========================<br>";
-echo "language_code     = ".$_SESSION["language_code"]."<br>";
-echo "cardnumber_signup = ".$_SESSION["cardnumber_signup"]."<br>";
-echo "id_signup         = ".$_SESSION["id_signup"]."<br>";
-echo "=========================<br>";
-**/
 	unset ($_SESSION["cardnumber_signup"]);
 	$_SESSION["language_code"] = $language;
 	$_SESSION["cardnumber_signup"] = $maxi;
 	$_SESSION["id_signup"] = $HD_Form->RESULT_QUERY;
+	unset($_SESSION['oidc_signup_card'], $_SESSION['oidc_signup_provider']);
+	if ($external_signup) {
+		$_SESSION['oidc_signup_card'] = (int)$HD_Form->RESULT_QUERY;
+		$_SESSION['oidc_signup_provider'] = $external_identity['provider'];
+		unset($_SESSION['oidc_signup_link_failed']);
+		try {
+			CustomerOidc::link($HD_Form->DBHandle, $external_identity, $HD_Form->RESULT_QUERY);
+		} catch (Exception $error) {
+			// The local account exists: send its final registration mail and allow
+			// the owner to retry linking from account settings without creating it again.
+			$_SESSION['oidc_signup_link_failed'] = true;
+			error_log('Cannot link newly registered customer external identity');
+		}
+		unset($_SESSION['oidc_pending']);
+	}
 	unset($_SESSION['dealer_signup_popup']);
 	if ($HD_Form->is_popup_add_request() && has_rights(ACX_DISTRIBUTION)) {
 		$_SESSION['dealer_signup_popup'] = array('customer_id' => (int)$HD_Form->RESULT_QUERY, 'dealer_id' => (int)$_SESSION['card_id']);
 	}
-/**
-echo "language_code     = ".$_SESSION["language_code"]."<br>";
-echo "cardnumber_signup = ".$maxi."<br>";
-echo "id_signup         = ".$_SESSION["id_signup"]."<br>";
-echo "=========================<br>";
-**/
+	if ($external_lock !== null) $HD_Form->DBHandle->Execute('SELECT RELEASE_LOCK(?)', array($external_lock));
 	Header("Location: signup_confirmation.php");
 	exit;
 }
-
-//if (!($popup_select>=1) && has_rights (ACX_DISTRIBUTION)) {
-//	$smarty->display('main.tpl');
-//	echo $CC_help_money_situation;
-//}
+if ($external_lock !== null) $HD_Form->DBHandle->Execute('SELECT RELEASE_LOCK(?)', array($external_lock));
+if (!$dealer_signup) {
+    sendForgot(7, gettext('Registration could not be completed. Please check your details and try again.'));
+}
 
 // #### HEADER SECTION
 $smarty->display('signup_header.tpl');

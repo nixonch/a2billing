@@ -1344,3 +1344,75 @@ WHERE LOWER(config_key) REGEXP '^(moneybookers|skrill)(_|$)';
 
 -- CDR are written directly to MySQL; remove obsolete SQLite buffer settings.
 DELETE FROM cc_config WHERE config_key IN ('cache_enabled', 'cache_path');
+
+-- Customer external identities. Apply before enabling OIDC providers.
+CREATE TABLE IF NOT EXISTS cc_card_identity (
+    id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+    provider varchar(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    issuer varbinary(255) NOT NULL,
+    subject varbinary(255) NOT NULL,
+    email varchar(254) NOT NULL DEFAULT '',
+    card_id bigint(20) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY identity (provider, issuer, subject),
+    UNIQUE KEY customer_provider (card_id, provider)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_bin;
+
+-- Single-use email sign-in. A new email replaces the previous token for this card.
+ALTER TABLE cc_card
+    ADD fastsignin_token char(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+    ADD fastsignin_expires datetime DEFAULT NULL;
+
+-- Place the sign-in block at the old login form, or at the end of the email.
+SET @a2b_fastsignin_button = '<a href="$fastsignin$" style="display:inline-block;padding:10px 24px;background-color:#1059FF;color:#FFFFFF;text-decoration:none;border-radius:4px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">LOGIN</a>';
+UPDATE cc_templatemail
+SET messagetext = REPLACE(
+    CASE WHEN LOCATE('<form', LOWER(messagetext)) > 0
+        AND LOCATE('</form>', LOWER(messagetext), LOCATE('<form', LOWER(messagetext))) > 0
+        AND LOCATE('submit_log', SUBSTRING_INDEX(SUBSTRING(LOWER(messagetext),
+            LOCATE('<form', LOWER(messagetext))), '</form>', 1)) > 0
+    THEN CONCAT(LEFT(messagetext, LOCATE('<form', LOWER(messagetext)) - 1), '$fastsignin$',
+        TRIM(LEADING '\n' FROM TRIM(LEADING '\r\n' FROM
+            SUBSTRING(messagetext, LOCATE('</form>', LOWER(messagetext), LOCATE('<form', LOWER(messagetext))) + 7))))
+    ELSE CONCAT(messagetext, '\r\n\r\n$fastsignin$')
+    END,
+    '$fastsignin$', CONCAT('<p class="fastsignin-expiry" style="margin-bottom:0">', CASE id_language
+        WHEN 'ru' THEN 'Быстрый вход доступен в течение 15 минут после отправки этого письма. Ссылку можно использовать только один раз.'
+        WHEN 'uk' THEN 'Швидкий вхід доступний протягом 15 хвилин після надсилання цього листа. Посилання можна використати лише один раз.'
+        WHEN 'de' THEN 'Die Schnellanmeldung ist nach dem Versand dieser E-Mail 15 Minuten lang gültig. Der Link kann nur einmal verwendet werden.'
+        ELSE 'Fast sign in is available for 15 minutes after this email was sent. The link can only be used once.'
+    END, '</p>', @a2b_fastsignin_button, '\r\n\r\n'))
+WHERE mailtype = 'signupconfirmed' AND LOCATE('$fastsignin$', messagetext) = 0;
+
+-- Password reset links.
+ALTER TABLE cc_card
+    ADD password_reset_token char(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+    ADD password_reset_expires datetime DEFAULT NULL;
+
+-- Recovery emails must not contain the existing password or a full sign-in link.
+SET @a2b_passwordreset_button = '<a href="$passwordreset$" style="display:inline-block;padding:10px 24px;background-color:#1059FF;color:#FFFFFF;text-decoration:none;border-radius:4px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">$buttonlabel$</a>';
+UPDATE cc_templatemail
+SET subject = CASE id_language
+        WHEN 'ru' THEN 'Восстановление пароля'
+        WHEN 'uk' THEN 'Відновлення пароля'
+        WHEN 'de' THEN 'Passwort zurücksetzen'
+        ELSE 'Password reset'
+    END,
+    messagetext = CONCAT(CASE id_language
+        WHEN 'ru' THEN 'Вы запросили восстановление пароля для своей учётной записи.\r\n\r\nНажмите кнопку ниже, чтобы задать новый пароль. Ссылка действительна 15 минут после отправки письма и может быть использована только один раз.'
+        WHEN 'uk' THEN 'Ви надіслали запит на відновлення пароля для свого облікового запису.\r\n\r\nНатисніть кнопку нижче, щоб задати новий пароль. Посилання дійсне протягом 15 хвилин після надсилання листа і може бути використане лише один раз.'
+        WHEN 'de' THEN 'Sie haben das Zurücksetzen Ihres Passworts angefordert.\r\n\r\nKlicken Sie auf die Schaltfläche unten, um ein neues Passwort festzulegen. Der Link ist nach dem Versand dieser E-Mail 15 Minuten lang gültig und kann nur einmal verwendet werden.'
+        ELSE 'You requested a password reset for your account.\r\n\r\nClick the button below to set a new password. The link is valid for 15 minutes after this email was sent and can only be used once.'
+    END, '\r\n',
+    REPLACE(@a2b_passwordreset_button, '$buttonlabel$', CASE id_language
+        WHEN 'ru' THEN 'ИЗМЕНИТЬ ПАРОЛЬ'
+        WHEN 'uk' THEN 'ЗМІНИТИ ПАРОЛЬ'
+        WHEN 'de' THEN 'PASSWORT ÄNDERN'
+        ELSE 'CHANGE PASSWORD'
+    END), '\r\n\r\n', CASE id_language
+        WHEN 'ru' THEN 'Если вы не запрашивали восстановление пароля, проигнорируйте это письмо. Ваш текущий пароль продолжает действовать до сохранения нового.'
+        WHEN 'uk' THEN 'Якщо ви не надсилали запит на відновлення пароля, проігноруйте цей лист. Ваш поточний пароль залишається чинним до збереження нового.'
+        WHEN 'de' THEN 'Wenn Sie diese Anfrage nicht gestellt haben, ignorieren Sie diese E-Mail. Ihr bisheriges Passwort bleibt gültig, bis Sie ein neues speichern.'
+        ELSE 'If you did not request a password reset, ignore this email. Your current password remains valid until a new one is saved.'
+    END)
+WHERE mailtype = 'forgetpassword' AND LOCATE('$passwordreset$', messagetext) = 0;

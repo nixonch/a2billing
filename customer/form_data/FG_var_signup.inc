@@ -31,9 +31,14 @@
  * 
 **/
 
-getpost_ifset(array('id','subscriber_signup', 'username', 'useralias', 'uipass', 'credit', 'tariff', 'activated', 'simultaccess', 'currency', 'typepaid', 'creditlimit', 'language', 'lastname',
+$quicksignup = !has_rights(ACX_DISTRIBUTION);
+if ($quicksignup) {
+    getpost_ifset(array('fullname', 'email', 'country', 'id_timezone'));
+} else {
+getpost_ifset(array('id', 'username', 'useralias', 'uipass', 'credit', 'tariff', 'activated', 'simultaccess', 'currency', 'typepaid', 'creditlimit', 'language', 'lastname',
 	'firstname', 'email', 'address', 'city', 'state', 'id_timezone', 'country', 'zipcode', 'phone', 'fax', 'inuse', 'cid', 'runservice', 'firstusedate', 'expirationdate', 'enableexpire',
-	'expiredays','company_name' , 'company_website' , 'vat_rn' , 'vat', 'traffic' , 'traffic_target','captchacode','groupid', 'key', 'id_diller', 'margin', 'paypal', 'id_group', 'fullname', 'types'));
+	'expiredays','company_name' , 'company_website' , 'vat_rn' , 'vat', 'traffic' , 'traffic_target','groupid', 'key', 'id_diller', 'margin', 'paypal', 'id_group'));
+}
 
 function sendForgot($error,$forgotString) {
     header("Content-type: text/xml");
@@ -42,7 +47,7 @@ function sendForgot($error,$forgotString) {
 }
 $callPlan_idlist = isset($A2B->config["signup"]['callplan_id_list']) ? $A2B->config["signup"]['callplan_id_list'] : NULL;
 $group_idlist = isset($A2B->config["signup"]['group_id_list']) ? $A2B->config["signup"]['group_id_list'] : NULL;
-if (isset($form_action) && $form_action=='add' && isset($types) && $types=='short') {
+if ($quicksignup) {
     if (!isset ($_SESSION["date_forgot"]) || (time() - $_SESSION["date_forgot"]) > 20) {
 	$_SESSION["date_forgot"] = time();
     } else {
@@ -65,9 +70,6 @@ if (isset($form_action) && $form_action=='add' && isset($types) && $types=='shor
     list($tariff) = explode(',',$callPlan_idlist);
     list($id_group) = explode(',',$group_idlist);
     $currency = BASE_CURRENCY;
-    $quicksignup = true;
-} else {
-    $quicksignup = false;
 }
 //put parameter in session
 $HD_Form = new FormHandler("cc_card", "User");
@@ -79,7 +81,7 @@ $HD_Form->FG_ADDITION = true;
 
 $HD_Form->setDBHandler(DbConnect());
 
-if (!empty ($key)) {
+if (!$quicksignup && !empty ($key)) {
 	$_SESSION["key"] = $key;
 }
 
@@ -137,13 +139,11 @@ if ($id_group != "" || $id_group != null) {
 	}
 }
 
-//check subscriber
-
 $maxi = $maxi2 = $maxi3 = $pass = $loginkey = '';
 //	-= Need to install GeoIP http://ua2.php.net/manual/en/geoip.setup.php =-
 if (($form_action == 'ask-add' || $form_action == 'add') && (geoip_db_avail(GEOIP_REGION_EDITION_REV0) || geoip_db_avail(GEOIP_REGION_EDITION_REV1))) {
 	$countryregion = geoip_record_by_name($_SERVER['REMOTE_ADDR']);
-} else {
+} elseif (!$quicksignup) {
 	$country = $region = "";
 }
 
@@ -156,8 +156,7 @@ foreach ($country_city_list as $cur_value) {
 	    $town = $cur_value[0];
 }
 
-//end check subscriber
-
+if (!$quicksignup) {
 $currency_list = array ();
 $currency_list_r = array ();
 $indcur = 0;
@@ -175,6 +174,7 @@ foreach ($currencies_list as $key => $cur_value) {
 		$cur_value[1]
 	);
 	$currency_list_key[$key][0] = $key;
+}
 }
 
 $HD_Form->CV_DISPLAY_LINE_TITLE_ABOVE_TABLE = false;
@@ -203,10 +203,10 @@ $language_editFG = $currency_editFG = $lastname_editFG = $firstname_editFG = '';
 $company_name_editFG = $address_editFG = $city_editFG = $state_editFG = $country_editFG = '';
 $zipcode_editFG = $id_timezone_editFG = $phone_editFG = $fax_editFG = '';
 $company_website_editFG = $VAT_RN_editFG = $VAT_editFG = '';
-$traffic_editFG = $traffic_target_editFG = $subscriber_editFG = $captcha = '';
+$traffic_editFG = $traffic_target_editFG = $subscriber_editFG = '';
 
+if (LANGUAGE_ENABLE && !$quicksignup)  {
 $language_list = Constants::getLanguagesList();
-if (LANGUAGE_ENABLE || $quicksignup)  {
 $HD_Form->AddEditElement(gettext("LANGUAGE")." *",
 		"language",
 		"$language",
@@ -215,7 +215,7 @@ $HD_Form->AddEditElement(gettext("LANGUAGE")." *",
 		"", "list", "", "", "", $language_list, "%1", "", "");
 $language_editFG = "language,";
 }
-if (CURRENCY_ENABLE)  {
+if (CURRENCY_ENABLE && !$quicksignup)  {
 $HD_Form->AddEditElement(gettext("CURRENCY")." *",
 		"currency",
 		"$currency",
@@ -231,9 +231,9 @@ if (isset ($form_action) && $form_action == "ask-add") {
 	$end_date = date("-m-d H:i:s");
 	$comp_date = "value='" . $begin_date . $end_date . "'";
 	$comp_date_plus = "value='" . $begin_date_plus . $end_date . "'";
-	$paypal = $_SESSION["paypal"];
+	$paypal = isset($_SESSION["paypal"]) ? $_SESSION["paypal"] : 0;
 }
-if (LASTNAME_ENABLE)  {
+if (LASTNAME_ENABLE || $quicksignup)  {
 $HD_Form->AddEditElement(gettext("LASTNAME")." *",
 		"lastname",
 		'$value',
@@ -242,7 +242,7 @@ $HD_Form->AddEditElement(gettext("LASTNAME")." *",
 		gettext("Insert your lastname"), "", "", "", "", "", "", "", "");
 $lastname_editFG = "lastname,";
 }
-if (FIRSTNAME_ENABLE)  {
+if (FIRSTNAME_ENABLE || $quicksignup)  {
 $HD_Form->AddEditElement(gettext("FIRSTNAME")." *",
 		"firstname",
 		'$value',
@@ -262,7 +262,7 @@ $HD_Form->AddEditElement(gettext("COMPANY NAME"),
 $company_name_editFG = "company_name,";
 }
 $group_editFG = "";
-if (strpos($group_idlist, ',') !== false && !($subscriber_signup>0)) {
+if (!$quicksignup && strpos($group_idlist, ',') !== false) {
 	$HD_Form->AddEditElement(gettext("CUSTOMER GROUP"),
 		"id_group",
 		"$id_group",
@@ -272,7 +272,7 @@ if (strpos($group_idlist, ',') !== false && !($subscriber_signup>0)) {
 $group_editFG = "id_group,";
 }
 
-if (strpos($callPlan_idlist, ',') !== false && !($subscriber_signup>0)) {
+if (!$quicksignup && strpos($callPlan_idlist, ',') !== false) {
 	$HD_Form->AddEditElement(gettext("CALL PLAN"),
 								"tariff",
 								"$tariff",
@@ -282,7 +282,7 @@ if (strpos($callPlan_idlist, ',') !== false && !($subscriber_signup>0)) {
 $group_editFG .= "tariff,";
 }
 
-if (has_rights (ACX_DISTRIBUTION) || (isset($id_diller) && $id_diller > 0))  {
+if (!$quicksignup)  {
 	$HD_Form -> AddEditElement (gettext("MARGIN").", %%",
 								"margin",
 								'$value',
@@ -331,7 +331,7 @@ if (STATE_ENABLE && !$quicksignup)  {
 	$state_editFG = ",state";
 }
 
-if (COUNTRY_ENABLE)  {
+if (COUNTRY_ENABLE || $quicksignup)  {
 	if (isset($form_action) && $form_action == 'ask-add') {
 		$country = $countryregion['country_code3'];
 		if ($country=="") {
@@ -358,12 +358,12 @@ if (ZIPCODE_ENABLE && !$quicksignup)  {
 	$zipcode_editFG = ",zipcode";
 }
 
-if (TIMEZONE_ENABLE)  {
+if (TIMEZONE_ENABLE || $quicksignup)  {
 	if (isset($form_action)) {
 //	-= Need to install GeoIP http://ua2.php.net/manual/en/geoip.setup.php =-
 		$timezone_list = get_timezones();
 		$one_select = false;
-		if (function_exists('geoip_time_zone_by_country_and_region') && ($form_action == 'ask-add' || $form_action == 'add')) {
+		if (!$quicksignup && function_exists('geoip_time_zone_by_country_and_region') && ($form_action == 'ask-add' || $form_action == 'add')) {
 			if ($countryregion===false) {
 				$country = $region = "";
 			} else {
@@ -394,7 +394,7 @@ if (TIMEZONE_ENABLE)  {
 				$cur_value[2],
 				$key
 			);
-			if ($form_action == 'ask-add' || $form_action == 'add') {
+			if (!$quicksignup && ($form_action == 'ask-add' || $form_action == 'add')) {
 				if (in_array($servergmt, $cur_value) && !$one_select) {
 					$cur_id_timezone = $key.";".$zonename;
 					if ($town=="" || strpos($cur_value[2], $town) !== false) {
@@ -482,7 +482,7 @@ if (TRAFFIC_TARGET_ENABLE && !$quicksignup)  {
 	$traffic_target_editFG = ",traffic_target";
 }
 
-if (has_rights (ACX_DISTRIBUTION) || (isset($id_diller) && $id_diller > 0))  {
+if (!$quicksignup)  {
 	$HD_Form -> AddEditElement (gettext("SUBSCRIBER"),
 								"id_diller",
 								'$value',
@@ -491,7 +491,7 @@ if (has_rights (ACX_DISTRIBUTION) || (isset($id_diller) && $id_diller > 0))  {
 								"6",
 								"", "", "", "", "", "", "", "", "");
 	$subscriber_editFG = ",id_diller";
-    if ($_SESSION["paypal"]) {
+    if (!empty($_SESSION["paypal"])) {
 	$HD_Form -> AddEditElement (gettext("PAYPAL PAYMENT"),
 								"paypal",
 								$paypal,
@@ -503,24 +503,13 @@ if (has_rights (ACX_DISTRIBUTION) || (isset($id_diller) && $id_diller > 0))  {
 	$subscriber_editFG .= ",paypal";
     }
 } else {
-    $HD_Form->FG_QUERY_ADITION_HIDDEN_FIELDS = "id_diller, ";
-    $HD_Form->FG_QUERY_ADITION_HIDDEN_VALUE = "0, ";
-    if (CAPTCHA_ENABLE && !$quicksignup) {
-
-	$HD_Form->AddEditElement(gettext("VERIFICATION"),
-								"captchacode",
-								'$value',
-								"CAPTCHAIMAGE",
-								"size=10 maxlength=6 autocomplete=\"off\"",
-								"19",
-								gettext("Insert code from above picture"), "", "", "", "", "", "", "", "", CAPTCHA_ENABLE);
-	$captcha = ",captchacode";
-    }
+    $HD_Form->FG_QUERY_ADITION_HIDDEN_FIELDS = "id_diller, language, currency, tariff, id_group, ";
+    $HD_Form->FG_QUERY_ADITION_HIDDEN_VALUE = "0, $language, $currency, $tariff, $id_group, ";
 }
 
 $HD_Form->FieldEditElement( $language_editFG . $currency_editFG . $lastname_editFG . $firstname_editFG . $company_name_editFG . $group_editFG . 'email' . $address_editFG .
 			    $city_editFG . $state_editFG . $country_editFG . $zipcode_editFG . $id_timezone_editFG . $phone_editFG . $fax_editFG .
-			    $company_website_editFG . $VAT_RN_editFG . $VAT_editFG . $traffic_editFG . $traffic_target_editFG . $subscriber_editFG . $captcha );
+			    $company_website_editFG . $VAT_RN_editFG . $VAT_editFG . $traffic_editFG . $traffic_target_editFG . $subscriber_editFG );
 
 if (!isset ($myusername))
 	$myusername = '';
@@ -553,7 +542,7 @@ $mycredit		= $A2B->config["signup"]['credit'];
 $myactivated		= $A2B->config["signup"]['activated'] ? 't' : 'f';
 $mycreditlimit		= $A2B->config["signup"]['creditlimit'];
 
-if (has_rights (ACX_DISTRIBUTION))
+if (has_rights (ACX_DISTRIBUTION) || !empty($external_signup))
 	$status = 1;
 elseif ($A2B->config["signup"]['activated']) {
 	// Status : 1 - Active
@@ -573,7 +562,7 @@ $HD_Form->FG_QUERY_EXTRA_HIDDED = array (
 	$loginkey
 );
 
-if (!is_numeric($subscriber_signup)) {
+if (!$quicksignup) {
 	if (strpos($callPlan_idlist, ',') === false) {
 		$HD_Form->FG_QUERY_ADITION_HIDDEN_FIELDS .= ", tariff";
 		$HD_Form->FG_QUERY_ADITION_HIDDEN_VALUE .= ", $callPlan_idlist";
@@ -586,22 +575,6 @@ if (!is_numeric($subscriber_signup)) {
 
 $HD_Form->FG_QUERY_ADITION_HIDDEN_FIELDS .= ", dillertariffs, dillergroups";
 $HD_Form->FG_QUERY_ADITION_HIDDEN_VALUE .= ", $callPlan_idlist, $group_idlist";
-
-// If Service - find the callplan associate
-if (is_numeric($subscriber_signup)) {
-
-	$table_subscribe = new Table("cc_subscription_signup", "id_callplan");
-	$data = $table_subscribe->Get_list($HD_Form->DBHandle, "id='" . $subscriber_signup . "'");
-	if (is_array($data)) {
-		$id_callplan = $data[0]['id_callplan'];
-		$HD_Form->FG_QUERY_ADITION_HIDDEN_FIELDS .= ", tariff";
-		$HD_Form->FG_QUERY_ADITION_HIDDEN_VALUE .= ", $id_callplan";
-	}
-	
-	// HIDDEN VALUE
-	$HD_Form->FG_ADITION_HIDDEN_PARAM = 'subscriber_signup';
-	$HD_Form->FG_ADITION_HIDDEN_PARAM_VALUE = "$subscriber_signup";
-}
 
 $HD_Form->FG_FILTER_APPLY = false;
 $HD_Form->FG_FILTERFIELD = 'cardnumber';
@@ -618,7 +591,7 @@ $HD_Form->FG_TEXT_ADITION_CONFIRMATION = "<font>" . gettext("Thanks for register
 $HD_Form->FG_BUTTON_EDITION_SRC = $HD_Form->FG_BUTTON_ADITION_SRC = Images_Path . "/cormfirmboton.gif";
 $HD_Form->FG_ADD_PAGE_CONFIRM_BUTTON = gettext("SIGNUP");
 
-$HD_Form->FG_ADDITIONAL_FUNCTION_BEFORE_ADD = 'convert_username_to_id';
+$HD_Form->FG_ADDITIONAL_FUNCTION_BEFORE_ADD = $quicksignup ? '' : 'convert_username_to_id';
 $HD_Form->FG_ADDITIONAL_FUNCTION_AFTER_ADD = 'processing_card_signup';
 
 $HD_Form->FG_GO_LINK_AFTER_ACTION_EDIT = $_SERVER['PHP_SELF'] . "?atmenu=document&stitle=Document&wh=AC&id=";

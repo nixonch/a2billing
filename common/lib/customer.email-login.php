@@ -1,0 +1,90 @@
+<?php
+
+class CustomerEmailLogin
+{
+    public static function issue($db, $card, $baseUrl, $reset = false)
+    {
+        $url = parse_url($baseUrl);
+        if (!$url || !isset($url['scheme'], $url['host']) || $url['scheme'] !== 'https'
+            || isset($url['user']) || isset($url['pass']) || isset($url['query']) || isset($url['fragment'])) {
+            throw new RuntimeException('The customer interface URL must use HTTPS');
+        }
+        $baseUrl = rtrim($baseUrl, '/') . '/';
+        if (!$card || !in_array($card['status'], array(1, 8))) return $baseUrl;
+
+        $token = bin2hex(a2b_random_bytes(32));
+        $hash = self::digest($token, $card['uipass'], $card['email']);
+        $prefix = $reset ? 'password_reset' : 'fastsignin';
+        if ($db->Execute('UPDATE cc_card SET ' . $prefix . '_token=?, ' . $prefix . '_expires=DATE_ADD(NOW(), INTERVAL 15 MINUTE)'
+            . ' WHERE id=? AND status IN (1,8) AND BINARY uipass=? AND BINARY email=?',
+            array($hash, $card['id'], $card['uipass'], $card['email'])) === false) {
+            throw new RuntimeException('Cannot store a sign-in token');
+        }
+        if ((int)$db->Affected_Rows() !== 1) throw new RuntimeException('The account has changed');
+        // Fragments are not sent in HTTP requests, access logs or Referer headers.
+        return $baseUrl . 'fastsignin' . ($reset ? '?reset=1' : '') . '#' . $card['id'] . '.' . $token;
+    }
+
+    public static function consume($db, $value)
+    {
+        $card = self::read($db, $value, false);
+        if (!$card) return false;
+
+        // Only one concurrent request may consume the token, including on MyISAM.
+        if ($db->Execute('UPDATE cc_card SET fastsignin_token=NULL, fastsignin_expires=NULL'
+            . ' WHERE id=? AND fastsignin_token=? AND fastsignin_expires>NOW() AND status IN (1,8)'
+            . ' AND BINARY uipass=? AND BINARY email=?', array($card[3], $card[2], $card[0], $card[1])) === false) {
+            throw new RuntimeException('Cannot consume a sign-in token');
+        }
+        return (int)$db->Affected_Rows() === 1 ? (int)$card[3] : false;
+    }
+
+    public static function beginReset($db, $value)
+    {
+        $card = self::read($db, $value, true);
+        if (!$card) return false;
+        // Consume the emailed token by exchanging it for a form-only grant.
+        $grant = bin2hex(a2b_random_bytes(32));
+        if ($db->Execute('UPDATE cc_card SET password_reset_token=? WHERE id=? AND password_reset_token=?'
+            . ' AND password_reset_expires>NOW() AND status IN (1,8) AND BINARY uipass=? AND BINARY email=?',
+            array(self::digest($grant, $card[0], $card[1]), $card[3], $card[2], $card[0], $card[1])) === false) {
+            throw new RuntimeException('Cannot consume a password reset token');
+        }
+        return (int)$db->Affected_Rows() === 1 ? $card[3] . '.' . $grant : false;
+    }
+
+    public static function resetEmail($db, $grant)
+    {
+        $card = self::read($db, $grant, true);
+        return $card ? $card[1] : false;
+    }
+
+    public static function savePassword($db, $grant, $password)
+    {
+        $card = self::read($db, $grant, true);
+        if (!$card) return false;
+        if ($db->Execute('UPDATE cc_card SET uipass=?, password_reset_token=NULL, password_reset_expires=NULL,'
+            . ' fastsignin_token=NULL, fastsignin_expires=NULL WHERE id=? AND password_reset_token=?'
+            . ' AND password_reset_expires>NOW() AND status IN (1,8) AND BINARY uipass=? AND BINARY email=?',
+            array($password, $card[3], $card[2], $card[0], $card[1])) === false) {
+            throw new RuntimeException('Cannot save the new password');
+        }
+        return (int)$db->Affected_Rows() === 1;
+    }
+
+    private static function read($db, $value, $reset)
+    {
+        if (!is_string($value) || !preg_match('/\A([1-9][0-9]*)\.([a-f0-9]{64})\z/', $value, $parts)) return false;
+        $prefix = $reset ? 'password_reset' : 'fastsignin';
+        $res = $db->Execute('SELECT uipass, email, ' . $prefix . '_token, id FROM cc_card'
+            . ' WHERE id=? AND status IN (1,8) AND ' . $prefix . '_expires>NOW()', array($parts[1]));
+        if ($res === false) throw new RuntimeException('Cannot read an email token');
+        $card = $res->fetchRow();
+        return $card && $card[2] && hash_equals($card[2], self::digest($parts[2], $card[0], $card[1])) ? $card : false;
+    }
+
+    private static function digest($token, $password, $email)
+    {
+        return hash_hmac('sha256', $token, $password . "\0" . $email);
+    }
+}

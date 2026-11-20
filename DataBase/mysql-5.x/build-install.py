@@ -120,7 +120,11 @@ def main():
         # Preserve install-time timestamps instead of freezing the build time.
         dynamic = ['cc_trunk', 'cc_ui_authen']
         ordinary = [table for table in tables if table not in dynamic]
-        result += '\n-- Initial data.\n' + run(dump + [database] + ordinary)
+        mail_index = ordinary.index('cc_templatemail')
+        result += '\n-- Initial data.\n'
+        result += run(dump + [database] + ordinary[:mail_index])
+        result += run(dump + ['--skip-extended-insert', database, 'cc_templatemail'])
+        result += run(dump + [database] + ordinary[mail_index + 1:])
         for table in dynamic:
             seed = run(dump + ['--skip-extended-insert', database, table])
             output = []

@@ -42,12 +42,12 @@ $(function() {
 
 $(function() {
     $(".forgot a").click(function() {
-	if(validateEmail(pr_login.value) && pr_email.value=='')
+	if(typeof pr_email !== 'undefined' && validateEmail(pr_login.value) && pr_email.value=='')
 	    $('#pr_email').val(pr_login.value);
 	$(".forms").addClass("forms-right");
 	$(".signin-active").addClass("signin-inactive");
 	$(".signup-inactive").removeClass("signup-active");
-	if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|BB|PlayBook|IEMobile|Windows Phone|Kindle|Silk|Opera Mini/i.test(navigator.userAgent)){}else{$('#pr_email').focus();}
+	if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|BB|PlayBook|IEMobile|Windows Phone|Kindle|Silk|Opera Mini/i.test(navigator.userAgent)){}else{$('#pr_email,#new_password').first().focus();}
 	scrnum = 1;
     });
 });
@@ -155,10 +155,12 @@ $('body').on('click', '.btn-forgot', function () {
 	    } else {
 		warning.html(noservice);
 		lasttimeout = setTimeout(function(){
-		    warning.html('');
 		    $(".btn-submit").css({'background-color':'#1059FF','color':'#FFFFFF'});
 		    $(".nav").removeClass("nav-up");
 		    lasttimeout = null;
+		    warningIDot = setTimeout(function(){
+			warning.html('');
+		    },4000);
 		},4000);
 	    }
 	};
@@ -261,7 +263,10 @@ $(function() {
 	url = url.replace("/index","");
 	url = url.replace(/^\/+|\/+$/g, '');
 	url += '/signup';
-	var body = 'form_action=add&types=short&email='+r_email.value+'&fullname='+fullname.value+'&country='+country.value+'&id_timezone='+id_timezone.value;
+	var body = 'form_action=add&email='+encodeURIComponent(r_email.value)+'&fullname='+encodeURIComponent(fullname.value)+'&country='+encodeURIComponent(country.value)+'&id_timezone='+encodeURIComponent(id_timezone.value)+'&ui_language='+encodeURIComponent($('#ui_language').val());
+	if ($('.form-signup input[name="external"]').length) {
+	    body += '&external=1&csrf='+encodeURIComponent($('.form-signup input[name="csrf"]').val());
+	}
 	var xhttp = new XMLHttpRequest();
 	xhttp.open("POST",url,true);
 	xhttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
@@ -278,8 +283,11 @@ $(function() {
 			$(".nav").removeClass("nav-up");
 			lasttimeout = null;
 		    },4000);
-		    $('#pr_login').val(xhttp.responseXML.getElementsByTagName('response')[0].getElementsByTagName('login')[0].childNodes[0].nodeValue);
-		    $('#pr_password').val(xhttp.responseXML.getElementsByTagName('response')[0].getElementsByTagName('pass')[0].childNodes[0].nodeValue);
+		    var login = xhttp.responseXML.getElementsByTagName('response')[0].getElementsByTagName('login');
+		    if (login.length) {
+			$('#pr_login').val(login[0].childNodes[0].nodeValue);
+			$('#pr_password').val(xhttp.responseXML.getElementsByTagName('response')[0].getElementsByTagName('pass')[0].childNodes[0].nodeValue);
+		    }
 		} else {
 		    warning.html(answer);
 		    lasttimeout = setTimeout(function(){
@@ -297,7 +305,9 @@ $(function() {
 		    $(".btn-submit").css({'background-color':'#1059FF','color':'#FFFFFF'});
 		    $(".nav").removeClass("nav-up");
 		    lasttimeout = null;
-		    warning.html('');
+		    warningIDup = setTimeout(function(){
+			warning.html('');
+		    },4000);
 		},4000);
 	    }
 	};
@@ -318,6 +328,7 @@ $('body').on('click', '.btn-signin', function () {
 	var warning = $("#warningsignin");
 	if(pr_password.value.length<6 || pr_login.value.length<6)
 	{
+	    clearTimeout(warningIDin);
 	    warning.html(emptylogin);
 	    warningIDin = setTimeout(function(){
 		warning.html('');

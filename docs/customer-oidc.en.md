@@ -1,0 +1,78 @@
+# Customer sign-in with Google, Apple and Microsoft
+
+External sign-in is available only in the customer portal. Customers can still sign in with their username or email address and password, recover access to their account, or use standard registration. When a reseller adds a customer through `signup`, the portal uses the same form fields, processes the request and sends emails as before, and displays the result in the add-customer window.
+
+On first sign-in with an unlinked external account, the portal checks the verified email address. If exactly one customer card matches, its status allows sign-in and it has no other account linked to that provider, the portal links the account and signs the customer in immediately. The portal sends no confirmation email. Automatic linking also works when self-registration is disabled. The duplicate check includes blocked cards and ignores case and surrounding spaces. Subsequent sign-ins use the saved external account identifier.
+
+Google accounts qualify with a verified Gmail address or a verified Workspace address with the signed `hd` claim. Apple accounts qualify with a verified address, including a Private Relay address. The part before `@` must match the case on the card. Personal Microsoft accounts qualify with `xms_edov` and an address at `outlook.com`, `hotmail.com`, `live.com` or `msn.com`. Customers with a Microsoft organizational account can link it from their profile after signing in. [Google email verification](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token) · [Apple identity tokens](https://developer.apple.com/documentation/signinwithapple/receiving-a-users-identity-token) · [Microsoft claims](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference)
+
+When a new customer needs to register, the portal opens the SIGN UP tab. The provider supplies the name and email address for the form. The user enters any missing name and completes registration in that tab. They must select their country and time zone after returning from the provider. Selections made before authorization are discarded. The server validates both required fields and creates the `cc_card` record only after the user submits the form. If the provider verified the email address and the user leaves it unchanged, the new account immediately receives ACTIVE status (`1`), regardless of the `activated` and `activatedbyuser` settings. The customer receives only the standard final `signupconfirmed` email, and the administrator receives the usual new-account notification. SIP/IAX account creation and call plan assignment follow the existing process. Initial registration has no step to select or create subscriptions. The portal checks account status on subsequent sign-ins. If the provider did not verify the email address or the user changes it in the form, the portal rejects external registration. The user can still use standard registration with email confirmation.
+
+After external registration, the server runs the standard sign-in process, checks account status and starts an authenticated session before showing the result. The page displays a thank-you message and a **Go to my account** button styled like the other form buttons. The button opens `userinfo`. The customer can also open any other portal page they have permission to access without signing in again. The result omits the card number, username, password and email delivery notice. The customer still receives the standard final email. If account linking fails, the page displays a warning.
+
+To link a provider manually, sign in as usual and open **MY PROFILE**. At the top of the form, Google, Apple and Microsoft each have a row with a **Link** or **Unlink** button and the linked account’s email address on the right. Authorization opens in the current tab and returns the customer to their profile. These buttons leave other form fields unsaved. After unlinking, the next sign-in can recreate the link if the address still meets the automatic linking requirements. Each customer can link one account per provider, and each external account can belong to only one customer.
+
+## Self-registration and settings
+
+The SIGN UP tab is the only entry point for self-registration. It sends a `POST` request to `signup` with `form_action=add`. The existing `fullname` field carries the first and last names. The other fields are `email`, `country` and `id_timezone`. External registration also sends the `external` flag and a CSRF token. The old `types` parameter no longer selects the form mode. Only users with the `ACX_DISTRIBUTION` reseller permission can access the extended registration form.
+
+A guest request cannot set the reseller, subscription, call plan, group, currency, balance, status or additional contact details. The old `signup_service.php` page, the redirect to it and the registration step that created a subscription have been removed. Self-registration still returns errors and completion messages in the existing XML format. Resellers still use the extended HTML form and see the result in the add-customer window.
+
+| Setting | Effect on self-registration |
+| --- | --- |
+| `signup.enable_signup` | Enables self-registration. Resellers have separate permission to create customers. |
+| `signup.callplan_id_list`, `signup.group_id_list` | The server assigns the first call plan and the first group from the configured lists. |
+| `signup.activated`, `signup.activatedbyuser` | For standard registration with `activatedbyuser=0`, the account starts with status `3` and the customer receives an activation email. After confirmation, `activated` determines whether the status becomes ACTIVE (`1`) or NEW (`2`). With `activatedbyuser=1`, the server assigns `1` or `2` immediately and sends the final email. External registration with a verified email address grants ACTIVE status immediately and sends the final email. |
+| `global.base_currency`, interface language `LANG` | The server assigns the currency. The SIGN UP form submits the current value of its `ui_language` selector. The server maps that value to `LANG`, stores it in the customer’s card record and uses it for the registration email. Changing the language in another tab does not override the language of the submitted form. |
+| `signup.sip_account`, `iax_account`, `credit`, `typepaid`, `enableexpire`, `expirationdate`, `expiredays`, `runservice`, `simultaccess` | The server applies the existing account values and telephony settings. The customer does not submit them in the form. |
+| `signup.field_*` | These settings control the extended fields on the reseller form. Self-registration always processes the first name, last name, email address, country and time zone. |
+
+The `enable_captcha` setting applied to the old full guest registration form. The short registration form has never used it. Country and time zone validation, rate limiting, the GeoIP restriction on registration from China, and account status checks at sign-in still apply. The sign-in page uses GeoIP and the server’s time zone settings to preselect values. The server saves the values submitted in the form.
+
+## Setup
+
+1. Install the dependencies from `common/lib/composer.json` using the project’s usual procedure. The portal uses `firebase/php-jwt` to verify tokens. The version constraint allows Composer to resolve a compatible package version on PHP 5.6. The current environment uses a newer version of the package.
+2. For an existing database, run the `CREATE TABLE IF NOT EXISTS cc_card_identity` block at the end of `DataBase/mysql-5.x/UPDATE-a2billing-nixonch.sql` or apply the standard database update. The block creates the table with its email column and works with MySQL 5.5 and 8.x. For new MySQL 8.x installations, `DataBase/mysql-8.x/a2billing-install.sql` already includes the table.
+3. Register your application with each provider using exactly the same HTTPS callback URL, for example `https://billing.example.com/customer/oidc`. Use the actual path to your customer portal. The standard Apache rules allow the URL to omit the `.php` extension. The callback must resolve without redirecting to a different URL.
+4. Copy the `[oidc]`, `[google]`, `[apple]` and `[microsoft]` sections into `/etc/a2billing.conf` from the [a2billing.conf template](../a2billing.conf). Set the callback URL and fill in the parameters for each provider you plan to use. Store the Apple private key outside the web root. Restrict access to the configuration file and key while allowing the PHP user to read them.
+
+   ```ini
+   [oidc]
+   enabled = 0
+   redirect_uri = "https://billing.example.com/customer/oidc"
+
+   [google]
+   enabled = 1
+   client_id = "GOOGLE_CLIENT_ID"
+   client_secret = "GOOGLE_CLIENT_SECRET"
+
+   [apple]
+   enabled = 1
+   client_id = "APPLE_SERVICES_ID"
+   team_id = "APPLE_TEAM_ID"
+   key_id = "APPLE_KEY_ID"
+   key_file = "/etc/a2billing/apple-signin.p8"
+
+   [microsoft]
+   enabled = 1
+   client_id = "MICROSOFT_APPLICATION_ID"
+   client_secret = "MICROSOFT_SECRET_VALUE"
+   ```
+
+5. Set `enabled = 1` in `[oidc]` to enable external sign-in. In each provider section, `enabled` defaults to `1` when omitted. To disable an individual provider, set `enabled = 0` in its section. The sign-in and registration tabs show icons for all three providers. An icon becomes a link when the provider is enabled and its required parameters and callback URL are set. The page displays the icons without contacting the providers to check availability.
+
+If `enabled` is missing from `[oidc]` or is set to `0`, the portal hides the entire set of icons and disables external sign-in, provider registration, account linking and unlinking for all providers. Customers can still sign in with their username or email address and password.
+
+## Provider configuration
+
+- **Google.** Create an OAuth client of type **Web application** and register the callback URL. Configure the app’s audience and publishing status. In testing mode, add test users. The portal requests only the `openid email profile` scopes. [Google OpenID Connect documentation](https://developers.google.com/identity/openid-connect/openid-connect).
+- **Apple.** Enable Sign in with Apple for the App ID and configure the associated Services ID, website domain, Return URL and `.p8` key. Use the Services ID as `client_id`. The server generates the signed client secret during the code exchange, so there is no JWT string to renew in the configuration. Apple returns a cross-site POST. The handler first opens an intermediate page on the portal’s own domain, then continues with the existing session cookie. The user enters their name in the registration form if needed. To send mail to Apple Private Email Relay addresses, register the sender with Apple. [Configure your environment for Sign in with Apple](https://developer.apple.com/documentation/signinwithapple/configuring-your-environment-for-sign-in-with-apple).
+- **Microsoft.** Register a web application that supports accounts from any organization and personal Microsoft accounts. Register the callback URL and enter the client secret’s **Value** in the configuration. The secret ID cannot be used here. The portal uses the `common` authority and checks the tenant and issuer against the token and signing key. To allow registration without a confirmation email, add `{"name":"email"}` and `{"name":"xms_edov"}` to `optionalClaims.idToken` in the application manifest. Keep the existing claims. The token must contain both the email address and `xms_edov=true`, which indicates verified ownership of the email domain. An `email` claim alone is insufficient. Configure the optional claims in the Microsoft application. An extra authorization URL parameter cannot replace this setting. [Microsoft OpenID Connect documentation](https://learn.microsoft.com/en-us/entra/identity-platform/v2-protocols-oidc), [optional claims reference](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference) and [optional claims configuration](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims).
+
+When disabling or moving a provider application, account for existing links. External identifiers are specific to the application and provider. Customers may need to sign in as usual and link their accounts again after you change applications.
+
+## Verification
+
+After configuring each provider, use a test account to link an external account, sign in with it and remove the link. Test registration with a country and time zone selected. Verify that the new customer immediately receives ACTIVE status and only the final email. Check that a blocked customer cannot sign in. Confirm that external registration rejects a changed or unverified email address and that standard registration follows its usual activation process. Test Apple separately in a browser using `SameSite=Lax`, and test Microsoft with both a personal and an organizational account.
+
+Signed test tokens and an isolated database cover only part of the flow. Also test the actual provider applications and the browser’s return to the portal after authorization.

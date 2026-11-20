@@ -326,6 +326,48 @@ aside ins.adsbygoogle > :first-child {
   flex-direction: column;
 }
 
+.login-providers {
+  flex-shrink: 0;
+  text-align: center;
+}
+
+#warningsignin:not(:empty) + .login-providers,
+#warningsignup:not(:empty) + .login-providers {
+  display: none;
+}
+
+.login-providers-title {
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: rgba(255,255,255,.7);
+}
+
+.login-provider-icons {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.login-provider-icons a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.1);
+}
+
+.login-provider-icons a:hover, .login-provider-icons a:focus {
+  background: rgba(255,255,255,.2);
+  outline: 1px solid rgba(255,255,255,.5);
+}
+
+.login-provider-icons svg {
+  width: 28px;
+  height: 28px;
+}
+
 .form-signup {
   min-width: 100%;
   height: 375px;
@@ -508,6 +550,12 @@ aside ins.adsbygoogle > :first-child {
   background: rgba(255,255,255,.2);
 }
 
+.form-signup input[readonly] {
+  color: rgba(255,255,255,.55);
+  background: rgba(255,255,255,.1);
+  cursor: not-allowed;
+}
+
 label, .textinframe {
   font-weight: 400;
   font-size: 13px;
@@ -634,6 +682,9 @@ input:focus, select:focus, textarea:focus {
 }
 
 .btn-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   flex-shrink: 0;
   font-weight: 700;
@@ -641,7 +692,7 @@ input:focus, select:focus, textarea:focus {
   font-size: 13px;
   text-align: center;
   color: #ffffff;
-  padding-top: 8px;
+  padding: 0;
   height: 35px;
   border: none;
   border-radius: 20px;
@@ -649,7 +700,11 @@ input:focus, select:focus, textarea:focus {
   background-color: #1059FF;
 }
 
-a.btn-submit:hover {
+.form-signup .btn-account {
+  text-decoration: none;
+}
+
+.btn-submit:hover {
     cursor: pointer; 
     background-color: #0F4FE6;
     -webkit-transition: background-color .5s;

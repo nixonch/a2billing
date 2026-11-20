@@ -70,19 +70,16 @@ $HD_Form -> FG_TABLE_DEFAULT_SENS = "ASC";
 $HD_Form -> FG_FILTER_SEARCH_SESSION_NAME = 'entity_card_selection';
 $HD_Form -> FG_FK_DELETE_CONFIRM = true;
 $HD_Form -> FG_FK_DELETE_ALLOWED = true;
-$HD_Form -> FG_FK_TABLENAMES = array('cc_iax_buddies', 'cc_sip_buddies', 'cc_callerid', 'cc_card_history','cc_status_log','cc_voicemail_users');
-$HD_Form -> FG_FK_EDITION_CLAUSE = array("id_cc_card", "id_cc_card", "id_cc_card", "id_cc_card", "id_cc_card", "customer_id");
-// DEFINE IF WE WANT TO DELETE THE CARD OR NOT
+$HD_Form -> FG_FK_TABLENAMES = array('cc_iax_buddies', 'cc_sip_buddies', 'cc_callerid', 'cc_card_history','cc_status_log','cc_voicemail_users', 'cc_card_identity');
+$HD_Form -> FG_FK_EDITION_CLAUSE = array("id_cc_card", "id_cc_card", "id_cc_card", "id_cc_card", "id_cc_card", "customer_id", "card_id");
 $HD_Form -> FG_FK_WARNONLY = (DELETE_FK_CARD == true) ? false: true;
 $HD_Form -> FG_ACTION_SIZE_COLUMN = '1%';
 $HD_Form -> FG_CAPCHA_POPUP = "";
 
 if (DELETE_FK_CARD) {
-	// WE WILL DELETE THE FK
-	$HD_Form -> FG_FK_DELETE_MESSAGE = gettext("You are going as well to remove all the SIP/IAX accounts & CallerIDs attached to this card! Please confirm that you really want to remove this card ? ");
+	$HD_Form -> FG_FK_DELETE_MESSAGE = gettext("You are going as well to remove all SIP/IAX accounts, CallerIDs, card history, status logs, voicemail users and external sign-in accounts linked to this card! Please confirm that you really want to remove this card ? ");
 } else {
-	// WE JUST NOTIFY
-	$HD_Form -> FG_FK_DELETE_MESSAGE = gettext("You are going to remove a card that have SIP/IAX accounts and/or CallerIDs attached to it ! Please confirm that you really want to remove this card ? ");
+	$HD_Form -> FG_FK_DELETE_MESSAGE = gettext("You are going to remove this card and its linked external sign-in accounts. SIP/IAX accounts, CallerIDs, card history, status logs and voicemail users will be retained without a customer link. Please confirm that you really want to remove this card ? ");
 }
 
 if (!($popup_select>=1)) {

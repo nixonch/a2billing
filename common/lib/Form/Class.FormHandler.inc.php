@@ -344,6 +344,7 @@ class FormHandler
     * @public	-	@type array 
     */		
 	var $FG_TABLE_EDITION = array ();
+	var $FG_EDITION_ACTIONS = array ();
 	var $FG_TABLE_ADITION = array ();
 	
 	/**
@@ -1127,6 +1128,13 @@ class FormHandler
 	// ----------------------------------------------
     // METHOD FOR THE EDITION
     // ----------------------------------------------
+
+    // Independent POST actions at the top of an edit form; not database fields.
+    function AddEditAction($displayname, $buttonlabel, $action, $parameters, $text = '', $is_hint = false, $error_message = '')
+    {
+        $this->FG_EDITION_ACTIONS[] = array('label' => $displayname, 'button' => $buttonlabel,
+            'action' => $action, 'parameters' => $parameters, 'text' => $text, 'hint' => $is_hint, 'error' => $error_message);
+    }
 
 	/**
      * Adds a "element" to the FG_TABLE_EDITION array.  Returns void.
