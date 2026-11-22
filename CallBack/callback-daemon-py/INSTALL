@@ -3,52 +3,19 @@
 --------------------------------------------------------------------------------
 
 
+For A2Billing 3.0 (nixonch), see section 2.9 of INSTALL.rst in the project
+root to install the PHP callback daemon with systemd.
+https://github.com/nixonch/a2billing/blob/master/INSTALL.rst
+
+The notes below cover the archived Python daemon and its packages in dist/.
+
 - REQUIREMENTS
 =============================
 python
 python-mysqldb
-python-psycopg2
 python-sqlalchemy
 
-
-
-1) INSTALL DAEMON : CENTOS / REDHAT
-=====================================
-
-  Install from egg :
-  	easy_install dist/a2b_callback_daemon-versionXXX.egg
-  
-  Install Init Script :
-    cp a2b-callback-daemon.rc /etc/init.d/a2b-callback-daemon
-    chmod +x /etc/init.d/a2b-callback-daemon
- 
-  Add a service to start at boot :
-    chkconfig --add a2b-callback-daemon
-    chkconfig a2b-callback-daemon on
-  
-  Start Daemon :
-    service a2b-callback-daemon start
-
-
-
-2) INSTALL DAEMON : Debian
-=============================
-
-  Install from egg :
-  	easy_install dist/a2b_callback_daemon-versionXXX.egg
-  
-  Install Init Script :
-    cp a2b-callback-daemon.debian /etc/init.d/a2b-callback-daemon
-    chmod +x /etc/init.d/a2b-callback-daemon
- 
-    update-rc.d a2b-callback-daemon defaults 40 60
-    * to remove update-rc.d -f a2b-callback-daemon remove
- 
-  Start Daemon :
-    /etc/init.d/a2b-callback-daemon start
-  
-
-3) RUN DEBUG MODE
+RUN DEBUG MODE
 =============================
 	
 	cd CallBack/callback-daemon-py/callback_daemon

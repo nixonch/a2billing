@@ -55,6 +55,10 @@ if ($form_action == "ask-edit") {
 	$id = (int)$id;
 	$QUERY =  "SELECT config_value, config_listvalues FROM cc_config where id = $id";
 	$result = $instance_table -> SQLExec ($handle, $QUERY);
+	if (!$result) {
+		header('HTTP/1.0 400 Bad Request');
+		exit(gettext('Invalid configuration value.'));
+	}
 	if ($result[0][1] == "yes,no" || $result[0][1] == "no,yes") {
 		$setbool = true;
 	}

@@ -105,6 +105,11 @@ class A2Billing {
 	public $CID_handover = '';
 	public $cid_verify = true;
 	public $id_did = NULL;
+	public $faxidcard;
+	public $localstationid;
+	public $faxstore;
+	public $faxemail;
+	public $fax2mail;
 	public $speech2mail = '';
 	public $send_text = '';
 	public $send_sound = '';
@@ -158,6 +163,8 @@ class A2Billing {
 	public $src;
 	public $src_peername;
 	public $src_exten;
+	public $called_exten;
+	public $calledexten;
 	public $uniqueid;
 	public $accountcode;
 	public $dnid;
@@ -175,6 +182,10 @@ class A2Billing {
 	public $oldphonenumber;
 	public $transfererchannel;
 	public $transferername;
+	public $backafter;
+	public $backextafter;
+	public $cidafter;
+	public $cidextafter;
 	public $dtmf_destination = false;
 	public $sip_iax_buddy = '';
 	public $credit;
@@ -189,6 +200,7 @@ class A2Billing {
 	public $groupe_id = '';
 	public $mode = '';
 	public $timeout;
+	public $time_out;
 	public $newdestination;
 	public $tech;
 	public $prefix;
@@ -230,8 +242,9 @@ class A2Billing {
 	public $id_card;
 	public $card_id;
 	public $caller_concat_id = 0;
+	public $called_concat_id;
 	public $card_caller;
-//	public $card_called = 0;
+	public $card_called;
 	public $useralias;
 	public $countryprefix;
 	public $areaprefix;
@@ -519,7 +532,6 @@ class A2Billing {
 		if (!isset($this->config['webcustomerui']['customerinfo']))	$this->config['webcustomerui']['customerinfo'] = '1';
 		if (!isset($this->config['webcustomerui']['personalinfo']))	$this->config['webcustomerui']['personalinfo'] = '1';
 		if (!isset($this->config['webcustomerui']['limit_callerid']))	$this->config['webcustomerui']['limit_callerid'] = '5';
-		if (!isset($this->config['webcustomerui']['error_email']))	$this->config['webcustomerui']['error_email'] = 'root@localhost';
 		// conf for the web ui
 		if (!isset($this->config['webui']['buddy_sip_file']))		$this->config['webui']['buddy_sip_file'] = '/etc/asterisk/additional_a2billing_sip.conf';
 		if (!isset($this->config['webui']['buddy_iax_file']))		$this->config['webui']['buddy_iax_file'] = '/etc/asterisk/additional_a2billing_iax.conf';

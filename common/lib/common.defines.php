@@ -43,13 +43,7 @@ define ("PASS", isset($A2B->config['database']['password'])?$A2B->config['databa
 define ("DBNAME", isset($A2B->config['database']['dbname'])?$A2B->config['database']['dbname']:null);
 define ("DB_TYPE", isset($A2B->config['database']['dbtype'])?$A2B->config['database']['dbtype']:null);
 
-// SETTINGS FOR SMTP
-define ("SMTP_SERVER", isset($A2B->config['global']['smtp_server'])?$A2B->config['global']['smtp_server']:null);
-define ("SMTP_HOST", isset($A2B->config['global']['smtp_host'])?$A2B->config['global']['smtp_host']:null);
-define ("SMTP_USERNAME", isset($A2B->config['global']['smtp_username'])?$A2B->config['global']['smtp_username']:null);
-define ("SMTP_PASSWORD", isset($A2B->config['global']['smtp_password'])?$A2B->config['global']['smtp_password']:null);
-define ("SMTP_PORT", isset($A2B->config['global']['smtp_port'])?$A2B->config['global']['smtp_port']:'25');
-define ("SMTP_SECURE", isset($A2B->config['global']['smtp_secure'])?$A2B->config['global']['smtp_secure']:null);
+require_once __DIR__ . '/mail.defines.php';
 
 // SETTING FOR REALTIME
 define ("USE_REALTIME", isset($A2B->config['global']['use_realtime'])?$A2B->config['global']['use_realtime']:0);
@@ -75,7 +69,6 @@ define ("DIDX_RING_TO", isset($A2B->config['webui']['didx_ring_to'])?$A2B->confi
 define ("API_LOGFILE", isset($A2B->config['webui']['api_logfile'])?$A2B->config['webui']['api_logfile']:"/var/log/a2billing/");
 
 //D7Networks & ipStack API
-define ("ADMIN_EMAIL", isset($A2B->config["global"]['admin_email'])?$A2B->config["global"]['admin_email']:null);
 define ("IPSTACK_API_KEY", isset($A2B->config['global']['ipstack_api_key'])?$A2B->config['global']['ipstack_api_key']:null);
 define ("D7_API_TOKEN", isset($A2B->config['global']['d7_api_token'])?$A2B->config['global']['d7_api_token']:null);
 define ("D7_API_TOKEN_V0", isset($A2B->config['global']['d7_api_token_v0'])?$A2B->config['global']['d7_api_token_v0']:null);

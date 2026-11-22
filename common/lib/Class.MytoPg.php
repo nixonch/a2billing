@@ -3,7 +3,7 @@
 /* vim: set expandtab tabstop=4 shiftwidth=4 softtabstop=4: */
 
 /**
-* Re-writes MySQL idioms to their Postgres counterparts
+* SQL dialect converter from upstream A2Billing 1.4
 *
 * Yes,  I've heard of wheels and I don't relish re-inventing them.  This one
 * isn't even particularly round.  However,  using an off-the-shelf ORM would

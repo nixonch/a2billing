@@ -29,9 +29,4 @@
  * 
 **/
 
---     su - a2billinguser
---     psql -f a2billing-createlang-v1.0.0.sql mya2billing
---
---     REMARK:
---       If PostgreSQL is version 9.0 or upper version, it is not necessary to execute it. 
 CREATE TRUSTED LANGUAGE plpgsql;

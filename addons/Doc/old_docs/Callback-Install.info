@@ -10,9 +10,6 @@ REQUERIMENTS
 	Callback-daemon
 		o Perl >= 5.6.1
 	
-	Perl module DBD::Pg
-	(yum install perl-DBD-Pg)
-	
 	Perl module Config::IniFiles
 	
 	perl -MCPAN -e shell
@@ -39,7 +36,7 @@ INSTALL
 		service  should  not,  by  default, be started in any runlevels, a - should be used in place of the runlevels list.  The second line
 		contains a description for the service, and may be extended across multiple lines with backslash continuation.
 	
-	you may need to check the priority of postgresql or mysql through : 
+	Check the startup priority of MySQL with
 	ls -la /etc/rc3.d/
 	
 	then set the priority of the runlevel accordingly, edit a2billing-callback-daemon.rc

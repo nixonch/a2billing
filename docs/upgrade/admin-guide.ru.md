@@ -261,6 +261,30 @@ runuser -u billing -- git -C /var/www/billing pull --ff-only origin master
 
 При ошибке `pull` остановиться и разобраться с локальными изменениями, не применять `reset --hard`. Версии PHP 7.x как промежуточный этап не устанавливаются.
 
+### Каталог состояния Rate Card API
+
+Если API включён, указать в `A2B_WEB_USER` пользователя, от имени которого PHP выполняет `webservice/display_ratecard.php`. Для suPHP проверить учётную запись виртуального хоста API (в примере — `billing`). Добавить выведенную ниже строку в `/etc/tmpfiles.d/a2billing.conf` один раз, рядом с правилом для общего каталога `/run/a2billing`.
+
+```bash
+A2B_WEB_USER=billing
+A2B_RATECARD_DIR=/run/a2billing-ratecard-$(id -u "$A2B_WEB_USER")
+printf 'd %s 0700 %s - -\n' "$A2B_RATECARD_DIR" "$A2B_WEB_USER"
+```
+
+Сохранить правило и создать каталог до запуска Apache. В выводе `stat` проверить владельца (пользователя PHP) и режим `700`. При загрузке системы systemd-tmpfiles создаст каталог с теми же владельцем и правами.
+
+```bash
+systemd-tmpfiles --create /etc/tmpfiles.d/a2billing.conf
+stat -c '%U %a %n' "$A2B_RATECARD_DIR"
+```
+
+При включённом SELinux добавить следующее правило контекста файлов, если оно ещё отсутствует, и применить его к каталогу и его содержимому.
+
+```bash
+semanage fcontext -a -t httpd_var_run_t '/(var/)?run/a2billing-ratecard-[0-9]+(/.*)?'
+restorecon -R "$A2B_RATECARD_DIR"
+```
+
 ## 4. Обновить Composer и пакеты
 
 Использовать новый PHP явно, пока общая ссылка ещё выбирает старый. Получить актуальный стабильный Composer 2 официальным установщиком с проверкой SHA384. Затем выполнить `update`: он подбирает пакеты по обновлённому `composer.json`, обновляет локальные `vendor` и `composer.lock`, включая связанные зависимости. Lock-файл формируется локально; передавать его с другого сервера или удалять существующий не требуется.

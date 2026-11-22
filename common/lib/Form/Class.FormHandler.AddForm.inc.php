@@ -133,6 +133,9 @@ var popupCallback = function (payload) {
             <TEXTAREA class="form_input_textarea" name=<?php echo $this->FG_TABLE_ADITION[$i][1]?> <?php echo $this->FG_TABLE_ADITION[$i][4]?>><?php echo $this->displayInput($processed[$this->FG_TABLE_ADITION[$i][1]], true);?></TEXTAREA>
 	<?php 	
 		}elseif (strtoupper ($this->FG_TABLE_ADITION[$i][3])=="SELECT"){
+			$field = $this->FG_TABLE_ADITION[$i][1];
+			$submitted = !$this->VALID_SQL_REG_EXP && isset($processed[$field]) && is_string($processed[$field])
+				? stripslashes($processed[$field]) : null;
 			if ($this->FG_DEBUG == 1) { echo "<br> TYPE DE SELECT :".$this->FG_TABLE_ADITION[$i][7];}
 			if (strtoupper ($this->FG_TABLE_ADITION[$i][7])=="SQL") {
 				
@@ -164,7 +167,10 @@ var popupCallback = function (payload) {
 							$value_display = $select_recordset[0];
 						}
 						$temprecordset = "<OPTION  value='";
-						if ($this->FG_TABLE_ADITION[$i][2] == $select_recordset[1])
+						if ($submitted !== null) {
+							$temprecordset .= $select_recordset[1] . "'";
+							if ($submitted === (string)$select_recordset[1]) $temprecordset .= " selected";
+						} elseif ($this->FG_TABLE_ADITION[$i][2] == $select_recordset[1])
 							$temprecordset .= $this->FG_TABLE_ADITION[$i][2] . "' selected";
 						else $temprecordset .= $select_recordset[1] . "'";
 						

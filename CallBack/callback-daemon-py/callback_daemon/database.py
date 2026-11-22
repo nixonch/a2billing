@@ -29,7 +29,7 @@
 
 
     database.py
-    module to connect to Postgresql & Mysql Database and manipulate database information .
+    Connects the callback daemon to MySQL.
 
 '''
 

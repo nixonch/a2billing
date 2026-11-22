@@ -30,15 +30,6 @@
  * 
 **/
 
---
--- A2Billing database script - Update database for Postgres
--- 
--- 
--- Usage:
--- psql -Uroot -p"root password" < UPDATE-a2billing-v1.3.4-to-v1.4.0-psql-prefix-table.sql
---
-
-
 -- You may need to modify the UPDATEs near the end of this file to match all your rewritten dial-strings
 -- Beware!  Those queries may take a /very/ long time to run. (ie only 60 CDRs per second!)
 

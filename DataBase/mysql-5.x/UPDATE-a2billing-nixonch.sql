@@ -845,6 +845,21 @@ call a2b_trf_check;
 
 drop procedure if exists a2b_trf_check;
 
+INSERT INTO cc_config (config_title, config_key, config_value, config_description, config_valuetype, config_listvalues, config_group_title)
+SELECT 'Default sender email', 'mail_from', 'noreply@example.com', 'Sender email address for outgoing mail when no sender is specified. Set an address on your mail domain.', 0, NULL, 'global'
+FROM DUAL
+WHERE NOT EXISTS (
+    SELECT 1 FROM cc_config WHERE config_group_title='global' AND config_key='mail_from'
+);
+
+UPDATE cc_config
+SET config_title='Admin notification recipient',
+    config_description='Email address that receives administrative notifications.'
+WHERE config_group_title='global' AND config_key='admin_email';
+
+DELETE FROM cc_config
+WHERE config_group_title='webui' AND config_key='email_admin';
+
 -- Hide accrued commission in the dealer customer list by default.
 INSERT INTO cc_config (config_title, config_key, config_value, config_description, config_valuetype, config_listvalues, config_group_title)
 SELECT 'Show dealer accrued commission', 'show_dealer_commission', '0', 'Show the COMMISSION ACCRUED column in the dealer customer list.', 1, 'yes,no', 'webcustomerui'

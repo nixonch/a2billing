@@ -167,7 +167,7 @@ if ($verbose_level >= 1)
 write_log(LOGFILE_CRONT_AUTOREFILL, basename(__FILE__) . ' line:' . __LINE__ . "[Service report : 'totalcardperform=$totalcardperform', 'totalcredit=$totalcredit']");
 
 // SEND REPORT
-if (strlen($A2B->config["webui"]["email_admin"]) > 4 && preg_match("/^[[:alnum:]][a-z0-9_.-]*@[a-z0-9.-]+\.[a-z]{2,4}$/i", $A2B->config["webui"]["email_admin"])) {
+if (ADMIN_EMAIL) {
 	$mail_subject = "A2BILLING AUTO REFILL : REPORT";
 	
 	$mail_content = "AUTO REFILL";
@@ -176,9 +176,9 @@ if (strlen($A2B->config["webui"]["email_admin"]) > 4 && preg_match("/^[[:alnum:]
 	
     try {
         $mail = new Mail(null, null, null, $mail_content, $mail_subject);
-        $mail -> send($A2B->config["webui"]["email_admin"]);
+        $mail -> send(ADMIN_EMAIL);
         if ($verbose_level >= 1)
-			echo "MAIL CONTENT (" . $A2B->config["webui"]["email_admin"] . ") : $mail_content\n";
+			echo "MAIL CONTENT (" . ADMIN_EMAIL . ") : $mail_content\n";
     } catch (A2bMailException $e) {
     	if ($verbose_level >= 1)
         	echo "[Sent mail failed : $e]";

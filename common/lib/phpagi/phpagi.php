@@ -186,8 +186,6 @@
       if($this->config['phpagi']['error_handler'] == true)
       {
         set_error_handler('phpagi_error_handler');
-        global $phpagi_error_handler_email;
-        $phpagi_error_handler_email = $this->config['phpagi']['admin'];
         error_reporting(E_ALL);
       }
 
@@ -1797,9 +1795,10 @@
 
     @syslog(LOG_WARNING, $file . '[' . $line . ']: ' . $message);
 
-    global $phpagi_error_handler_email;
-    if(function_exists('mail') && !is_null($phpagi_error_handler_email)) // generate email debugging information
+    static $mailcount = 0;
+    if($mailcount < 5 && defined('ADMIN_EMAIL') && ADMIN_EMAIL && function_exists('a2b_mail_alert'))
     {
+      $mailcount++;
       // decode error level
       switch($level)
       {
@@ -1836,10 +1835,8 @@
         $message .= "\n\nIP Address: $addr\n";
       }
 
-      // include variables
-      $message .= "\n\nContext:\n" . print_r($context, true);
-      $message .= "\n\nGLOBALS:\n" . print_r($GLOBALS, true);
-      $message .= "\n\nBacktrace:\n" . print_r(debug_backtrace(), true);
+      // Arguments and globals can contain billing and SMTP credentials.
+      $message .= "\n\nBacktrace:\n" . print_r(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS), true);
 
       // include code fragment
       if(file_exists($file))
@@ -1866,12 +1863,7 @@
       }
       $message = $ret;
 
-      // send the mail if less than 5 errors
-      static $mailcount = 0;
-      if($mailcount < 5)
-        @mail($phpagi_error_handler_email, $subject, $message);
-      $mailcount++;
+      a2b_mail_alert($subject, $message);
     }
   }
-  $phpagi_error_handler_email = NULL;
 ?>

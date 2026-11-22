@@ -66,6 +66,58 @@
 	
  ****************************************************************************/
 
+function ratecard_denial_alert_due($ip) {
+	// /run is owned by root. Only this PHP account may access the denial alert state.
+	if (!function_exists('posix_geteuid')) {
+		error_log('Rate card API: cannot identify the PHP account for denial alerts');
+		return false;
+	}
+	$uid = posix_geteuid();
+	$dir = '/run/a2billing-ratecard-' . $uid;
+	if (!is_dir($dir) || is_link($dir) || fileowner($dir) !== $uid || (fileperms($dir) & 0777) !== 0700) {
+		error_log('Rate card API: missing or unsafe denial alert directory');
+		return false;
+	}
+	$path = $dir . '/' . sha1(__DIR__);
+	$temp = $path . '.tmp';
+	if (is_link($path) || is_link($path . '.lock') || is_link($temp)) {
+		error_log('Rate card API: unexpected link in denial alert state');
+		return false;
+	}
+	$lock = @fopen($path . '.lock', 'c');
+	if (!$lock) {
+		error_log('Rate card API: cannot open denial alert lock');
+		return false;
+	}
+	try {
+		if (!flock($lock, LOCK_EX)) {
+			error_log('Rate card API: cannot lock denial alert state');
+			return false;
+		}
+		$now = time();
+		$expires = is_file($path) ? json_decode(@file_get_contents($path), true) : array();
+		if (!is_array($expires)) {
+			error_log('Rate card API: cannot read denial alert state');
+			return false;
+		}
+		if (isset($expires[$ip]) && $expires[$ip] > $now) {
+			return false;
+		}
+		$expires = array_filter($expires, function ($until) use ($now) {
+			return $until > $now;
+		});
+		$expires[$ip] = $now + 300;
+		$data = json_encode($expires);
+		if (@file_put_contents($temp, $data) !== strlen($data) || !@rename($temp, $path)) {
+			error_log('Rate card API: cannot save denial alert state');
+			return false;
+		}
+		return true;
+	} finally {
+		fclose($lock);
+	}
+}
+
 include ("lib/admin.defines.php");
 
 // The wrapper variables for security
@@ -73,9 +125,6 @@ $security_key = API_SECURITY_KEY;
 
 // The name of the log file
 $logfile = API_LOGFILE;
-
-// recipient email to send the alarm
-$email_alarm = EMAIL_ADMIN;
 
 $FG_DEBUG = 0;
 
@@ -86,18 +135,18 @@ getpost_ifset(array( 'key', 'tariffgroupid', 'ratecardid', 'css_url', 'nb_displa
 					 'field_type', 'browse_letter', 'prefix_select', 'page_url', 'resulttitle', 'current_page', 'order', 'sens', 
 					 'choose_currency', 'choose_country', 'letter', 'searchpre', 'currency_select', 'merge_form', 'fullhtmlpage', 'lcr'));
 
-$ip_remote = getenv('REMOTE_ADDR');
-$mail_content = "[" . date("Y/m/d G:i:s", mktime()) . "] " . "Request asked from:$ip_remote with key:$key \n";
-
-
 // CHECK KEY
 if ($FG_DEBUG > 0)
 	echo "<br> md5(" . md5($security_key) . ") !== $key";
 
 if ((!isset ($_SESSION["access_display"]) || !$_SESSION["access_display"]) && (md5($security_key) !== $key || strlen($security_key) == 0)) {
-	a2b_mail($email_alarm, "ALARM : RATE CARD API - CODE_ERROR 2", $mail_content);
+	$ip_remote = $_SERVER['REMOTE_ADDR'];
+	if (ratecard_denial_alert_due($ip_remote)) {
+		$mail_content = "[" . date("Y/m/d G:i:s") . "] Request denied from $ip_remote\n";
+		a2b_mail_alert("ALARM : RATE CARD API - CODE_ERROR 2", $mail_content);
+	}
 	if ($FG_DEBUG > 0)
-		echo ("[" . date("Y/m/d G:i:s", mktime()) . "] " . "[$productid] - CODE_ERROR 2" . "\n");
+		echo ("[" . date("Y/m/d G:i:s") . "] " . "[$productid] - CODE_ERROR 2" . "\n");
 	echo ("400 Bad Request");
 	$_SESSION["access_display"] = 0;
 	exit ();

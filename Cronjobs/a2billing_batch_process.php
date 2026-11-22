@@ -277,7 +277,7 @@ foreach ($result as $myservice) {
 		
         try {
             $mail = new Mail(null, null, null, $mail_content, $mail_subject);
-            $mail -> send($myservice[12]);
+            $mail -> send(ADMIN_EMAIL);
         } catch (A2bMailException $e) {
         	if ($verbose_level >= 1)
 	        	echo "[Sent mail failed : $e]";

@@ -1393,10 +1393,10 @@ class RateEngine
 				if ($loop_failover == 0 && $intellect_count == -1) {
 				    $this -> usedtrunk	= $this -> ratecard_obj[$k][29];
 				    $failover_trunk	= $this -> usedtrunk;
-				    $prefix		= $this -> ratecard_obj[$k][30];
+				    $prefix		= (string)$this -> ratecard_obj[$k][30];
 				    $tech		= $this -> ratecard_obj[$k][31];
 				    $ipaddress		= $this -> ratecard_obj[$k][32];
-				    $removeprefix	= explode(",",$this -> ratecard_obj[$k][33]);
+				    $removeprefix	= explode(",", (string)$this -> ratecard_obj[$k][33]);
 				    $timeout		= ($typecall==1) ? $A2B -> config["callback"]['predictivedialer_maxtime_tocall'] : $this -> ratecard_obj[$k]['timeout'];
 				    if (isset($this -> timeout) && $this -> timeout)
 					$timeout	= $this -> timeout;
@@ -1430,10 +1430,10 @@ class RateEngine
 
 				    if (is_array($result) && count($result)>0) {
 					//DO SELECT WITH THE FAILOVER_TRUNKID
-					$prefix			= $result[0][0];
+					$prefix			= (string)$result[0][0];
 					$tech			= $result[0][1];
 					$ipaddress		= $result[0][2];
-					$removeprefix		= explode(",",$result[0][3]);
+					$removeprefix		= explode(",", (string)$result[0][3]);
 					$next_failover_trunk	= $result[0][4];
 					$status			= $result[0][5];
 					$inuse			= $result[0][6];

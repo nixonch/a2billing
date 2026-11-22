@@ -30,7 +30,7 @@
  	 ln -s /usr/local/a2billing/admin/ /var/www/html/a2billing/agent
  	  
 	 	 
-3. Ensure that you have create the Database with the right schema mysql or postgresql
+3. Create the database using the MySQL schema.
 
 
 4. Setup your Database into the application
@@ -43,7 +43,7 @@
 	
     * hostname : This is the Database host name (ie: localhost)
     
-    * port: Database port (ie: 5432)
+    * port: Database port (default: 3306)
     
     * user: Username to access to the database (ie: username)
     
@@ -51,7 +51,7 @@
     
     * dbname: Name of the Database (ie: a2billing)
     
-    * dbtype: Database type, support postgres or mysql (ie: mysql)
+    * dbtype: mysql
 
 	
 5. Set the permissions for /etc/asterisk ( in Debian use www-data instead of apache ) 

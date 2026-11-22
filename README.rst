@@ -22,13 +22,14 @@ by nixonch. For assistance with this version and its custom features, please
 Info
 ----
 
-* A PDF guide with installation instructions is available in
-    https://github.com/Star2Billing/a2billing/blob/master/addons/Doc/a2billing_14_Installation_Guide_1.0.pdf
+* `Installation instructions for A2Billing 3.0 (nixonch) <INSTALL.rst>`_
 
 * Bugs discussions
     http://forum.asterisk2billing.org/viewforum.php?f=34
 
-* Wiki version of installation
+* Historical upstream installation guides for A2Billing 1.4
+
+    - `PDF guide <addons/Doc/a2billing_14_Installation_Guide_1.0.pdf>`_
     - http://www.asterisk2billing.org/cgi-bin/trac.cgi/wiki/A2Billing-1-4-Installation-deb (Debian)
     - http://www.asterisk2billing.org/cgi-bin/trac.cgi/wiki/A2Billing-1-4-Installation (CentOS)
 

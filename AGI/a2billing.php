@@ -135,12 +135,7 @@ $A2B -> CC_TESTING = isset($A2B -> agiconfig['debugshell']) && $A2B -> agiconfig
 $A2B -> recalltime = false;
 
 define ("DB_TYPE", isset($A2B->config["database"]['dbtype'])?$A2B->config["database"]['dbtype']:null);
-define ("SMTP_SERVER", isset($A2B->config['global']['smtp_server'])?$A2B->config['global']['smtp_server']:null);
-define ("SMTP_HOST", isset($A2B->config['global']['smtp_host'])?$A2B->config['global']['smtp_host']:null);
-define ("SMTP_USERNAME", isset($A2B->config['global']['smtp_username'])?$A2B->config['global']['smtp_username']:null);
-define ("SMTP_PASSWORD", isset($A2B->config['global']['smtp_password'])?$A2B->config['global']['smtp_password']:null);
-define ("SMTP_PORT", isset($A2B->config['global']['smtp_port'])?$A2B->config['global']['smtp_port']:'25');
-define ("SMTP_SECURE", isset($A2B->config['global']['smtp_secure'])?$A2B->config['global']['smtp_secure']:null);
+require_once __DIR__ . '/lib/mail.defines.php';
 define ("BASE_CURRENCY", isset($A2B->config['global']['base_currency'])?$A2B->config['global']['base_currency']:null);
 
 // TEST DID
@@ -981,7 +976,7 @@ if ($mode == 'standard') {
 				if ($ans=="QUEUE") {
 					$dialstr = $A2B->destination;
 					$que = explode(",",$dialstr);
-					if (stripos($que[1],"r") === false) {
+					if (!isset($que[1]) || stripos($que[1],"r") === false) {
 						$A2B -> let_stream_listening($agi);
 					} else {
 						$A2B -> let_stream_listening($agi,false,true);
@@ -1765,7 +1760,7 @@ $A2B -> debug( ERROR, $agi, __FILE__, __LINE__, "\033[1;32m============INSERT===
 			if ($ans=="QUEUE") {
 					$dialstr = $A2B->destination;
 					$que = explode(",",$dialstr);
-					if (stripos($que[1],"r") === false) {
+					if (!isset($que[1]) || stripos($que[1],"r") === false) {
 						$A2B -> let_stream_listening($agi);
 					} else {
 						$A2B -> let_stream_listening($agi,false,true);
@@ -2377,7 +2372,8 @@ if (isset($send_reminder) && $send_reminder == 1 && $A2B -> agiconfig['send_remi
 		try {
 			$mail = new Mail(Mail::$TYPE_REMINDERCALL,$A2B->id_card,null,null,null,$A2B->DBHandle);
 			$mail -> send();
-			$A2B -> debug( DEBUG, $agi, __FILE__, __LINE__, "[SEND-MAIL REMINDER]:[TO:".$A2B -> cardholder_email." - FROM:$from - SUBJECT:$subject]");
+			$from = $mail->getFromEmail() ?: MAIL_FROM;
+			$A2B -> debug( DEBUG, $agi, __FILE__, __LINE__, "[SEND-MAIL REMINDER]:[TO:{$mail->getToEmail()} - FROM:$from - SUBJECT:{$mail->getTitle()}]");
 		} catch (A2bMailException $e) {
 		}
 	}

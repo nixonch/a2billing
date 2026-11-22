@@ -34,37 +34,6 @@
 -- A2Billing database
 --
 
---  Default values - Please change them to whatever you want 
- 
--- 	Database name is: mya2billing
--- 	Database user is: a2billinguser
--- 	User password is: a2billing
-
-
-
--- 1. make sure that the Database user is GRANT to access the database in pg_hba.conf!
-
---     a line like this will do it
-    
---     # TYPE  DATABASE    USER        IP-ADDRESS        IP-MASK           METHOD
---     # Database asterisk/a2billing login with password for a non real user
---     #
---     local   mya2billing all						md5
-    
---     DON'T FORGET TO RESTART Postgresql SERVER IF YOU MADE ANY MODIFICATION ON THIS FILE
-    
--- 2. open a terminal and enter the below commands. We assume our superuser to be postgres.
---    Please adapt to your setup.
-
---     su - postgres
---     psql -f a2billing-pgsql-schema-v1.2.3.sql template1
-
---     NOTE: the errors you will see about missing tables are OK, it's the default behaviour of pgsql.
-    
---     When prompted for the password, please enter the one you choose. In our case, it's 'a2billing'. 
-
-
-
 \set ON_ERROR_STOP ON;
 
 SET default_with_oids = true;

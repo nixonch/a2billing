@@ -72,47 +72,82 @@ function a2b_round($number) {
 /*
  * a2b_mail - function mail used in a2billing
  */
-function a2b_mail($to, $subject, $mail_content, $from = 'root@localhost', $fromname = '', $contenttype = 'multipart/alternative', $attachfile = '')
+function a2b_mail($to, $subject, $mail_content, $from = null, $fromname = '', $contenttype = 'multipart/alternative', $attachfile = '', $smtp_timeout = null)
 {
-	
-	$mail = new PHPMailer(true);
-	
 	if (SMTP_SERVER) {
+		$mail = new PHPMailer(true);
 		$mail->IsSMTP();
+		$mail->Host = SMTP_HOST;
+		$mail->Port = SMTP_PORT;
+		$mail->SMTPSecure = SMTP_SECURE;
+		$mail->Username = SMTP_USERNAME;
+		$mail->Password = SMTP_PASSWORD;
+		$mail->SMTPAuth = (string) SMTP_USERNAME !== '';
+		if ($smtp_timeout !== null) {
+			$mail->Timeout = $smtp_timeout;
+			$mail->getSMTPInstance()->Timelimit = $smtp_timeout;
+		}
 	} else {
-		$mail->IsQmail();
+		$local_mailer = basename(strtok(ini_get('sendmail_path'), " \t"));
+		if ($local_mailer === 'qmail-inject' || $local_mailer === 'sendmail') {
+			require_once __DIR__ . '/Class.LocalMailer.php';
+			$mail = new A2BillingLocalMailer(true);
+			if ($local_mailer === 'qmail-inject') {
+				$mail->IsQmail();
+			} else {
+				$mail->IsSendmail();
+			}
+		} elseif (function_exists('mail')) {
+			$mail = new PHPMailer(true);
+		} else {
+			throw new Exception('Local mail delivery requires the PHP function mail');
+		}
 	}
 
 	$mail->CharSet = 'UTF-8';
 	$mail->Encoding = 'base64';
-	$mail->Host = SMTP_HOST;
-	$mail->Username = SMTP_USERNAME;
-	$mail->Password = SMTP_PASSWORD;
-	$mail->Port = SMTP_PORT;
-	$mail->SMTPSecure = SMTP_SECURE;
-//	$mail->Hostname = 'sipde.net';
-
-	if (strlen(SMTP_USERNAME) > 0)
-		$mail->SMTPAuth = true;
 
 	// setFrom also sets the envelope sender required by qmail's -f invocation.
-	$mail->setFrom($from, $fromname);
+	$mail->setFrom($from === null || $from === '' ? MAIL_FROM : $from, (string) $fromname);
 	$mail->Subject = $subject;
-	$mail->Body = nl2br($mail_content); //$HTML;
+	if ($contenttype === 'text/plain') {
+		$mail->Body = $mail_content;
+	} else {
+		$mail->Body = nl2br($mail_content);
+		$mail->AltBody = $mail_content;
+	}
 	if ($attachfile) $mail->AddAttachment($attachfile);
-	$mail->AltBody = $mail_content; // Plain text body (for mail clients that cannot read 	HTML)
-	// if ContentType = multipart/alternative -> HTML will be send
 	$mail->ContentType = $contenttype;
 	
-	if (strpos($to, ',') > 0) {
-		foreach (explode(',', $to) as $toemail){
-            $mail->AddAddress($toemail);
-        }
-	} else {
-	    $mail->AddAddress($to);
+	$validator = PHPMailer::$validator;
+	try {
+		foreach (explode(',', (string) $to) as $address) {
+			// Only ASCII admin mailboxes on a single-label domain need the local-address validator.
+			if ($to === ADMIN_EMAIL && preg_match('/^[\x20-\x7e]+@[a-z0-9-]+\z/i', trim($address))) {
+				$previous = PHPMailer::$validator;
+				PHPMailer::$validator = 'pcre8';
+				$mail->addAddress($address);
+				PHPMailer::$validator = $previous;
+			} else {
+				$mail->addAddress($address);
+			}
+		}
+		$mail->Send();
+	} finally {
+		PHPMailer::$validator = $validator;
 	}
-	
-	$mail->Send();
+}
+
+// A failed admin alert must not interrupt the operation that triggered it.
+function a2b_mail_alert($subject, $message, $fromname = '', $smtp_timeout = 2)
+{
+	try {
+		a2b_mail(ADMIN_EMAIL, $subject, $message, null, $fromname, 'text/plain', '', $smtp_timeout);
+	} catch (Exception $e) {
+		error_log('A2Billing admin mail failed: ' . $e->getMessage());
+	} catch (\Error $e) {
+		error_log('A2Billing admin mail failed: ' . $e->getMessage());
+	}
 }
 
 /*
@@ -923,9 +958,9 @@ function gen_card_with_alias($table = "cc_card, cc_voucher", $api = 0, $length_c
 		} while ($alias_gen != $alias_static && $alias_gen < pow(10,LEN_ALIASNUMBER-1));
 		if ($k == 10000) {
 			if ($api) {
-				global $mail_content, $email_alarm, $logfile;
-				mail($email_alarm, "ALARM : API (gen_card_with_alias - CODE_ERROR 8)", $mail_content);
-				error_log("[" . date("Y/m/d G:i:s", mktime()) . "] " . "[gen_card_with_alias] - CODE_ERROR 8" . "\n", 3, $logfile);
+				global $mail_content, $logfile;
+				a2b_mail_alert("ALARM : API (gen_card_with_alias - CODE_ERROR 8)", $mail_content);
+				error_log("[" . date("Y/m/d G:i:s") . "] " . "[gen_card_with_alias] - CODE_ERROR 8" . "\n", 3, $logfile);
 				echo ("500 Internal server error");
 				exit ();
 			} else {
@@ -1058,9 +1093,9 @@ function gen_friends($card_id, $start, $quantity, $min, $max, $DBHandle, &$A2B, 
 		    for ($k = 0; $k <= 1000; $k++) {
 			if ($k == 1000) {
 				if ($api) {
-					global $mail_content, $email_alarm, $logfile;
-					mail($email_alarm, "ALARM : API (gen_friends - CODE_ERROR 8)", $mail_content);
-					error_log("[" . date("Y/m/d G:i:s", mktime()) . "] " . "[gen_friends] - CODE_ERROR 8" . "\n", 3, $logfile);
+					global $mail_content, $logfile;
+					a2b_mail_alert("ALARM : API (gen_friends - CODE_ERROR 8)", $mail_content);
+					error_log("[" . date("Y/m/d G:i:s") . "] " . "[gen_friends] - CODE_ERROR 8" . "\n", 3, $logfile);
 					echo "500 Internal server error";
 					exit ();
 				} else {

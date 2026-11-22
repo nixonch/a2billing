@@ -25,7 +25,7 @@
 	cp -r addons/sounds/en/* /var/lib/asterisk/sounds/.
 
 	 	 
-5. Create a Database use  a2billing-pgsql-schema.psql for postgres
+5. Create the MySQL database as described in DataBase/mysql-8.x/INFO.
 
 
 6. Setup your Database into the application
@@ -38,7 +38,7 @@
 	
     * hostname : This is the Database host name (ie: localhost)
     
-    * port: Database port (ie: 5432)
+    * port: Database port (default: 3306)
     
     * user: Username to access to the database (ie: username)
     
@@ -46,7 +46,7 @@
     
     * dbname: Name of the Database (ie: a2billing)
     
-    * dbtype: Database type, support postgres or mysql (ie: mysql)
+    * dbtype: mysql
 
 		
 

@@ -112,7 +112,6 @@ foreach ($result as $myalarm) {
 	//  1 "Daily", 2 "Weekly", 3 "Monthly"
 	$run_alarm = false;
 
-	// LITTLE TRICK TO MAKE IT WORKS WITH POSTGRES TOO AS THE VALUE WILL BE NULL
 	if ($myalarm[10] == "0000-00-00 00:00:00") {
 		$myalarm[10] = "";
 		// WE WILL THEN COMPARE TO AN EMPTY STRING ""
@@ -285,7 +284,7 @@ foreach ($result as $myalarm) {
 			
 			try {
 		        $mail = new Mail(null, null, null, $mail_content, $mail_subject);
-		        $mail -> send($myalarm[11]);
+		        $mail -> send(ADMIN_EMAIL);
 		    } catch (A2bMailException $e) {
 		    	if ($verbose_level >= 1)
 		        	echo "[Sent mail failed : $e]";

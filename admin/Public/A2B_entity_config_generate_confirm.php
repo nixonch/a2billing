@@ -34,10 +34,6 @@
 
 include ("../lib/admin.defines.php");
 include ("../lib/admin.module.access.php");
-include ("../lib/config_functions.php");
-include ("../lib/Form/Class.FormHandler.inc.php");
-include ("./form_data/FG_var_config.inc");
-include ("../lib/admin.smarty.php");
 
 if (! has_rights (ACX_ACXSETTING)) {
 	Header ("HTTP/1.0 401 Unauthorized");
@@ -45,6 +41,10 @@ if (! has_rights (ACX_ACXSETTING)) {
 	die();
 }
 
+include ("../lib/config_functions.php");
+include ("../lib/Form/Class.FormHandler.inc.php");
+include ("./form_data/FG_var_config.inc");
+include ("../lib/admin.smarty.php");
 
 $HD_Form -> setDBHandler (DbConnect());
 $HD_Form -> init();

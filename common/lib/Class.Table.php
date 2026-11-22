@@ -148,7 +148,6 @@ class Table {
 		}
 
 		if ($A2B->config["database"]['dbtype'] == 'postgres') {
-			// convert MySQLisms to be Postgres compatible
 			$this -> mytopg -> My_to_Pg($QUERY);
 		} else {
 			// the MySQL schema takes care of case-insensitivity

@@ -339,7 +339,7 @@ function updatecontent(id_el, record, field_inst, instance)
 			  ?>
                         <INPUT 	
 						class="form_input_text" 
-						 <?php if(substr_count($this->FG_TABLE_EDITION[$i][4], "readonly") > 0){?>
+						 <?php if ($this->isReadOnlyField($this->FG_TABLE_EDITION[$i])) {?>
 						 style="background-color: #CCCCCC;" 
 						 <?php }?> 
 						name=<?php echo $this->FG_TABLE_EDITION[$i][1]?>  <?php echo $this->FG_TABLE_EDITION[$i][4]?> value="<?php echo $this->displayInput($this->VALID_SQL_REG_EXP ? stripslashes(isset($list[0][$i]) ? (string)$list[0][$i] : '') : $processed[$this->FG_TABLE_ADITION[$i][1]], !$this->VALID_SQL_REG_EXP); ?>">
@@ -411,7 +411,7 @@ function updatecontent(id_el, record, field_inst, instance)
 				} elseif (strtoupper ($this->FG_TABLE_EDITION[$i][3])=="TEXTAREA") {
 			  ?>
                      <textarea class="form_input_textarea" 
-					 <?php if(substr_count($this->FG_TABLE_EDITION[$i][4], "readonly") > 0){?>
+					 <?php if ($this->isReadOnlyField($this->FG_TABLE_EDITION[$i])) {?>
 						 style="background-color: #CCCCCC;" 
 						 <?php }?> 
 					 name=<?php echo $this->FG_TABLE_EDITION[$i][1]?>  <?php echo $this->FG_TABLE_EDITION[$i][4]?>><?php echo $this->displayInput($this->VALID_SQL_REG_EXP ? stripslashes(isset($list[0][$i]) ? (string)$list[0][$i] : '') : $processed[$this->FG_TABLE_ADITION[$i][1]], !$this->VALID_SQL_REG_EXP); ?></textarea>

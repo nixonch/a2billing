@@ -167,7 +167,10 @@ A2BILLING INSTALLATION GUIDE
 
         d /run/a2billing 0770 billing asterisk -
 
-    Apply it now; systemd will recreate the directory after reboot:
+    For the rate card API, add the line printed below to the same file. Use the account that runs PHP for the API.
+        - printf 'd /run/a2billing-ratecard-%s 0700 %s - -\n' "$(id -u "$A2B_WEB_USER")" "$A2B_WEB_USER"
+
+    Apply the file now. After reboot, systemd recreates these directories.
         - sudo systemd-tmpfiles --create /etc/tmpfiles.d/a2billing.conf
 
 
@@ -349,6 +352,10 @@ A2BILLING INSTALLATION GUIDE
             - sudo semanage fcontext -a -t cert_t '/etc/a2billing/tls(/.*)?'
             - sudo restorecon -R /usr/local/src/a2billing/admin /usr/local/src/a2billing/customer /usr/local/src/a2billing/common /etc/a2billing/tls
             - sudo setsebool -P httpd_can_network_connect on
+
+        If the rate card API is enabled, label its private runtime directory for the PHP web service.
+            - sudo semanage fcontext -a -t httpd_var_run_t '/(var/)?run/a2billing-ratecard-[0-9]+(/.*)?'
+            - sudo restorecon -R "/run/a2billing-ratecard-$(id -u "$A2B_WEB_USER")"
 
         Allow the web service to write the configured shared log and upload directories in your SELinux policy as well.
         Enable the configuration and apply the web-service account's group membership:

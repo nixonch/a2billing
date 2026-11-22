@@ -164,18 +164,13 @@ $HD_Form -> AddEditElement (gettext("STATUS"),
 	"",
 	"list" , "", "", "", $actived_list, "%1" , "", "");
 
-$HD_Form -> AddEditElement (gettext("EMAIL TO SEND ALARM"),
-	"emailreport",
-	'$value',
-	"INPUT",
-	"size=30 maxlength=30",
-	"1",
-	gettext("Insert the email to send the alarm"),
-	"" , "", "", "", "", "" , "yes", "");
+$HD_Form -> AddEditElement (gettext("EMAIL NOTIFICATION"), "emailreport", "", "SELECT", "", "", "",
+	"list", "", "", "", array(array(gettext("No"), ""), array(gettext("Yes"), "1")), "%1", "",
+	htmlspecialchars(ADMIN_EMAIL, ENT_QUOTES, 'UTF-8'));
 
 
 
-$HD_Form -> FieldEditElement ('name, periode, type, maxvalue, minvalue, id_trunk, status, emailreport');
+$HD_Form -> FieldEditElement ("name, periode, type, maxvalue, minvalue, id_trunk, status, CASE WHEN emailreport <> '' THEN '1' ELSE '' END AS emailreport");
 
 
 $HD_Form -> FG_INTRO_TEXT_EDITION= gettext("You can modify, through the following form, the different properties of your ".$HD_Form->FG_INSTANCE_NAME);

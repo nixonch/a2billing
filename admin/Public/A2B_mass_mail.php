@@ -44,7 +44,7 @@ if (! has_rights (ACX_MAIL)) {
 	die();
 }
 
-getpost_ifset(array('subject', 'message','atmenu','submit','hd_email', 'total_customer', 'from', 'fromname'));
+getpost_ifset(array('subject', 'message','atmenu','submit','hd_email', 'total_customer', 'fromname'));
 
 
 $HD_Form = new FormHandler("cc_card");
@@ -126,6 +126,11 @@ $instance_table = new Table();
 if (isset($submit)) {
 	
 	check_demo_mode();
+	$from = a2b_getpost_scalar('from', $from_is_set);
+	if ($from === null) {
+		header('HTTP/1.0 400 Bad Request');
+		exit(gettext('Invalid email address'));
+	}
 	
 	$error_msg = '';
 	$sent = 0;
@@ -200,7 +205,8 @@ function loadtmpl(){
         if (payload.type !== 'mailTemplate' || !payload.data) { return false; }
         var data = payload.data;
         document.getElementById('msg_mail').value = data.messagetext;
-        document.getElementById('from').value = data.fromemail;
+        var from = document.getElementById('from');
+        from.value = data.fromemail || from.defaultValue;
         document.getElementById('fromname').value = data.fromname;
         document.getElementById('subject').value = data.subject;
         return true;
@@ -249,7 +255,7 @@ function loadtmpl(){
 		 
 		 <div class="scroll">
 <pre>
-<?php echo $error_msg; ?>
+<?php echo htmlspecialchars($error_msg, ENT_QUOTES, 'UTF-8'); ?>
 </pre>
 </div> 
 		 
@@ -311,7 +317,7 @@ function loadtmpl(){
 		<TR> 		
 			<TD width="%25" valign="middle" class="form_head"><?php echo gettext("EMAIL FROM");?></TD>  
 			<TD width="%75" valign="top" class="tableBodyRight" background="../Public/templates/default/images/background_cells.gif" >
-				<INPUT class="form_input_text" id="from" name="from"  size="30" maxlength="80" value="<?php echo EMAIL_ADMIN; ?>"><span class="liens"></span>&nbsp; 
+				<INPUT class="form_input_text" id="from" name="from"  size="30" maxlength="80" value="<?php echo htmlspecialchars(MAIL_FROM, ENT_QUOTES, 'UTF-8'); ?>"><span class="liens"></span>&nbsp;
 			 </TD>
 		</TR>
 		<TR> 		

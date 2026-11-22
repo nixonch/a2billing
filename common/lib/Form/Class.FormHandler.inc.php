@@ -925,6 +925,16 @@ class FormHandler
 		return defined('CUSTOMER_INPUT') ? CustomerInput::html($processed ? stripslashes((string)$value) : $value) : $value;
 	}
 
+	private function isReadOnlyField($field)
+	{
+		// A popup selector can change its value even when the text input is readonly.
+		if (stripos($field[3], 'POPUPVALUE') === 0) return false;
+
+		// Check attribute names without matching text inside values such as placeholder.
+		$names = preg_replace('/\s*=\s*(?:"[^"]*"|\'[^\']*\'|\S+)/', '', $field[4]);
+		return preg_match('/(?:^|\s)readonly(?:\s|$)/i', $names) === 1;
+	}
+
 	function displayJsString($value, $stripAtOutput = false)
 	{
 		if (!defined('CUSTOMER_INPUT')) return $value;
@@ -1995,9 +2005,9 @@ class FormHandler
 		$param_update = '';
 		$edition_parameters = array();
 		for($i=0;$i<$this->FG_NB_TABLE_EDITION;$i++) {
-
+			if ($this->isReadOnlyField($this->FG_TABLE_EDITION[$i])) continue;
 			$pos_mul = strpos($this->FG_TABLE_EDITION[$i][4], "multiple");
-			if (strpos($this->FG_TABLE_EDITION[$i][14], ':') === false && !strpos($this->FG_TABLE_EDITION[$i][4], 'readonly')) {		// SQL CUSTOM QUERY & cut readonly
+			if (strpos($this->FG_TABLE_EDITION[$i][14], ':') === false) {		// SQL CUSTOM QUERY
 				$fields_name = $this->FG_TABLE_EDITION[$i][1];
 				$regexp = $this->FG_TABLE_EDITION[$i][5];
 

@@ -158,10 +158,10 @@ $HD_Form -> AddEditElement (gettext("FROM EMAIL"),
 	"fromemail",
 	'',
 	"INPUT",
-	"size=70 maxlength=70",
+	'size=70 maxlength=70 placeholder="' . htmlspecialchars(MAIL_FROM, ENT_QUOTES, 'UTF-8') . '"',
 	"1",
 	gettext("Insert the user fromemail"),
-	"" , "", "", "", "" , "", "", "");
+	"" , "", "", "", "" , "", "no", "");
 
 $HD_Form -> AddEditElement (gettext("FROM NAME"),
 	"fromname",

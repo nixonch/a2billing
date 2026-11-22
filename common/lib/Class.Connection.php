@@ -78,7 +78,6 @@ class Connection {
 				self :: $MytoPgklass = new MytoPg(0);
 			}
 
-			// convert MySQLisms to be Postgres compatible
 			self :: $MytoPgklass -> My_to_Pg($QUERY);
 		}
 		

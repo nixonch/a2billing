@@ -190,14 +190,9 @@ $HD_Form -> AddEditElement ("STATUS",
 	"",
 	"list" , "", "", "", $actived_list, "%1" , "", "");
 
-$HD_Form -> AddEditElement (gettext("EMAIL TO SEND REPORT"),
-	"emailreport",
-	'$value',
-	"INPUT",
-	"size=30 maxlength=30",
-	"1",
-	gettext("Insert the email to send the report"),
-	"" , "", "", "", "", "" , "NO-NULL", "");
+$HD_Form -> AddEditElement (gettext("EMAIL NOTIFICATION"), "emailreport", "", "SELECT", "", "", "",
+	"list", "", "", "", array(array(gettext("No"), ""), array(gettext("Yes"), "1")), "%1", "",
+	htmlspecialchars(ADMIN_EMAIL, ENT_QUOTES, 'UTF-8'));
 
 $HD_Form -> AddEditElement (gettext("CALL PLAN"),
        "dialplan",
@@ -247,7 +242,7 @@ if ($numrow > 0) {
 		"", "", "%1 : (%2)", "", "", "cc_cardgroup_service:id_card_group:cc_card_group LEFT JOIN cc_cardgroup_service ON cc_card_group.id=cc_cardgroup_service.id_card_group:DISTINCT cc_card_group.name, cc_card_group.id: cc_cardgroup_service.id_service = %id:id_service:%2 - (%1)::::%1:id='%1'");
 }
 
-$HD_Form->FieldEditElement('name, amount, rule, daynumber, period, stopmode, maxnumbercycle, status, emailreport, dialplan, operate_mode, use_group');
+$HD_Form->FieldEditElement("name, amount, rule, daynumber, period, stopmode, maxnumbercycle, status, CASE WHEN emailreport <> '' THEN '1' ELSE '' END AS emailreport, dialplan, operate_mode, use_group");
 
 if (DB_TYPE == "mysql") {
 	$HD_Form->FG_QUERY_ADITION_HIDDEN_FIELDS = "datecreate ";

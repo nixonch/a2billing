@@ -33,35 +33,6 @@
 -- A2Billing database
 --
 
---  Default values - Please change them to whatever you want 
- 
--- 	Database name is: mya2billing
--- 	Database user is: a2billinguser
--- 	User password is: a2billing
-
-
-
--- 1. make sure that the Database user is GRANT to access the database in pg_hba.conf!
-
---     a line like this will do it
-    
---     # TYPE  DATABASE    USER        IP-ADDRESS        IP-MASK           METHOD
---     # Database asterisk/a2billing login with password for a non real user
---     #
---     local   mya2billing all						md5
-    
---     DON'T FORGET TO RESTART Postgresql SERVER IF YOU MADE ANY MODIFICATION ON THIS FILE
-    
--- 2. open a terminal and enter the below commands. We assume our superuser to be postgres.
---    Please adapt to your setup.
-
---     su - postgres
---     psql -f a2billing-schema-v1.4.0.sql template1
-
---     NOTE: the errors you will see about missing tables are OK, it's the default behaviour of pgsql.
-    
---     When prompted for the password, please enter the one you choose. In our case, it's 'a2billing'. 
-
 \set ON_ERROR_STOP ON;
 SET default_with_oids = true;
 SET escape_string_warning = off;
@@ -1850,7 +1821,6 @@ INSERT INTO cc_config (config_title, config_key, config_value, config_descriptio
 INSERT INTO cc_config (config_title, config_key, config_value, config_description, config_valuetype, config_group_id, config_listvalues) VALUES ('IAX File Path', 'buddy_iax_file', '/etc/asterisk/additional_a2billing_iax.conf', 'Path to store the asterisk configuration files IAX.', 0, 8, NULL);
 INSERT INTO cc_config (config_title, config_key, config_value, config_description, config_valuetype, config_group_id, config_listvalues) VALUES ('API Security Key', 'api_security_key', 'Ae87v56zzl34v', 'API have a security key to validate the http request, the key has to be sent after applying md5, Valid characters are [a-z,A-Z,0-9].', 0, 8, NULL);
 INSERT INTO cc_config (config_title, config_key, config_value, config_description, config_valuetype, config_group_id, config_listvalues) VALUES ('Authorized IP', 'api_ip_auth', '127.0.0.1', 'API to restrict the IPs authorised to make a request, Define The the list of ips separated by '';''.', 0, 8, NULL);
-INSERT INTO cc_config (config_title, config_key, config_value, config_description, config_valuetype, config_group_id, config_listvalues) VALUES ('Admin Email', 'email_admin', 'root@localhost', 'Administative Email.', 0, 8, NULL);
 INSERT INTO cc_config (config_title, config_key, config_value, config_description, config_valuetype, config_group_id, config_listvalues) VALUES ('MOH Directory', 'dir_store_mohmp3', '/var/lib/asterisk/mohmp3', 'MOH (Music on Hold) base directory.', 0, 8, NULL);
 INSERT INTO cc_config (config_title, config_key, config_value, config_description, config_valuetype, config_group_id, config_listvalues) VALUES ('MOH Classes', 'num_musiconhold_class', '10', 'Number of MOH classes you have created in musiconhold.conf : acc_1, acc_2... acc_10 class	etc....', 0, 8, NULL);
 INSERT INTO cc_config (config_title, config_key, config_value, config_description, config_valuetype, config_group_id, config_listvalues) VALUES ('Display Help', 'show_help', 1, 'Display the help section inside the admin interface  (YES - NO).', 1, 8, 'yes,no');

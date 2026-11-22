@@ -190,34 +190,30 @@ if ($resmax) {
 /*           release the choosen did                        */
 if ($action_release == "confirm_release") {
 
-	$message = "\n\n" . gettext("The following Destination-DID has been released:") . "\n\n";
 	$instance_table = new Table();
-	$QUERY = "UPDATE cc_did SET iduser = 0, reserved = 0, voicebox = NULL WHERE id = $choose_did";
-	$result = $instance_table->SQLExec($HD_Form->DBHandle, $QUERY, 0);
-	$message .= "QUERY on cc_did : $QUERY \n\n";
-
-	$QUERY = "UPDATE cc_did_use SET releasedate = now() WHERE id_did =$choose_did and activated = 1";
-	$result = $instance_table->SQLExec($HD_Form->DBHandle, $QUERY, 0);
-	$message .= "QUERY on cc_did_use : $QUERY \n\n";
-
-	$QUERY = "INSERT INTO cc_did_use (activated, id_did) VALUES ('0','" . $choose_did . "')";
-	$result = $instance_table->SQLExec($HD_Form->DBHandle, $QUERY, 0);
-	$message .= "INSERT new free entrie in cc_did use : $QUERY \n\n";
-
-	$QUERY = "DELETE FROM cc_did_destination WHERE id_cc_did =" . $choose_did;
-	$result = $instance_table->SQLExec($HD_Form->DBHandle, $QUERY, 0);
-	$message .= "DELETE all DID destination: $QUERY \n\n";
+	$release_queries = array(
+		"UPDATE cc_did SET iduser = 0, reserved = 0, voicebox = NULL WHERE id = $choose_did",
+		"UPDATE cc_did_use SET releasedate = now() WHERE id_did =$choose_did and activated = 1",
+		"INSERT INTO cc_did_use (activated, id_did) VALUES ('0','$choose_did')",
+		"DELETE FROM cc_did_destination WHERE id_cc_did =$choose_did"
+	);
+	$failed_queries = array();
+	foreach ($release_queries as $query) {
+		if ($instance_table->SQLExec($HD_Form->DBHandle, $query, 0) === false) {
+			$failed_queries[] = $query;
+		}
+	}
+	if ($failed_queries) {
+		$message = sprintf(gettext("%d of %d operations failed while releasing DID %s (ID %s)."),
+			count($failed_queries), count($release_queries), $did_name, $choose_did);
+		$message .= "\n\n" . implode("\n", $failed_queries);
+	} else {
+		$message = gettext("The following Destination-DID has been released:") . " $did_name (ID $choose_did)";
+		$message .= "\n\n" . implode("\n", $release_queries);
+	}
 
 	$date = date("D M j G:i:s T Y", time());
-	$from = 'a2billing_alert@localhost';
-	$fromname = 'A2BILLING ALERT';
-	$subject = "[$date] Release-DID notification";
-	$messagetext = '';
-	try {
-	    a2b_mail(ADMIN_EMAIL, $subject, $messagetext, $from, $fromname);
-	}catch (Exception $e) {
-	    echo gettext("Error : Sending mail");
-    }
+	a2b_mail_alert("[$date] Release-DID notification", $message, 'A2BILLING ALERT');
 }
 
 /***********************************************************/
@@ -295,12 +291,7 @@ if (!isset ($action_release) || $action_release == "confirm_release" || $action_
 		$message = "\n\n" . gettext("The following Destinaton for your DID has been added:") . "\n\n";
 		$message .= "$QUERY";
 
-		// email header
-		$em_headers = "From: A2BILLING ALERT <a2billing_alert@localhost>\n";
-		$em_headers .= "X-Priority: 3\n";
-
-		if (strlen($A2B->config["webcustomerui"]['error_email']) > 3)
-			mail($A2B->config["webcustomerui"]['error_email'], "[$date] Destinaton-DID notification", $message, $em_headers);
+		a2b_mail_alert("[$date] Destination-DID notification", $message, 'A2BILLING ALERT');
 	} else {
 		if ($voip_call==1 && strpos(substr($destination, strpos( $destination, '@')),'.') === false) {
 			$confirm_buy_did = 5;
