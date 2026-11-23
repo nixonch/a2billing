@@ -108,7 +108,9 @@ if (has_rights (ACX_MODIFY_REFILLS)) {
 	
 	$HD_Form -> AddEditElement (gettext("ID CUSTOMER"),
 				"card_id",
-				'', "POPUPVALUEALERT", "size=30 maxlength=50 ".$id_val,
+				'',
+				($form_action == 'ask-delete' || $form_action == 'ask-del-confirm') ? 'INPUT' : 'POPUPVALUEALERT',
+				"size=30 maxlength=50 ".$id_val,
 				"4",	gettext("Insert the Customer ID"),
 				"" , "", "", "", "",
 				"A2B_entity_card.php?popup_select=1&", ", 'Card Number Selection',true,false,'#445760',event.pageX+25,event.pageY-200,'UL',null,null,null,null,null,sendValueCallback" ,
