@@ -67,8 +67,7 @@ if ($external_signup) {
     if (!isset($_POST['email']) || $_POST['email'] !== $signup_email) {
         sendForgot(7, gettext('Use the email address confirmed by the service, or use regular registration with a different email address.'));
     }
-    // cc_card.email holds 70 characters. The mail transport treats commas as recipient separators.
-    if (strlen($signup_email) > 70 || strpos($signup_email, ',') !== false || !filter_var($signup_email, FILTER_VALIDATE_EMAIL)) {
+    if (!a2b_valid_card_email($signup_email)) {
         sendForgot(7, gettext('Registration requires a single valid email address of up to 70 characters. Choose another external account or register with a different address.'));
     }
 }

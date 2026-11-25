@@ -406,6 +406,8 @@ if (is_array($list) && count($list)>0){
 
 						if (isset ($this->FG_TABLE_COL[$i][11]) && strlen($this->FG_TABLE_COL[$i][11])>1) {
 							print call_user_func($this->FG_TABLE_COL[$i][11], $record_display);
+						} elseif ($this->FG_TABLE_COL[$i][1] === 'email') {
+							echo CustomerInput::html($record_display);
 						} else {
 							echo stripslashes((string)$record_display);
 						}

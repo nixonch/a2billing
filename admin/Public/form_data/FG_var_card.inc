@@ -175,7 +175,7 @@ if (!($popup_select>=1)) {
 	$show_fields['iax_buddy'] = array(gettext("IAX"), "iax_buddy", "2%", "center", "sort", "", "list", $yesno);
 	$show_fields['nbused']    = array("<acronym title=\"AMOUNT OF CALL DONE\">".gettext("ACD")."</acronym>", "nbused", "3%", "center", "sort");
 	$show_fields['firstname'] = array(gettext("FIRSTNAME"), "firstname", "7%", "center", "sort", "15");
-	$show_fields['email']     = array(gettext("EMAIL"), "email","","center", "sort", "15");
+	$show_fields['email']     = array(gettext("EMAIL"), "email","","center", "sort");
 	$show_fields['discount']  = array("<acronym title=\"DISCOUNT\">".gettext("DISC")."</acronym>", "discount","","center", "sort", "15","30", "", "", "", "", "display_percentage");
 	$show_fields['callerid']  = array("<acronym title=\"CALLER IDENTIFICATION NUMBER\">".gettext("CID")."</acronym>", "callerid","","center", "sort", "15");
 	$FG_COL_QUERY = 'DISTINCT ';
@@ -477,6 +477,9 @@ if (has_rights (ACX_MODIFY_CUSTOMERS) && (!($popup_select>=1) || $popup_select==
 				   gettext("Insert the firstname of the customers"),
 				   "" , "", "",	"", "", "" , "NO", "");
 
+	if ($form_action === 'edit') {
+		$HD_Form->FG_EDITION_BOUND_VALUES['email'] = isset($HD_Form->_vars['email']) ? $HD_Form->_vars['email'] : null;
+	}
 	$HD_Form -> AddEditElement (gettext("EMAIL"),
 				   "email",
 				   '$value',

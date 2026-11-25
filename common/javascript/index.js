@@ -42,7 +42,7 @@ $(function() {
 
 $(function() {
     $(".forgot a").click(function() {
-	if(typeof pr_email !== 'undefined' && validateEmail(pr_login.value) && pr_email.value=='')
+	if(typeof pr_email !== 'undefined' && isCardEmailCandidate(pr_login.value) && pr_email.value=='')
 	    $('#pr_email').val(pr_login.value);
 	$(".forms").addClass("forms-right");
 	$(".signin-active").addClass("signin-inactive");
@@ -87,6 +87,11 @@ function validateEmail(email) {
   return /^([A-Za-z0-9_\-\.])+\@([A-Za-z0-9_\-\.])+\.([A-Za-z]{2,4})$/.test(email);
 }
 
+// PHP validates the mailbox syntax, including quoted local parts.
+function isCardEmailCandidate(value) {
+  return value.length <= 70 && value.indexOf('@') > 0 && value.indexOf(',') === -1;
+}
+
 function validatePhone(phone) {
   var numb = phone.replace(/[\+\-\. _]/g, '');
   return /^\d{10,}$/.test(numb);
@@ -102,7 +107,7 @@ $('#pr_email').keydown(function(e){
 
 $('body').on('click', '.btn-forgot', function () {
 	var warning = $("#warningforgot");
-	var vemail = validateEmail(pr_email.value);
+	var vemail = isCardEmailCandidate(pr_email.value);
 	var vphone = validatePhone(pr_email.value);
 	if(pr_email.value=="" || (!vemail && !vphone))
 	{
@@ -124,7 +129,7 @@ $('body').on('click', '.btn-forgot', function () {
 	url = url.replace("/index","");
 	url = url.replace(/^\/+|\/+$/g, '');
 	url += '/index';
-	var body = 'action=email&pr_email='+pr_email.value;
+	var body = 'action=email&pr_email='+encodeURIComponent(pr_email.value);
 	var xhttp = new XMLHttpRequest();
 	xhttp.open("POST",url,true);
 	xhttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
@@ -327,7 +332,7 @@ $('#pr_login,#pr_password').keydown(function(e){
 
 $('body').on('click', '.btn-signin', function () {
 	var warning = $("#warningsignin");
-	if(pr_password.value.length<6 || pr_login.value.length<6)
+	if(pr_password.value.length<6 || (pr_login.value.length<6 && !isCardEmailCandidate(pr_login.value)))
 	{
 	    clearTimeout(warningIDin);
 	    warning.html(emptylogin);
@@ -346,7 +351,7 @@ $('body').on('click', '.btn-signin', function () {
 	url = url.replace("/index","");
 	url = url.replace(/^\/+|\/+$/g, '');
 	url += '/userinfo';
-	var body = 'done=submit_sig&pr_login='+pr_login.value+'&pr_password='+pr_password.value;
+	var body = 'done=submit_sig&pr_login='+encodeURIComponent(pr_login.value)+'&pr_password='+encodeURIComponent(pr_password.value);
 	var xhttp = new XMLHttpRequest();
 	xhttp.open("POST",url,true);
 	xhttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');

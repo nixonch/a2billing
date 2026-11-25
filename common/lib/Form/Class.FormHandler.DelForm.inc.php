@@ -134,7 +134,7 @@ else
 					$arr_input = array("INPUT", "POPUPVALUE", "POPUPVALUETIME");
 					if (in_array(strtoupper ($this->FG_TABLE_EDITION[$i][3]), $arr_input)){
 				?>
-					<INPUT class="form_enter" readonly name=<?php echo $this->FG_TABLE_EDITION[$i][1]?>  <?php echo $this->FG_TABLE_EDITION[$i][4]?> value="<?php echo $this->displayInput(stripslashes($list[0][$i]))?>">
+					<INPUT class="form_enter" readonly name=<?php echo $this->FG_TABLE_EDITION[$i][1]?>  <?php echo $this->FG_TABLE_EDITION[$i][4]?> value="<?php echo $this->displayTextInput($this->FG_TABLE_EDITION[$i][1], $list[0][$i]); ?>">
 				<?php
 					}elseif (strtoupper ($this->FG_TABLE_EDITION[$i][3])==("TEXTAREA")){
 				?>

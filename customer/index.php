@@ -5,7 +5,8 @@ $disable_load_conf = true;
 $email_link_response = defined('CUSTOMER_INPUT');
 if (!$email_link_response) include ("lib/customer.defines.php");
 
-getpost_ifset(array ('error', 'password', 'username', 'pr_email', 'action'));
+getpost_ifset(array ('error', 'password', 'username', 'action'));
+$pr_email = a2b_getpost_scalar('pr_email', $has_pr_email);
 
 function sendForgot($error,$forgotString) {
 	header("Content-type: text/xml");
@@ -13,17 +14,16 @@ function sendForgot($error,$forgotString) {
 	die();
 }
 
-if (isset ($pr_email) && isset ($action)) {
+if ($has_pr_email && isset ($action)) {
 	if ($action == "email") {
 		if (!isset ($_SESSION["date_forgot"]) || (time() - $_SESSION["date_forgot"]) > 10) {
 			$_SESSION["date_forgot"] = time();
 		} else {
 			sendForgot(9,gettext("Please wait 1 minute before making any other request!"));
 		}
-		$phone = $pr_email;
-		$pr_email = filter_var(trim($pr_email), FILTER_VALIDATE_EMAIL);
 		$DBHandle = DbConnect();
-		if ($pr_email===false) {
+		if (!a2b_valid_card_email($pr_email)) {
+		    $phone = $pr_email;
 		    if (is_numeric($phone)) {
 			$num = 0;
 			if (strlen($phone)>=10) {
@@ -132,8 +132,8 @@ if (isset ($pr_email) && isset ($action)) {
 		    }
 		    sendForgot(7,gettext("Please provide your valid email address<br>to get your login information"));
 		}
-		$QUERY = "SELECT id, username, lastname, firstname, email, uipass, useralias FROM cc_card WHERE email='" . $pr_email . "' ";
-		$res = $DBHandle->Execute($QUERY);
+		$QUERY = "SELECT id, username, lastname, firstname, email, uipass, useralias FROM cc_card WHERE email=?";
+		$res = $DBHandle->Execute($QUERY, array($pr_email));
 		$num = 0;
 		if ($res)
 			$num = $res->RecordCount();

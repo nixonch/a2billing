@@ -81,7 +81,7 @@ if (isset($_GET["logout"]) && $_GET["logout"]=="true") {
 	die();
 }
 
-getpost_ifset (array('pr_login', 'pr_password', 'done'));
+getpost_ifset('done');
 
 function sendSignin($error,$signinString) {
     header("Content-type: text/xml");
@@ -101,6 +101,8 @@ if (!isset($_SESSION['pr_login']) || !isset($_SESSION['pr_password']) || !isset(
                 }
 
 		$DBHandle  = DbConnect();
+		$pr_login = a2b_getpost_scalar('pr_login', $has_login);
+		$pr_password = a2b_getpost_scalar('pr_password', $has_password);
 		if ($FG_DEBUG == 1) echo "<br>1. ".$pr_login." - ".$pr_password;
 		
 		$return = login ($pr_login, $pr_password);
@@ -150,7 +152,8 @@ function customer_start_login_session($return, $password)
     session_regenerate_id(true);
     unset($_SESSION['password_reset'], $_SESSION['password_reset_csrf']);
     $_SESSION['pr_login'] = $return[0];
-    $_SESSION['pr_password'] = $password;
+    // Legacy customer pages interpolate this session value into quoted SQL literals.
+    $_SESSION['pr_password'] = $DBHandle->addQ($password);
     $_SESSION['cus_rights'] = empty($return[10]) ? 1 : $return[10] + 1;
     $_SESSION['user_type'] = 'CUST';
     foreach (array(3 => 'card_id', 4 => 'id_didgroup', 5 => 'tariff', 6 => 'vat',
@@ -184,20 +187,16 @@ function customer_external_login($cardId)
 function login ($user, $pass)
 {
 	global $DBHandle;
-	$user = trim($user);
-	$pass = trim($pass);
-	if (strlen($user)==0 || strlen($user)>=50 || strlen($pass)==0 || strlen($pass)>=50) return false;
-
-    $user = a2b_filter_login_string($user);
-    $pass = a2b_filter_login_string($pass);
+	if (!is_string($user) || $user === '' || (strlen($user) >= 50 && !a2b_valid_card_email($user))
+		|| !is_string($pass) || $pass === '' || strlen($pass) >= 50) return false;
 
 //	$QUERY = "SELECT cc.username, cc.credit, cc.status, cc.id, cc.id_didgroup, cc.tariff, cc.vat, IF(CONCAT(cc.id_timezone+0) = cc.id_timezone, ct.gmtoffset, (UNIX_TIMESTAMP() - UNIX_TIMESTAMP(CONVERT_TZ(NOW(), SUBSTRING_INDEX(cc.id_timezone, ';', -1), 'UTC')))), cc.voicemail_permitted, " .
 	$QUERY = "SELECT cc.username, cc.credit, cc.status, cc.id, cc.id_didgroup, cc.tariff, cc.vat, IF(CONCAT(cc.id_timezone+0) = cc.id_timezone, ct.gmtoffset, 0), cc.voicemail_permitted, cc.voicemail_activated, cc_card_group.users_perms, " .
 			 "cc.currency, cc.email, cc.margin_diller, IF(CONCAT(cc.id_timezone+0) = cc.id_timezone, IF(ct.gmttime='GMT', ct.gmttime, SUBSTRING(ct.gmttime,4,6)), SUBSTRING_INDEX(cc.id_timezone, ';', -1)), cc.dillertariffs, cc.dillergroups, cc.paypal, simultaccess " .
 			 "FROM cc_card cc LEFT JOIN cc_timezone AS ct ON ct.id = cc.id_timezone LEFT JOIN cc_card_group ON cc_card_group.id=cc.id_group " .
-			 "WHERE (cc.email = '".$user."' OR cc.useralias = '".$user."') AND cc.uipass = '".$pass."'";
+			 "WHERE (cc.email = ? OR cc.useralias = ?) AND cc.uipass = ?";
 			 
-	$res = $DBHandle -> Execute($QUERY);
+	$res = $DBHandle -> Execute($QUERY, array($user, $user, $pass));
 	
 	if (!$res) {
 		$errstr = $DBHandle->ErrorMsg();

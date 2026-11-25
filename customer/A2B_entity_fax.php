@@ -96,8 +96,8 @@ getpost_ifset(array('startnumber'));
 		$result = $instance_sub_table->SQLExec($DBHandle_max, $QUERY, 1);
 // CHECK IF THE AMOUNT OF FAX NUMBERS IS LESS THAN THE LIMIT
 		if ($result[0][0] < $A2B->config["webcustomerui"]['limit_callerid']){
-			$QUERY = "INSERT INTO cc_fax (id_cc_card, ext_num, email) VALUES ('".$_SESSION["card_id"]."', '".$startnumber."', '".$_SESSION["email"]."')";
-			$result = $instance_sub_table->SQLExec($DBHandle_max, $QUERY, 0);
+			$QUERY = "INSERT INTO cc_fax (id_cc_card, ext_num, email) VALUES (?, ?, ?)";
+			$result = $instance_sub_table->SQLExec($DBHandle_max, $QUERY, 0, 0, array($_SESSION["card_id"], $startnumber, $_SESSION["email"]));
 			if ($result) {
 				// Remove addition parameters before they can enter refreshProcessed.
 				$list_params = array('form_action' => 'list');

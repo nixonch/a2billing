@@ -342,7 +342,7 @@ function updatecontent(id_el, record, field_inst, instance)
 						 <?php if ($this->isReadOnlyField($this->FG_TABLE_EDITION[$i])) {?>
 						 style="background-color: #CCCCCC;" 
 						 <?php }?> 
-						name=<?php echo $this->FG_TABLE_EDITION[$i][1]?>  <?php echo $this->FG_TABLE_EDITION[$i][4]?> value="<?php echo $this->displayInput($this->VALID_SQL_REG_EXP ? stripslashes(isset($list[0][$i]) ? (string)$list[0][$i] : '') : $processed[$this->FG_TABLE_ADITION[$i][1]], !$this->VALID_SQL_REG_EXP); ?>">
+						name=<?php echo $this->FG_TABLE_EDITION[$i][1]?>  <?php echo $this->FG_TABLE_EDITION[$i][4]?> value="<?php echo $this->displayTextInput($this->FG_TABLE_EDITION[$i][1], isset($list[0][$i]) ? $list[0][$i] : '', !$this->VALID_SQL_REG_EXP); ?>">
                         <?php 
 				} elseif (strtoupper ($this->FG_TABLE_EDITION[$i][3])==strtoupper ("LABEL"))
 				{

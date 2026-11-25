@@ -433,6 +433,12 @@ function a2b_getpost_scalar($name, &$is_set, $max_length = null, $trim = true) {
 	return $value;
 }
 
+// cc_card.email holds 70 characters. The mail transport splits recipients at commas.
+function a2b_valid_card_email($email) {
+	return is_string($email) && strlen($email) <= 70 && strpos($email, ',') === false
+		&& filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+}
+
 function a2b_text_length($value) {
 	if (function_exists('mb_strlen')) {
 		$length = mb_strlen($value, 'UTF-8');

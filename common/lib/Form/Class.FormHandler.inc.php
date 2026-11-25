@@ -926,6 +926,16 @@ class FormHandler
 		return defined('CUSTOMER_INPUT') ? CustomerInput::html($processed ? stripslashes((string)$value) : $value) : $value;
 	}
 
+	private function displayTextInput($field, $stored, $redisplay = false)
+	{
+		if ($field === 'email') {
+			$value = $redisplay && isset($this->_vars[$field]) ? $this->_vars[$field] : $stored;
+			return CustomerInput::html(is_string($value) ? $value : '');
+		}
+		return $redisplay ? $this->displayInput($this->_processed[$field], true)
+			: $this->displayInput(stripslashes((string)$stored));
+	}
+
 	private function isReadOnlyField($field)
 	{
 		// A popup selector can change its value even when the text input is readonly.
@@ -2031,14 +2041,17 @@ class FormHandler
 						$existing_value = $this->FG_TABLE_EDITION[$i][2];
 						$regexp = str_replace($existing_value[$id], '666', $regexp);
 					}
-					if ($regexp != "" && $regexp != "check_select" && !(strtoupper(substr($this->FG_TABLE_ADITION[$i][13],0,2))=="NO" && $processed[$fields_name]=="") ) {
+					if ($fields_name === 'email' && array_key_exists('email', $this->FG_EDITION_BOUND_VALUES)) {
+						$email = $this->FG_EDITION_BOUND_VALUES['email'];
+						$this->FG_fit_expression[$i] = $email === '' || a2b_valid_card_email($email);
+					} elseif ($regexp != "" && $regexp != "check_select" && !(strtoupper(substr($this->FG_TABLE_ADITION[$i][13],0,2))=="NO" && $processed[$fields_name]=="") ) {
 						$this-> FG_fit_expression[$i] = preg_match ('/'.$regexp.'/' , $processed[$fields_name]);
 						if ($this->FG_DEBUG == 1)  echo "<br>-> $i)  ".$regexp." , ".$processed[$fields_name];
-						if (!$this-> FG_fit_expression[$i]){
-							$this->VALID_SQL_REG_EXP = false;
-							if ($this->FG_DEBUG == 1)  echo "<br>-> $i) Error Match";
-							$form_action="ask-edit";
-						}
+					}
+					if (isset($this->FG_fit_expression[$i]) && !$this->FG_fit_expression[$i]) {
+						$this->VALID_SQL_REG_EXP = false;
+						if ($this->FG_DEBUG == 1) echo "<br>-> $i) Error Match";
+						$form_action = "ask-edit";
 					}
 					if ($this->FG_DEBUG == 1) echo "<br>$fields_name : ".$processed[$fields_name];
 					if ($ins_real && $this->FG_TABLE_EDITION[$i][3] != "SPAN") $param_update .= ", ";
