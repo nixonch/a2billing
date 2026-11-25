@@ -62,21 +62,18 @@ $QUERY = "loginkey = ?";
 $list = $instance_sub_table->Get_list($HD_Form->DBHandle, $QUERY,
 	null, null, null, null, null, null, null, 0, array($key));
 
-if (isset ($key) && !empty($list) && in_array($list[0][8], array(2, 3))) {
-	if ($A2B->config["signup"]['activated']) {
-		// Status : 1 - Active
-		$QUERY = "UPDATE cc_card SET status = 1 WHERE ( status = 2 OR status = 3 ) AND loginkey = ?";
-	} else {
-		// Status : 2 - New
-		$QUERY = "UPDATE cc_card SET status = 2 WHERE ( status = 2 OR status = 3 ) AND loginkey = ?";
-	}
-	$result = $instance_sub_table->SQLExec($HD_Form->DBHandle, $QUERY, 0, 0, array($key));
+if (isset ($key) && !empty($list) && $list[0][8] == 3) {
+	$confirmed_status = $A2B->config["signup"]['activated'] ? 1 : 2;
+	$QUERY = "UPDATE cc_card SET status = ? WHERE status = 3 AND loginkey = ?";
+	$result = $instance_sub_table->SQLExec($HD_Form->DBHandle, $QUERY, 0, 0, array($confirmed_status, $key))
+		&& $HD_Form->DBHandle->Affected_Rows() == 1;
 }
 
 if ($result) {
 
 	list ($username, $lastname, $firstname, $email, $uipass, $credit, $cardalias, $loginkey, $status, $idcard) = $list[0];
-	$message = gettext("Welcome! Your account has been successfully activated. Thank you!");
+	$message = $confirmed_status === 1 ? gettext("Welcome! Your account has been successfully activated. Thank you!")
+		: gettext('Your account is awaiting administrator approval.');
 
 	try {
 		$mail = new Mail(Mail :: $TYPE_SIGNUPCONFIRM, $idcard);
@@ -114,6 +111,8 @@ if ($result) {
 <?php
 if (!empty($list) && $list[0][8] == "1") {
 	echo gettext("Your account is already activated.")." <br/>";
+} elseif (!empty($list) && $list[0][8] == "2") {
+	echo gettext('Your account is awaiting administrator approval.')." <br/>";
 } else {
 	echo gettext("Your account cannot be activated please contact <br/> the website administrator or retry later.")." <br/>";
 }

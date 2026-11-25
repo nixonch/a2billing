@@ -4978,6 +4978,10 @@ msgstr "Не удалось завершить регистрацию. Пров�
 msgid "Your account has been created. Please sign in to continue."
 msgstr "Ваш аккаунт создан. Войдите, чтобы продолжить."
 
+#: signup_confirmation.php activate.php
+msgid "Your account is awaiting administrator approval."
+msgstr "Ваш аккаунт ожидает одобрения администратора."
+
 #: signup.php
 msgid "External sign-in has expired. Please sign in with the service again."
 msgstr "Срок действия входа через сервис истёк. Войдите через сервис ещё раз."

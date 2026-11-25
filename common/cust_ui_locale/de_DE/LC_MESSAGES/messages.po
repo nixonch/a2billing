@@ -4397,6 +4397,10 @@ msgstr "Die Registrierung konnte nicht abgeschlossen werden. Prüfen Sie Ihre An
 msgid "Your account has been created. Please sign in to continue."
 msgstr "Ihr Konto wurde erstellt. Melden Sie sich an, um fortzufahren."
 
+#: signup_confirmation.php activate.php
+msgid "Your account is awaiting administrator approval."
+msgstr "Ihr Konto wartet auf die Freigabe durch den Administrator."
+
 #: index.php
 msgid "SMS sender error.<br>Try again please."
 msgstr "Fehler beim SMS-Versand.<br>Bitte versuchen Sie es erneut."

@@ -68,30 +68,15 @@ if (!isset ($_SESSION["cardnumber_signup"]) || strlen($_SESSION["cardnumber_sign
 $FG_DEBUG = 0;
 $DBHandle = DbConnect();
 
-//echo "activatedbyuser = ".$activatedbyuser."<br>";
 $lang_code = $_SESSION["language_code"];
-//if (has_rights(ACX_DISTRIBUTION)) $activatedbyuser = true;
-//else $activatedbyuser = $A2B->config['signup']['activatedbyuser'];
 $external_signup = !has_rights(ACX_ACCESS) && isset($_SESSION['oidc_signup_card'])
     && $_SESSION['oidc_signup_card'] === (int)$_SESSION['id_signup'];
-$activatedbyuser = (has_rights(ACX_DISTRIBUTION) || $external_signup) ? true : $A2B->config['signup']['activatedbyuser'];
-if (!$activatedbyuser) {
-	$mailtype = Mail :: $TYPE_SIGNUP;
-} else {
-	$mailtype = Mail :: $TYPE_SIGNUPCONFIRM;
-}
 //echo "id_signup       = ".$_SESSION["id_signup"]."<br>";
 //echo "language_code   = ".$_SESSION["language_code"]."<br>";
 //echo "language        = ".$language."<br>";
 //echo "=========================<br>";
-try {
-	$mail = new Mail($mailtype, $_SESSION["id_signup"], $lang_code);
-} catch (A2bMailException $e) {
-	echo "<br>" . gettext("Error : No email Template Found");
-	exit ();
-}
 
-$QUERY = "SELECT username, lastname, firstname, email, uipass, credit, useralias, loginkey FROM cc_card WHERE id=" . $_SESSION["id_signup"];
+$QUERY = "SELECT username, lastname, firstname, email, uipass, credit, useralias, loginkey, status FROM cc_card WHERE id=" . $_SESSION["id_signup"];
 if ($dealer_signup_popup) $QUERY .= " AND id_diller=" . (int)$_SESSION['card_id'];
 
 $res = $DBHandle->Execute($QUERY);
@@ -111,11 +96,20 @@ for ($i = 0; $i < $num; $i++) {
 if ($FG_DEBUG == 1)
 	echo "</br><b>BELOW THE CARD PROPERTIES </b><hr></br>";
 
-list ($username, $lastname, $firstname, $email, $uipass, $credit, $cardalias, $loginkey) = $list[0];
+list ($username, $lastname, $firstname, $email, $uipass, $credit, $cardalias, $loginkey, $status) = $list[0];
 if ($FG_DEBUG == 1)
 	echo "<br># $username, $lastname, $firstname, $email, $uipass, $credit, $cardalias #</br>";
 
-// Keep the verified recipient with id_signup, including repeat requests for this confirmation.
+$needs_email_activation = (int)$status === 3;
+$mailtype = $needs_email_activation ? Mail::$TYPE_SIGNUP : Mail::$TYPE_SIGNUPCONFIRM;
+try {
+	$mail = new Mail($mailtype, $_SESSION["id_signup"], $lang_code);
+} catch (A2bMailException $e) {
+	echo "<br>" . gettext("Error : No email Template Found");
+	exit ();
+}
+
+// Keep the registration recipient with id_signup, including repeat requests for this confirmation.
 $signup_email = isset($_SESSION['oidc_signup_email']) ? $_SESSION['oidc_signup_email'] : null;
 if ((isset($_SESSION['oidc_signup_card']) || $signup_email !== null) && $mail->getToEmail() !== $signup_email) {
     sendForgot(7, gettext('Your account has been created. Please sign in to continue.'));
@@ -138,18 +132,25 @@ if (!has_rights(ACX_DISTRIBUTION)) {
         $external_warning = '<br>' . gettext('The external account could not be linked. Use your login and password, then link it in account settings.');
         unset($_SESSION['oidc_signup_link_failed']);
     }
-    if ($external_signup) {
+    if ($signup_email !== null) {
         require_once __DIR__ . '/../common/lib/customer.oidc.php';
-        $provider_enabled = isset($_SESSION['oidc_signup_provider'])
+        $provider_enabled = $external_signup && isset($_SESSION['oidc_signup_provider'])
             && CustomerOidc::enabled($A2B->config, $_SESSION['oidc_signup_provider']);
         unset($_SESSION['oidc_signup_provider']);
+        if ($needs_email_activation) {
+            if (isset($error_msg)) sendForgot(7, gettext('Error : Sending mail') . $external_warning);
+            sendForgot(5, gettext('An activation email has been sent to') . ' <b>' . htmlspecialchars($signup_email, ENT_QUOTES, 'UTF-8') . '</b>' . $external_warning);
+        }
+        if ((int)$status === 2) {
+            sendForgot(5, gettext('Your account is awaiting administrator approval.') . $external_warning);
+        }
         if (!$provider_enabled || !customer_external_login((int)$_SESSION['id_signup'])) {
             sendForgot(7, gettext('Your account has been created. Please sign in to continue.'));
         }
         sendForgot(5, htmlspecialchars($list[0][2], ENT_QUOTES, 'UTF-8') . ', ' . gettext('Thank you for registering with us !') . $external_warning .
             '<a class="btn-submit btn-account" href="userinfo">' . gettext('Go to my account') . '</a>');
     }
-    if (!$activatedbyuser){
+    if ($needs_email_activation){
 	sendForgot(5,$list[0][2].", ".gettext("thank you for registering with us!")."<br>".gettext("An activation email has been sent to")." <b>".$list[0][3]."</b>".$external_warning."<br><br>".gettext("You can now close this tab."),$list[0][6],$list[0][4]);
     } else {
 	sendForgot(5,$list[0][2].", ".gettext("Thank you for registering with us !")." ".gettext("An email confirming your information has been sent to")." <b>".$list[0][3]."</b><br><br>".
@@ -169,7 +170,7 @@ if ($dealer_signup_popup) echo '<div class="msg_success" role="status" style="co
     <div align="center"><br><br>
 	<font color="#FF0000"><b><?php echo gettext("SIGNUP CONFIRMATION"); ?></b></font><br>
 	<br/><br/>
-	<?php if (!$activatedbyuser){
+	<?php if ($needs_email_activation){
 			echo $list[0][2]; ?> <?php echo $list[0][1]; ?>, <?php echo gettext("thank you for registering with us!");?><br>
 		  <?php echo gettext("An activation email has been sent to"); ?> <b><?php echo $list[0][3]; ?></b><br><br>	  
 	<?php }elseif (has_rights(ACX_DISTRIBUTION)){

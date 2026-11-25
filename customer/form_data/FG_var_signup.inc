@@ -540,14 +540,12 @@ $mycredit		= $A2B->config["signup"]['credit'];
 $myactivated		= $A2B->config["signup"]['activated'] ? 't' : 'f';
 $mycreditlimit		= $A2B->config["signup"]['creditlimit'];
 
-if (has_rights (ACX_DISTRIBUTION) || !empty($external_signup))
+if (!$quicksignup) {
 	$status = 1;
-elseif ($A2B->config["signup"]['activated']) {
-	// Status : 1 - Active
-	$status = $A2B->config["signup"]['activatedbyuser'] ? '1' : '3';
+} elseif ($A2B->config["signup"]['activatedbyuser'] || ($external_signup && $external_identity['email_verified_for_link'])) {
+	$status = $A2B->config["signup"]['activated'] ? 1 : 2;
 } else {
-	// Status : 2 - New
-	$status = $A2B->config["signup"]['activatedbyuser'] ? '2' : '3';
+	$status = 3; // Waiting for email confirmation.
 }
 
 $HD_Form->FG_QUERY_ADITION_HIDDEN_FIELDS .= "iax_buddy, sip_buddy, expiredays, expirationdate, typepaid, enableexpire, runservice, simultaccess, credit, username, useralias, uipass, loginkey, status";
