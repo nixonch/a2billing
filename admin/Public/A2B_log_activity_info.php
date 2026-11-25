@@ -141,7 +141,7 @@ $smarty->display('main.tpl');
 			<?php echo gettext("DATA") ?> :
 		</td>
 		<td class="tableBodyRight"  background="../Public/templates/default/images/background_cells.gif" width="70%">
-			<?php echo $log['data']?> 
+			<?php echo htmlspecialchars((string)$log['data'], ENT_QUOTES, 'UTF-8'); ?>
 		</td>
 	</tr>		
  </table>

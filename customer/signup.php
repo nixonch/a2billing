@@ -58,7 +58,7 @@ if ($external_signup) {
     header('Cache-Control: no-store');
     $external_identity = CustomerOidc::pending($A2B->config, $_POST['external']);
     if (!$external_identity) {
-        if (!isset($_SESSION['oidc_pending']) && isset($_SESSION['oidc_signup_email'], $_POST['email'])
+        if (!isset($_SESSION['oidc_pending']) && isset($_SESSION['id_signup'], $_SESSION['oidc_signup_email'], $_POST['email'])
             && $_POST['email'] === $_SESSION['oidc_signup_email']) {
             // A spent form can only request mail for the card already saved in this session.
             header('Location: signup_confirmation.php?resend=1', true, 307);

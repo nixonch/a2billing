@@ -2,14 +2,21 @@
 
 class CustomerEmailLogin
 {
-    public static function issue($db, $card, $baseUrl, $reset = false)
+    public static function portalUrl($baseUrl)
     {
         $url = parse_url($baseUrl);
         if (!$url || !isset($url['scheme'], $url['host']) || $url['scheme'] !== 'https'
             || isset($url['user']) || isset($url['pass']) || isset($url['query']) || isset($url['fragment'])) {
-            throw new RuntimeException('The customer interface URL must use HTTPS');
+            return false;
         }
-        $baseUrl = rtrim($baseUrl, '/') . '/';
+        return rtrim($baseUrl, '/');
+    }
+
+    public static function issue($db, $card, $baseUrl, $reset = false)
+    {
+        $baseUrl = self::portalUrl($baseUrl);
+        if ($baseUrl === false) throw new RuntimeException('The customer interface URL must use HTTPS');
+        $baseUrl .= '/';
         if (!$card || !in_array($card['status'], array(1, 8))) return $baseUrl;
 
         $token = bin2hex(a2b_random_bytes(32));

@@ -46,20 +46,33 @@ if (!has_rights (ACX_PASSWORD)) {
 /***********************************************************************************/
 
 
-getpost_ifset(array('NewPassword','OldPassword'));
-
-
-$DBHandle  = DbConnect();
-
-if($form_action=="ask-update") {
-    $instance_sub_table = new Table('cc_card',"id");
-    $check_old_pwd = "id = '".$_SESSION["card_id"]."' AND uipass = '$OldPassword'";
-    $result_check=$instance_sub_table -> Get_list ($DBHandle,$check_old_pwd);
-    if(is_array($result_check)) {
-	    $QUERY = "UPDATE cc_card SET  uipass= '".$NewPassword."' WHERE ( ID = ".$_SESSION["card_id"]." ) ";
-	    $result = $instance_sub_table -> SQLExec ($DBHandle, $QUERY, 0);
-	    // update Session password
-	    $_SESSION["pr_password"] = $NewPassword;
+$password_message = '';
+$password_updated = false;
+if ($form_action === 'ask-update' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $password_message = gettext('Your password could not be saved. Please try again.');
+    if (isset($_POST['OldPassword'], $_POST['NewPassword'], $_POST['CNewPassword'])) {
+        $old = a2b_getpost_scalar('OldPassword', $present, null, false);
+        $new = a2b_getpost_scalar('NewPassword', $present, null, false);
+        if ($new !== $_POST['CNewPassword']) {
+            $password_message = gettext('Value mismatch, New Password should be equal to Confirm New Password');
+        } elseif (is_string($old) && $old !== '' && is_string($new) && strlen($new) >= 5 && strlen($new) < 50) {
+            $db = DbConnect();
+            if ($old === $new) {
+                $result = $db->Execute('SELECT id FROM cc_card WHERE id=? AND BINARY uipass=?', array($_SESSION['card_id'], $old));
+                $password_updated = $result && $result->fetchRow();
+            } else {
+                $result = $db->Execute('UPDATE cc_card SET uipass=?, fastsignin_token=NULL, fastsignin_expires=NULL,'
+                    . ' password_reset_token=NULL, password_reset_expires=NULL WHERE id=? AND BINARY uipass=?',
+                    array($new, $_SESSION['card_id'], $old));
+                $password_updated = $result && (int)$db->Affected_Rows() === 1;
+            }
+            if ($password_updated) {
+                $_SESSION['pr_password'] = $db->addQ($new);
+                $password_message = gettext('Your password is updated successfully.');
+            } elseif ($result) {
+                $password_message = gettext('Your old password is wrong.');
+            }
+        }
     }
 }
 // #### HEADER SECTION
@@ -104,12 +117,8 @@ function CheckPassword()
 <br>
 <center>
 <?php
-if ($form_action=="ask-update") {
-	if(is_array($result_check)) {
-		echo '<font color="green">'.gettext("Your password is updated successfully.").'</font><br>';
-	} else {
-		echo '<font color="red">'.gettext("Your old password is wrong.").'</font><br>';
-	}
+if ($password_message !== '') {
+	echo '<font color="'.($password_updated ? 'green' : 'red').'">'.$password_message.'</font><br>';
 }
 ?>
 
@@ -119,7 +128,7 @@ if ($form_action=="ask-update") {
     <td align="center" colspan=2><b><font color="#ffffff">- <?php echo gettext("Change Password")?>&nbsp; -</b></td>
 </tr>
 <tr>
-    <td align="center" colspan=2>&nbsp;<p class="liens"><?php echo gettext("Do not use \" or = characters in your password");?></p></td>
+    <td align="center" colspan=2>&nbsp;<p class="liens"><?php echo gettext("Password length should be greater than or equal to 5");?></p></td>
 </tr>
 <tr>
     <td align=right><font class="fontstyle_002"><?php echo gettext("Old Password")?>&nbsp; :</font></td>
@@ -127,11 +136,11 @@ if ($form_action=="ask-update") {
 </tr>
 <tr>
     <td align=right><font class="fontstyle_002"><?php echo gettext("New Password")?>&nbsp; :</font></td>
-    <td align=left><input name="NewPassword" type="password" class="form_input_text" autocomplete="new-password" ></td>
+    <td align=left><input name="NewPassword" type="password" maxlength="49" class="form_input_text" autocomplete="new-password" ></td>
 </tr>
 <tr>
     <td align=right><font class="fontstyle_002"><?php echo gettext("Confirm Password")?>&nbsp; :</font></td>
-    <td align=left><input name="CNewPassword" type="password" class="form_input_text" autocomplete="new-password" ></td>
+    <td align=left><input name="CNewPassword" type="password" maxlength="49" class="form_input_text" autocomplete="new-password" ></td>
 </tr>
 <tr>
     <td align=left colspan=2>&nbsp;</td>

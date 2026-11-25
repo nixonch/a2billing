@@ -29,7 +29,7 @@ $(function() {
 
 $(function() {
     $(".btn_up").click(function() {
-	if(typeof r_email !== 'undefined' && validateEmail(pr_login.value) && r_email.value=='')
+	if(typeof r_email !== 'undefined' && isCardEmailCandidate(pr_login.value) && r_email.value=='')
 	    $('#r_email').val(pr_login.value);
 	$(".forms").removeClass("forms-right");
 	$(".forms").addClass("forms-left");
@@ -249,7 +249,7 @@ $(function() {
 	var button = this;
 	var warning = $("#warningsignup");
 	var externalSignup = $('.form-signup input[name="external"]');
-	if (!externalSignup.length && (r_email.value=="" || !validateEmail(r_email.value)))
+	if (!externalSignup.length && !isCardEmailCandidate(r_email.value))
 	{
 	    clearTimeout(warningIDup);
 	    warning.html(emptyemail);
@@ -334,7 +334,7 @@ $('#pr_login,#pr_password').keydown(function(e){
 
 $('body').on('click', '.btn-signin', function () {
 	var warning = $("#warningsignin");
-	if(pr_password.value.length<6 || (pr_login.value.length<6 && !isCardEmailCandidate(pr_login.value)))
+	if(!pr_password.value.length || (pr_login.value.length<6 && !isCardEmailCandidate(pr_login.value)))
 	{
 	    clearTimeout(warningIDin);
 	    warning.html(emptylogin);

@@ -80,7 +80,7 @@ var popupCallback = function (payload) {
 		if ($this->FG_DEBUG == 1) print($this->FG_TABLE_ADITION[$i][3]);
   		if (strtoupper ($this->FG_TABLE_ADITION[$i][3])=="INPUT"){
 	?>
-                 <INPUT class="form_input_text" name=<?php echo $this->FG_TABLE_ADITION[$i][1]?>  <?php echo $this->FG_TABLE_ADITION[$i][4]?> value="<?php echo $this->displayInput($processed[$this->FG_TABLE_ADITION[$i][1]], true);?>">
+                 <INPUT class="form_input_text" name=<?php echo $this->FG_TABLE_ADITION[$i][1]?>  <?php echo $this->FG_TABLE_ADITION[$i][4]?> value="<?php echo $this->displayTextInput($this->FG_TABLE_ADITION[$i][1], '', true); ?>">
 	<?php
 		}elseif (strtoupper ($this->FG_TABLE_ADITION[$i][3])=="LABEL"){
 	?>

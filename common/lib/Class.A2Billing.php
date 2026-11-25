@@ -3081,7 +3081,7 @@ $this -> debug( ERROR, $agi, __FILE__, __LINE__, "FAXRESOLUTION: ".$faxresolutio
 
 		// CHECK IF THE EMAIL ADDRESS IS CORRECT
 		if ($this->fax2mail) {
-		    if (preg_match("/^[_A-Za-z0-9-]+(\\.[_A-Za-z0-9-]+)*@[A-Za-z0-9]+(\\.[A-Za-z0-9]+)*(\\.[A-Za-z]{2,})$/i", $this->faxemail)) {
+		    if (a2b_valid_card_email($this->faxemail)) {
 
 			include_once (dirname(__FILE__)."/Class.Mail.php");
 			try {

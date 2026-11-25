@@ -96,6 +96,7 @@ getpost_ifset(array('startnumber'));
 		$result = $instance_sub_table->SQLExec($DBHandle_max, $QUERY, 1);
 // CHECK IF THE AMOUNT OF FAX NUMBERS IS LESS THAN THE LIMIT
 		if ($result[0][0] < $A2B->config["webcustomerui"]['limit_callerid']){
+			if ($_SESSION['email'] !== '' && !a2b_valid_card_email($_SESSION['email'])) CustomerInput::fail('email');
 			$QUERY = "INSERT INTO cc_fax (id_cc_card, ext_num, email) VALUES (?, ?, ?)";
 			$result = $instance_sub_table->SQLExec($DBHandle_max, $QUERY, 0, 0, array($_SESSION["card_id"], $startnumber, $_SESSION["email"]));
 			if ($result) {

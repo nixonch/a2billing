@@ -477,9 +477,6 @@ if (has_rights (ACX_MODIFY_CUSTOMERS) && (!($popup_select>=1) || $popup_select==
 				   gettext("Insert the firstname of the customers"),
 				   "" , "", "",	"", "", "" , "NO", "");
 
-	if ($form_action === 'edit') {
-		$HD_Form->FG_EDITION_BOUND_VALUES['email'] = isset($HD_Form->_vars['email']) ? $HD_Form->_vars['email'] : null;
-	}
 	$HD_Form -> AddEditElement (gettext("EMAIL"),
 				   "email",
 				   '$value',

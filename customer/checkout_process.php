@@ -409,12 +409,12 @@ $item_name = (empty($item_name))?(empty($LMI_PAYMENT_DESC)?$transaction_type:$LM
 
 $Query = "INSERT INTO cc_payments ( customers_id, customers_name, customers_email_address, item_name, item_id, item_quantity, payment_method, cc_type, cc_owner," .
 			" cc_number, cc_expires, orders_status, last_modified, date_purchased, orders_date_finished, orders_amount, currency, currency_value) VALUES (" .
-			" '".$transaction_data[0][1]."', '".$customer_info[3]." ".$customer_info[2]."', '".$customer_info["email"]."', '$transaction_type', '".
-			$customer_info[0]."', 1, '$pmodule', '".$_SESSION["p_cardtype"]."', '".$transaction_data[0][5]."', '".$transaction_data[0][6]."', '".
-			$transaction_data[0][7]."', '".$OrderStatus."', '".$nowDate."', '".$nowDate."', '".$nowDate."', ".$amount_paid.", '".$currCurrency."', '".
-			$currencyObject -> get_value($currCurrency)."' )";
+			"?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 write_log(LOGFILE_EPAYMENT, basename(__FILE__).' line:'.__LINE__." - QUERY = $Query");
-$result = $DBHandle_max -> Execute($Query);
+$result = $DBHandle_max->Execute($Query, array($transaction_data[0][1], $customer_info[3]." ".$customer_info[2],
+	$customer_info["email"], $transaction_type, $customer_info[0], $pmodule, isset($_SESSION["p_cardtype"]) ? $_SESSION["p_cardtype"] : '',
+	(string)$transaction_data[0][5], (string)$transaction_data[0][6], (string)$transaction_data[0][7], $OrderStatus,
+	$nowDate, $nowDate, $nowDate, $amount_paid, $currCurrency, $currencyObject->get_value($currCurrency)));
 if ($payment_transaction_claimed && !$result) {
 	write_log(LOGFILE_EPAYMENT, 'Payment write failed; requires review, transactionID=' . $transactionID);
 	http_response_code(500);
@@ -618,7 +618,7 @@ if ( ($OrderStatus == 0) && ($pmodule=='iridium')) {
 write_log(LOGFILE_EPAYMENT, basename(__FILE__).' line:'.__LINE__." - transactionID=$transactionID"." EPAYMENT ORDER STATUS  = ".$statusmessage);
 
 // CHECK IF THE EMAIL ADDRESS IS CORRECT
-if (preg_match("/^[_A-Za-z0-9-]+(\\.[_A-Za-z0-9-]+)*@[A-Za-z0-9]+(\\.[A-Za-z0-9]+)*(\\.[A-Za-z]{2,})$/i", $customer_info["email"])) {
+if (a2b_valid_card_email($customer_info["email"])) {
 
 	// FIND THE TEMPLATE APPROPRIATE
 

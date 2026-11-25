@@ -102,7 +102,7 @@ if (!isset($_SESSION['pr_login']) || !isset($_SESSION['pr_password']) || !isset(
 
 		$DBHandle  = DbConnect();
 		$pr_login = a2b_getpost_scalar('pr_login', $has_login);
-		$pr_password = a2b_getpost_scalar('pr_password', $has_password);
+		$pr_password = a2b_getpost_scalar('pr_password', $has_password, null, false);
 		if ($FG_DEBUG == 1) echo "<br>1. ".$pr_login." - ".$pr_password;
 		
 		$return = login ($pr_login, $pr_password);
@@ -194,7 +194,7 @@ function login ($user, $pass)
 	$QUERY = "SELECT cc.username, cc.credit, cc.status, cc.id, cc.id_didgroup, cc.tariff, cc.vat, IF(CONCAT(cc.id_timezone+0) = cc.id_timezone, ct.gmtoffset, 0), cc.voicemail_permitted, cc.voicemail_activated, cc_card_group.users_perms, " .
 			 "cc.currency, cc.email, cc.margin_diller, IF(CONCAT(cc.id_timezone+0) = cc.id_timezone, IF(ct.gmttime='GMT', ct.gmttime, SUBSTRING(ct.gmttime,4,6)), SUBSTRING_INDEX(cc.id_timezone, ';', -1)), cc.dillertariffs, cc.dillergroups, cc.paypal, simultaccess " .
 			 "FROM cc_card cc LEFT JOIN cc_timezone AS ct ON ct.id = cc.id_timezone LEFT JOIN cc_card_group ON cc_card_group.id=cc.id_group " .
-			 "WHERE (cc.email = ? OR cc.useralias = ?) AND cc.uipass = ?";
+			 "WHERE (cc.email = ? OR cc.useralias = ?) AND BINARY cc.uipass = ?";
 			 
 	$res = $DBHandle -> Execute($QUERY, array($user, $user, $pass));
 	

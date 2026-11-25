@@ -49,10 +49,14 @@ if (!$A2B->config["signup"]['enable_signup'] && !has_rights(ACX_DISTRIBUTION)) {
 }
 
 $signup_email = isset($_SESSION['oidc_signup_email']) ? $_SESSION['oidc_signup_email'] : null;
+$signup_id = isset($_SESSION['id_signup']) ? (int)$_SESSION['id_signup'] : null;
+$external_signup = !has_rights(ACX_ACCESS) && isset($_SESSION['oidc_signup_card'])
+    && $_SESSION['oidc_signup_card'] === $signup_id;
 $resend = isset($_GET['resend']);
 if ($resend) {
     header('Cache-Control: no-store');
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || has_rights(ACX_ACCESS) || !isset($_POST['email']) || $_POST['email'] !== $signup_email) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || has_rights(ACX_ACCESS) || $signup_id === null
+        || !isset($_POST['email']) || $_POST['email'] !== $signup_email) {
         sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
     }
     try {
@@ -60,6 +64,10 @@ if ($resend) {
     } catch (RuntimeException $e) {
         sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
     }
+    // A second form submission can arrive before the initial confirmation.
+    if ($external_signup) sendForgot(9, gettext('Wait for answer, please.'));
+} elseif ($signup_email !== null && !$external_signup) {
+    sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
 }
 
 $dealer_signup_popup = has_rights(ACX_DISTRIBUTION) && isset($_SESSION['dealer_signup_popup'])
@@ -67,7 +75,7 @@ $dealer_signup_popup = has_rights(ACX_DISTRIBUTION) && isset($_SESSION['dealer_s
     && $_SESSION['dealer_signup_popup']['customer_id'] === (int)$_SESSION['id_signup']
     && $_SESSION['dealer_signup_popup']['dealer_id'] === (int)$_SESSION['card_id'];
 
-if (!isset ($_SESSION["date_mail"]) || (time() - $_SESSION["date_mail"]) > 60) {
+if (!isset ($_SESSION["date_mail"]) || (time() - $_SESSION["date_mail"]) >= 60) {
 	$_SESSION["date_mail"] = time();
 } else {
 	if ($signup_email !== null) sendForgot($resend ? 6 : 9, gettext('Please wait 1 minute before making any other request!'));
@@ -85,8 +93,6 @@ $FG_DEBUG = 0;
 $DBHandle = DbConnect();
 
 $lang_code = $_SESSION["language_code"];
-$external_signup = !has_rights(ACX_ACCESS) && isset($_SESSION['oidc_signup_card'])
-    && $_SESSION['oidc_signup_card'] === (int)$_SESSION['id_signup'];
 //echo "id_signup       = ".$_SESSION["id_signup"]."<br>";
 //echo "language_code   = ".$_SESSION["language_code"]."<br>";
 //echo "language        = ".$language."<br>";
@@ -118,33 +124,40 @@ if ($FG_DEBUG == 1)
 
 $needs_email_activation = (int)$status === 3;
 if ($resend && !$needs_email_activation) {
+    unset($_SESSION['id_signup']);
     sendForgot(5, (int)$status === 2 ? gettext('Your account is awaiting administrator approval.')
         : gettext('Your account has been created. Please sign in to continue.'));
 }
 $mailtype = $needs_email_activation ? Mail::$TYPE_SIGNUP : Mail::$TYPE_SIGNUPCONFIRM;
+$mail_error = null;
 try {
 	$mail = new Mail($mailtype, $_SESSION["id_signup"], $lang_code);
+} catch (A2bMailConfigurationException $e) {
+    $mail_error = $e->getMessage();
+    if ($signup_email === null) sendForgot(7, $mail_error);
 } catch (A2bMailException $e) {
 	echo "<br>" . gettext("Error : No email Template Found");
 	exit ();
 }
 
-// Keep the registration recipient with id_signup, including repeat requests for this confirmation.
-if ((isset($_SESSION['oidc_signup_card']) || $signup_email !== null) && $mail->getToEmail() !== $signup_email) {
-    sendForgot(7, gettext('Your account has been created. Please sign in to continue.'));
-}
-
-try {
-	$mail->send();
+if ($mail_error === null) {
+    // Keep the registration recipient with id_signup, including repeat requests for this confirmation.
+    if ((isset($_SESSION['oidc_signup_card']) || $signup_email !== null) && $mail->getToEmail() !== $signup_email) {
+        sendForgot(7, gettext('Your account has been created. Please sign in to continue.'));
+    }
+    try {
+        $mail->send();
 //	if ($external_signup) {
 //		$mail->setTitle("NEW ACCOUNT CREATED : " . $mail->getTitle());
 //		$mail->send(ADMIN_EMAIL);
 //	}
-} catch (A2bMailException $e) {
-    $error_msg = $e->getMessage();
+    } catch (A2bMailException $e) {
+        $mail_error = gettext('Mail sender error.<br>Try again please.');
+    }
 }
 unset($_SESSION['oidc_signup_card']);
 
+$email_html = htmlspecialchars($email, ENT_QUOTES, 'UTF-8');
 if (!has_rights(ACX_DISTRIBUTION)) {
     $external_warning = '';
     if (!empty($_SESSION['oidc_signup_link_failed'])) {
@@ -155,24 +168,27 @@ if (!has_rights(ACX_DISTRIBUTION)) {
         $provider_enabled = $external_signup && isset($_SESSION['oidc_signup_provider'])
             && CustomerOidc::enabled($A2B->config, $_SESSION['oidc_signup_provider']);
         unset($_SESSION['oidc_signup_provider']);
+        // Only a failed activation email leaves this registration open for a POST retry.
+        if ($needs_email_activation && $mail_error !== null) {
+            sendForgot(6, $mail_error . '<br>' . gettext('Please wait 1 minute before making any other request!') . $external_warning);
+        }
+        unset($_SESSION['id_signup']);
         if ($needs_email_activation) {
-            if (isset($error_msg)) sendForgot(6, gettext('Mail sender error.<br>Try again please.') . '<br>'
-                . gettext('Please wait 1 minute before making any other request!') . $external_warning);
             sendForgot(5, gettext('An activation email has been sent to') . ' <b>' . htmlspecialchars($signup_email, ENT_QUOTES, 'UTF-8') . '</b>' . $external_warning);
         }
         if ((int)$status === 2) {
             sendForgot(5, gettext('Your account is awaiting administrator approval.') . $external_warning);
         }
-        if (!$provider_enabled || !customer_external_login((int)$_SESSION['id_signup'])) {
+        if (!$provider_enabled || !customer_external_login($signup_id)) {
             sendForgot(7, gettext('Your account has been created. Please sign in to continue.'));
         }
         sendForgot(5, htmlspecialchars($list[0][2], ENT_QUOTES, 'UTF-8') . ', ' . gettext('Thank you for registering with us !') . $external_warning .
             '<a class="btn-submit btn-account" href="userinfo">' . gettext('Go to my account') . '</a>');
     }
     if ($needs_email_activation){
-	sendForgot(5,$list[0][2].", ".gettext("thank you for registering with us!")."<br>".gettext("An activation email has been sent to")." <b>".$list[0][3]."</b>".$external_warning."<br><br>".gettext("You can now close this tab."),$list[0][6],$list[0][4]);
+	sendForgot(5,$list[0][2].", ".gettext("thank you for registering with us!")."<br>".gettext("An activation email has been sent to")." <b>".$email_html."</b>".$external_warning."<br><br>".gettext("You can now close this tab."),$list[0][6],$list[0][4]);
     } else {
-	sendForgot(5,$list[0][2].", ".gettext("Thank you for registering with us !")." ".gettext("An email confirming your information has been sent to")." <b>".$list[0][3]."</b><br><br>".
+	sendForgot(5,$list[0][2].", ".gettext("Thank you for registering with us !")." ".gettext("An email confirming your information has been sent to")." <b>".$email_html."</b><br><br>".
 	    gettext("Your cardnumber is ")."<b><font color=\"#00AA00\">".$list[0][0]."</font></b><br><br><u>".gettext("To login to your account :")."</u><br>".
 	    gettext("Your card alias (login) is ")." <b><font color=\"#00AA00\">".$list[0][6]."</font></b><br>".gettext("Your password is ")."<b><font color=\"#00AA00\">".$list[0][4]."</font></b>".$external_warning."<br><br>".gettext("You can now close this tab."),$list[0][6],$list[0][4]);
     }
@@ -191,10 +207,10 @@ if ($dealer_signup_popup) echo '<div class="msg_success" role="status" style="co
 	<br/><br/>
 	<?php if ($needs_email_activation){
 			echo $list[0][2]; ?> <?php echo $list[0][1]; ?>, <?php echo gettext("thank you for registering with us!");?><br>
-		  <?php echo gettext("An activation email has been sent to"); ?> <b><?php echo $list[0][3]; ?></b><br><br>	  
+		  <?php echo gettext("An activation email has been sent to"); ?> <b><?php echo $email_html; ?></b><br><br>
 	<?php }elseif (has_rights(ACX_DISTRIBUTION)){
 			echo gettext("Your new customer was registered successfully");?><br>
-		  <?php echo gettext("An email confirming registration information has been sent to customer to"); ?>&nbsp;<b><?php echo $list[0][3]; ?></b><br><br>
+		  <?php echo gettext("An email confirming registration information has been sent to customer to"); ?>&nbsp;<b><?php echo $email_html; ?></b><br><br>
 			<h3>
 			  <?php echo gettext("Cardnumber of ").$list[0][2]; ?> <?php echo $list[0][1] . gettext(" is "); ?> <b><font color="#00AA00"><?php echo $list[0][0]; ?></font></b><br><br><br><u>
 			  <?php echo gettext("To login to account :"); ?></u><br>
@@ -204,7 +220,7 @@ if ($dealer_signup_popup) echo '<div class="msg_success" role="status" style="co
 			<?php if (!$dealer_signup_popup) { ?><script type="text/javascript">window.opener.location.reload();</script><?php } ?>
 	<?php }else {
 			echo $list[0][2]; ?> <?php echo $list[0][1]; ?>, <?php echo gettext("Thank you for registering with us !");?><br>
-		  <?php echo gettext("An email confirming your information has been sent to"); ?> <b><?php echo $list[0][3]; ?></b><br><br>
+		  <?php echo gettext("An email confirming your information has been sent to"); ?> <b><?php echo $email_html; ?></b><br><br>
 			<h3>
 			  <?php echo gettext("Your cardnumber is "); ?> <b><font color="#00AA00"><?php echo $list[0][0]; ?></font></b><br><br><br><u>
 			  <?php echo gettext("To login to your account :"); ?></u><br>

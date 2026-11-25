@@ -39,14 +39,15 @@
 include ("lib/customer.defines.php");
 include ("lib/customer.smarty.php");
 
-getpost_ifset(array ('pr_email', 'action'));
+getpost_ifset('action');
+$pr_email = a2b_getpost_scalar('pr_email', $has_email);
 
 $FG_DEBUG = 0;
 $error = 0; //$error = 0 No Error; $error=1 No such User; $error = 2 Wrong Action
 $show_message = false;
 $login_message = "";
 
-if (isset ($pr_email) && isset ($action)) {
+if ($has_email && a2b_valid_card_email($pr_email) && isset($action)) {
 	if ($action == "email") {
 
 		if (!isset ($_SESSION["date_forgot"]) || (time() - $_SESSION["date_forgot"]) > 60) {
@@ -58,9 +59,9 @@ if (isset ($pr_email) && isset ($action)) {
 		}
 		$show_message = true;
 		$DBHandle = DbConnect();
-		$QUERY = "SELECT id,username, lastname, firstname, email, uipass, useralias FROM cc_card WHERE email='" . $pr_email . "' ";
+		$QUERY = "SELECT id,username, lastname, firstname, email, uipass, useralias FROM cc_card WHERE BINARY email=?";
 
-		$res = $DBHandle->Execute($QUERY);
+		$res = $DBHandle->Execute($QUERY, array($pr_email));
 		$num = 0;
 		if ($res)
 			$num = $res->RecordCount();
@@ -80,6 +81,7 @@ if (isset ($pr_email) && isset ($action)) {
 					echo "<br># $username, $lastname, $firstname, $email, $uipass, $credit, $cardalias #</br>";
 				try {
 					$mail = new Mail(Mail :: $TYPE_FORGETPASSWORD, $id_card);
+					if ($mail->getToEmail() !== $pr_email) throw new A2bMailException('The recipient has changed');
 					$mail -> send();
 				} catch (A2bMailException $e) {
 					echo "<br>" . gettext("Error : Mail sender");

@@ -291,13 +291,14 @@ function loadtmpl(){
 		    	$link_to_customer = CUSTOMER_UI_URL;
 		    	if($nb_customer==1)
 			{	
-				echo "<input type=\"hidden\" name=\"id\" value=".$_REQUEST['id'].">";
+				echo '<input type="hidden" name="id" value="'.(!empty($_REQUEST['id']) ? (int)$_REQUEST['id'] : '').'">';
 			}
 		    	if(is_array($list_customer)){
 					for($key=0; $key < $nb_customer && $key <= 100; $key++){
-						echo "<a href=A2B_entity_card.php?form_action=ask-edit&id=".$list_customer[$key]['id']." target=\"_blank\">".$list_customer[$key][1]."</a>";
+						$email_html = htmlspecialchars($list_customer[$key][1], ENT_QUOTES, 'UTF-8');
+						echo '<a href="A2B_entity_card.php?form_action=ask-edit&amp;id='.(int)$list_customer[$key]['id'].'" target="_blank">'.$email_html.'</a>';
 						if ($key + 1 != $nb_customer) echo ", ";
-							echo "<input type=\"hidden\" name=\"hd_email[]\" value=".$list_customer[$key][1].">";
+						echo '<input type="hidden" name="hd_email[]" value="'.$email_html.'">';
 						if ($key == 100) {
 							echo "<br><a href=\"A2B_entity_card.php?atmenu=card&stitle=Customers_Card&section=1\" target=\"_blank\">".gettext("Click on list customer to see them all")."</a>";
 						}

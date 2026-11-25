@@ -99,7 +99,7 @@ class Logger
 		$table_log -> SQLExec($DB_Handle, $QUERY);
 	}
 **/
-	function insertLog_Update($userID, $logLevel, $actionPerformed, $description, $tableName, $ipAddress, $pageName, $param_update, $agent=0)
+	function insertLog_Update($userID, $logLevel, $actionPerformed, $description, $tableName, $ipAddress, $pageName, $param_update, $agent=0, $email=null)
 	{
 		$DB_Handle = DBConnect();
 		$table_log = new Table();
@@ -112,21 +112,17 @@ class Logger
 		}
 		$description = str_replace("'", "", $description);
 		$str_submitted_fields = explode(',', $param_update);
-		$num_records = count($str_submitted_fields);
-		for($num = 0; $num < $num_records; $num++)
-		{
-			$str_name_value_pair .= str_replace("'","",$str_submitted_fields[$num]);
-			if($num != $num_records -1)
-			{
-				$str_name_value_pair .= "|";
-			}
+		foreach ($str_submitted_fields as $index => $field) {
+			$str_submitted_fields[$index] = $email !== null && trim($field) === 'email = ?'
+				? 'email = '.$email : stripslashes(str_replace("'", "", $field));
 		}
 		$QUERY = "INSERT INTO cc_system_log (iduser, loglevel, action, description, tablename, pagename, ipaddress, data, agent) ";
-		$QUERY .= " VALUES('".$userID."','".$logLevel."','".$actionPerformed."','".$description."','".$tableName."','".$pageName."','".$ipAddress."','".$str_name_value_pair."','".$agent."')";
+		$QUERY .= "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
 		
 		if ($this -> do_debug) echo $QUERY;
 
-		$table_log -> SQLExec($DB_Handle, $QUERY);		
+		$table_log->SQLExec($DB_Handle, $QUERY, 0, 0, array($userID, $logLevel, $actionPerformed, $description,
+			$tableName, $pageName, $ipAddress, implode('|', $str_submitted_fields), $agent));
 	}	
 	
 	function insertLog($userID, $logLevel, $actionPerformed, $description, $tableName, $ipAddress, $pageName, $data='', $agent=0)

@@ -132,7 +132,7 @@ if ($has_pr_email && isset ($action)) {
 		    }
 		    sendForgot(7,gettext("Please provide your valid email address<br>to get your login information"));
 		}
-		$QUERY = "SELECT id, username, lastname, firstname, email, uipass, useralias FROM cc_card WHERE email=?";
+		$QUERY = "SELECT id, username, lastname, firstname, email, uipass, useralias FROM cc_card WHERE BINARY email=?";
 		$res = $DBHandle->Execute($QUERY, array($pr_email));
 		$num = 0;
 		if ($res)
@@ -147,6 +147,7 @@ if ($has_pr_email && isset ($action)) {
 			list ($id_card, $username, $lastname, $firstname, $email, $uipass, $cardalias) = $recordset;
 			try {
 				$mail = new Mail(Mail :: $TYPE_FORGETPASSWORD, $id_card);
+				if ($mail->getToEmail() !== $pr_email) throw new A2bMailException('The recipient has changed');
 				$mail -> replaceInEmail(Mail::$CUSTOMER_INTERFACE, CUSTOMER_INTERFACE_URL);
 				$mail -> send();
 			} catch (A2bMailException $e) {

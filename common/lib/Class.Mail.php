@@ -36,6 +36,9 @@
 class A2bMailException extends Exception {
 }
 
+class A2bMailConfigurationException extends A2bMailException {
+}
+
 class Mail {
 
 	private $id_card;
@@ -206,7 +209,11 @@ class Mail {
 				$msg = $mail_tmpl['messagetext'];
 				if ($type === self::$TYPE_SIGNUP && strpos((string)$msg, '$urlcustomerinterface$') !== false) {
 					global $A2B;
-					$portal = rtrim($A2B->config['signup']['urlcustomerinterface'], '/');
+					require_once __DIR__ . '/customer.email-login.php';
+					$portal = CustomerEmailLogin::portalUrl($A2B->config['signup']['urlcustomerinterface']);
+					if ($portal === false) {
+						throw new A2bMailConfigurationException(gettext('The customer portal URL must use HTTPS to send an activation email.'));
+					}
 					$msg = str_replace('$urlcustomerinterface$', htmlspecialchars($portal, ENT_QUOTES, 'UTF-8'), $msg);
 				} elseif ($type === self::$TYPE_SIGNUPCONFIRM) {
 					$this->linkMarker = self::$CUSTOMER_FAST_SIGNIN;

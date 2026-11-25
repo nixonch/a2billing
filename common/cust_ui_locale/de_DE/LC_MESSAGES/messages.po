@@ -36,13 +36,17 @@ msgstr "Zustimmen"
 msgid "Forgot your password?"
 msgstr "Passwort vergessen?"
 
-#: index.php
+#: index.php signup_confirmation.php
 msgid "Please wait 1 minute before making any other request!"
-msgstr "Bitte warten Sie 1 Minute, bevor sie nochmals auf Passwort vergessen drücken!"
+msgstr "Ein neuer Versuch ist nach einer Minute möglich."
 
-#: index.php
+#: index.php signup_confirmation.php
 msgid "Mail sender error.<br>Try again please."
-msgstr "Fehler: Kein E-Mail-Template gefunden"
+msgstr "Die E-Mail konnte nicht gesendet werden.<br>Bitte versuchen Sie es erneut."
+
+#: lib/Class.Mail.php
+msgid "The customer portal URL must use HTTPS to send an activation email."
+msgstr "Die Aktivierungs-E-Mail kann nur gesendet werden, wenn die Adresse des Kundenportals HTTPS verwendet."
 
 #: index.php
 msgid "Your login information email<br>has been sent to you."

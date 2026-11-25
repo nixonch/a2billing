@@ -66,7 +66,7 @@
 		    <input type="hidden" name="currency_code" value="<?php echo strtoupper(BASE_CURRENCY);?>">
 		    <input type="hidden" name="charset" value="UTF-8">
 		    <input type="hidden" name="lc" value="<?php echo LANG?>">
-		    <input type="hidden" name="email" value="<?php echo $customer_info['email']?>">
+		    <input type="hidden" name="email" value="<?php echo htmlspecialchars($customer_info['email'], ENT_QUOTES, 'UTF-8'); ?>">
 		    <input type="hidden" name="no_shipping" value="1">
 		    <input type="hidden" name="no_note" value="1">
 		    <input type="hidden" name="notify_url" value="<?php echo $link?>">

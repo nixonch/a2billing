@@ -929,7 +929,12 @@ class FormHandler
 	private function displayTextInput($field, $stored, $redisplay = false)
 	{
 		if ($field === 'email') {
-			$value = $redisplay && isset($this->_vars[$field]) ? $this->_vars[$field] : $stored;
+			$value = $stored;
+			if ($redisplay && isset($this->_vars[$field])) {
+				$value = $this->_vars[$field];
+			} elseif (!array_key_exists($field, $this->FG_EDITION_BOUND_VALUES)) {
+				$value = stripslashes((string)$stored);
+			}
 			return CustomerInput::html(is_string($value) ? $value : '');
 		}
 		return $redisplay ? $this->displayInput($this->_processed[$field], true)
@@ -1213,6 +1218,12 @@ class FormHandler
 		}
 		if($field_enabled==true)
 		{		
+			if ($fieldname === 'email' && in_array($this->FG_TABLE_NAME, array('cc_card', 'cc_fax'), true)) {
+				// Both columns store the mailbox verbatim. Other forms still store legacy escaping.
+				$email = isset($this->_vars['email']) ? $this->_vars['email'] : null;
+				$this->FG_ADDITION_BOUND_VALUES['email'] = $email === null ? '' : $email;
+				$this->FG_EDITION_BOUND_VALUES['email'] = $email;
+			}
 			$cur = count($this->FG_TABLE_EDITION);
 			$this->FG_TABLE_EDITION[$cur] = array ( $displayname, $fieldname, $defaultvalue, $fieldtype, $fieldproperty, $regexpr_nb, $error_message,
 							$type_selectfield, $lie_tablename, $lie_tablefield, $lie_clause, $listname, $displayformat_selectfield, (string)$check_emptyvalue,
@@ -1675,22 +1686,14 @@ class FormHandler
 			}
 
 			// RETRIEVE THE CONTENT OF THE SEARCH SESSION AND
-			if (isset($_SESSION[$this->FG_FILTER_SEARCH_SESSION_NAME]) && strlen($_SESSION[$this->FG_FILTER_SEARCH_SESSION_NAME])>5 && ($processed['posted_search'] != 1 )){
-				$element_arr = preg_split("/\|/", $_SESSION[$this->FG_FILTER_SEARCH_SESSION_NAME]);
-				foreach ($element_arr as $val_element_arr){
-					$pos = strpos($val_element_arr, '=');
-					if ($pos !== false) {
-						$entity_name = substr($val_element_arr,0,$pos);
-						$entity_value = substr($val_element_arr,$pos+1);
-						$this->_processed[$entity_name]=$entity_value;
-					}
-				}
-			}
-			
 			if (($processed['posted_search'] != 1 && isset($_SESSION[$this->FG_FILTER_SEARCH_SESSION_NAME]) && strlen($_SESSION[$this->FG_FILTER_SEARCH_SESSION_NAME])>10 )){
 				$arr_session_var = preg_split("/\|/", $_SESSION[$this->FG_FILTER_SEARCH_SESSION_NAME]);
 				foreach ($arr_session_var as $arr_val){
-					list($namevar,$valuevar) = preg_split("/=/", $arr_val);
+					list($namevar,$valuevar) = explode('=', $arr_val, 2);
+					if ($namevar === 'encoded_email' && $this->FG_TABLE_NAME === 'cc_card') {
+						$namevar = 'email';
+						$valuevar = addslashes(rawurldecode($valuevar));
+					}
 					$this->_processed[$namevar]=$valuevar;
 					$processed[$namevar]=$valuevar;
 					$_POST[$namevar]=$valuevar;
@@ -1718,7 +1721,21 @@ class FormHandler
 				$search_parameters .= "|tostatsmonth_sday_bis={$processed['tostatsmonth_sday_bis']}";
 				
 				foreach ($this->FG_FILTER_SEARCH_FORM_1C as $r){							
-					$search_parameters .= "|$r[1]=".$processed[$r[1]]."|$r[2]=".$processed[$r[2]];
+					if ($r[1] === 'email' && $this->FG_TABLE_NAME === 'cc_card') {
+						if (!empty($this->_vars['posted_search']) && isset($this->_vars['email'])) {
+							if (!is_string($this->_vars['email'])) CustomerInput::fail('email');
+							$email = trim($this->_vars['email']);
+							$this->_processed['email'] = addslashes($email);
+						} else {
+							$email = isset($processed['email']) ? stripslashes($processed['email']) : '';
+						}
+						// A mailbox can contain both separators used by the legacy filter session.
+						$search_parameters .= '|encoded_email='.rawurlencode($email);
+						$processed['email'] = $this->DBHandle->addQ($email);
+					} else {
+						$search_parameters .= "|$r[1]=".$processed[$r[1]];
+					}
+					$search_parameters .= "|$r[2]=".$processed[$r[2]];
 					$SQLcmd = $this->do_field($SQLcmd, $r[1],0,$processed);
 				}
 				
@@ -1855,7 +1872,15 @@ class FormHandler
 					// NO MULTIPLE SELECT
 					
 					// CHECK ACCORDING TO THE REGULAR EXPRESSION DEFINED	
-					if (is_numeric($regexp) && !(strtoupper(substr($this->FG_TABLE_ADITION[$i][13],0,2))=="NO" && $processed[$fields_name]=="")) {					
+					if ($fields_name === 'email' && array_key_exists('email', $this->FG_ADDITION_BOUND_VALUES)) {
+						$email = $this->FG_ADDITION_BOUND_VALUES['email'];
+						$this->FG_fit_expression[$i] = ($email === '' && $this->FG_TABLE_ADITION[$i][13] === 'NO') || a2b_valid_card_email($email);
+						if (!$this->FG_fit_expression[$i]) {
+							$this->VALID_SQL_REG_EXP = false;
+							$form_action = "ask-add";
+							continue;
+						}
+					} elseif (is_numeric($regexp) && !(strtoupper(substr($this->FG_TABLE_ADITION[$i][13],0,2))=="NO" && $processed[$fields_name]=="")) {
 						$this-> FG_fit_expression[$i] = preg_match ('/'.$this->FG_regular[$regexp][0].'/' , $processed[$fields_name]);								
 						if ($this->FG_DEBUG == 1)  echo "<br>->  $fields_name => ".$this->FG_regular[$regexp][0]." , ".$processed[$fields_name];
 						if (!$this-> FG_fit_expression[$i]){
@@ -2043,7 +2068,7 @@ class FormHandler
 					}
 					if ($fields_name === 'email' && array_key_exists('email', $this->FG_EDITION_BOUND_VALUES)) {
 						$email = $this->FG_EDITION_BOUND_VALUES['email'];
-						$this->FG_fit_expression[$i] = $email === '' || a2b_valid_card_email($email);
+						$this->FG_fit_expression[$i] = ($email === '' && $this->FG_TABLE_EDITION[$i][13] === 'NO') || a2b_valid_card_email($email);
 					} elseif ($regexp != "" && $regexp != "check_select" && !(strtoupper(substr($this->FG_TABLE_ADITION[$i][13],0,2))=="NO" && $processed[$fields_name]=="") ) {
 						$this-> FG_fit_expression[$i] = preg_match ('/'.$regexp.'/' , $processed[$fields_name]);
 						if ($this->FG_DEBUG == 1)  echo "<br>-> $i)  ".$regexp." , ".$processed[$fields_name];
@@ -2157,8 +2182,10 @@ class FormHandler
 			}
 			$agent  = (isset($_SESSION["card_id"])) ? 2 : 0 ;
 			$idcust = ($agent) ? $_SESSION["card_id"]:$_SESSION["admin_id"];
-			if($this -> FG_ENABLE_LOG == 1) {
-				$this -> logger -> insertLog_Update($idcust, 3, strtoupper($this->FG_INSTANCE_NAME)." IS UPDATED", "A RECORD IS UPDATED, EDITION CLAUSE USED IS ".$this->FG_EDITION_CLAUSE, $this->FG_TABLE_NAME, $_SERVER['REMOTE_ADDR'], $_SERVER['REQUEST_URI'], $param_update, $agent);
+			if ($this->FG_ENABLE_LOG && $this->VALID_SQL_REG_EXP && $this->RESULT_QUERY) {
+				$email = $this->FG_TABLE_NAME === 'cc_card' && isset($this->FG_EDITION_BOUND_VALUES['email'])
+					? $this->FG_EDITION_BOUND_VALUES['email'] : null;
+				$this -> logger -> insertLog_Update($idcust, 3, strtoupper($this->FG_INSTANCE_NAME)." IS UPDATED", "A RECORD IS UPDATED, EDITION CLAUSE USED IS ".$this->FG_EDITION_CLAUSE, $this->FG_TABLE_NAME, $_SERVER['REMOTE_ADDR'], $_SERVER['REQUEST_URI'], $param_update, $agent, $email);
 			}
 			$pageName = explode('?', basename($_SERVER['REQUEST_URI']));
 			$_SESSION["last_page"] = array_shift($pageName);
