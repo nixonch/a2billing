@@ -37,6 +37,12 @@ include ("./lib/customer.module.access.php");
 include ("./lib/Form/Class.FormHandler.inc.php");
 require_once __DIR__ . '/../common/lib/customer.oidc.php';
 
+function sendForgot($error,$forgotString) {
+    header("Content-type: text/xml");
+    echo "<response><error>$error</error><forgotString><![CDATA[$forgotString]]></forgotString></response>";
+    die();
+}
+
 // Dealer-created customers always use the original registration flow.
 $dealer_signup = has_rights(ACX_DISTRIBUTION);
 if (!$dealer_signup) {
@@ -47,11 +53,24 @@ if (!$dealer_signup) {
     $_POST = array_intersect_key($_POST, array_flip(array('form_action', 'fullname', 'email', 'country', 'id_timezone', 'external', 'csrf')));
     $_GET = array();
 }
-$external_signup = !has_rights(ACX_ACCESS) &&
-    isset($_POST['external']) && $_POST['external'] === '1';
-$external_identity = $external_signup ? CustomerOidc::pending($A2B->config) : null;
+$external_signup = !has_rights(ACX_ACCESS) && isset($_POST['external']);
 if ($external_signup) {
     header('Cache-Control: no-store');
+    $external_identity = CustomerOidc::pending($A2B->config, $_POST['external']);
+    if (!$external_identity) {
+        sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
+    }
+    if (empty($external_identity['email_verified'])) {
+        sendForgot(7, gettext('The service did not provide a verified email address. Use regular registration or another external account.'));
+    }
+    $signup_email = $external_identity['email'];
+    if (!isset($_POST['email']) || $_POST['email'] !== $signup_email) {
+        sendForgot(7, gettext('Use the email address confirmed by the service, or use regular registration with a different email address.'));
+    }
+    // cc_card.email holds 70 characters. The mail transport treats commas as recipient separators.
+    if (strlen($signup_email) > 70 || strpos($signup_email, ',') !== false || !filter_var($signup_email, FILTER_VALIDATE_EMAIL)) {
+        sendForgot(7, gettext('Registration requires a single valid email address of up to 70 characters. Choose another external account or register with a different address.'));
+    }
 }
 
 if (!isset ($form_action))
@@ -63,15 +82,6 @@ if (!isset ($action))
 
 include ("./form_data/FG_var_signup.inc");
 include ("./lib/customer.smarty.php");
-if ($external_signup && !$external_identity) {
-    sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
-}
-if ($external_signup && empty($external_identity['email_verified'])) {
-    sendForgot(7, gettext('The service did not provide a verified email address. Use regular registration or another external account.'));
-}
-if ($external_signup && $email !== $external_identity['email']) {
-    sendForgot(7, gettext('Use the email address confirmed by the service, or use regular registration with a different email address.'));
-}
 
 if (!($A2B->config["signup"]['enable_signup'] && $countryregion['country_name']!='China' && !$_SESSION['card_id']) && !has_rights(ACX_DISTRIBUTION)) {
 	Header ("HTTP/1.0 401 Unauthorized");
@@ -94,13 +104,13 @@ $external_lock = null;
 if ($external_signup) {
     try {
         CustomerOidc::checkCsrf(isset($_POST['csrf']) ? $_POST['csrf'] : null);
-        if (!is_string($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Invalid email address');
         $external_lock = 'oidc:' . substr(hash('sha256', $external_identity['issuer'] . "\0" . $external_identity['subject']), 0, 59);
         $lock = $HD_Form->DBHandle->Execute('SELECT GET_LOCK(?, 0)', array($external_lock));
         if (!$lock || !($locked = $lock->fetchRow()) || (int)$locked[0] !== 1) throw new RuntimeException('Registration in progress');
         if (CustomerOidc::findCard($HD_Form->DBHandle, $external_identity)) throw new RuntimeException('Identity already registered');
-        $existing = $HD_Form->DBHandle->Execute('SELECT id FROM cc_card WHERE email=?', array($email));
+        $existing = $HD_Form->DBHandle->Execute('SELECT id FROM cc_card WHERE email=?', array($signup_email));
         if (!$existing || $existing->fetchRow()) throw new RuntimeException('Use the existing account to link this identity');
+        $HD_Form->FG_ADDITION_BOUND_VALUES['email'] = $signup_email;
     } catch (Exception $error) {
         if ($external_lock !== null) $HD_Form->DBHandle->Execute('SELECT RELEASE_LOCK(?)', array($external_lock));
         sendForgot(7, gettext('Registration could not continue. Choose a valid country and timezone. If you already have an account, sign in with your login and password and link the external account in settings.'));
@@ -120,10 +130,11 @@ if ($form_action == "add" && $HD_Form->is_add_saved()) {
 	$_SESSION["language_code"] = $language;
 	$_SESSION["cardnumber_signup"] = $maxi;
 	$_SESSION["id_signup"] = $HD_Form->RESULT_QUERY;
-	unset($_SESSION['oidc_signup_card'], $_SESSION['oidc_signup_provider']);
+	unset($_SESSION['oidc_signup_card'], $_SESSION['oidc_signup_provider'], $_SESSION['oidc_signup_email']);
 	if ($external_signup) {
 		$_SESSION['oidc_signup_card'] = (int)$HD_Form->RESULT_QUERY;
 		$_SESSION['oidc_signup_provider'] = $external_identity['provider'];
+		$_SESSION['oidc_signup_email'] = $signup_email;
 		unset($_SESSION['oidc_signup_link_failed']);
 		try {
 			CustomerOidc::link($HD_Form->DBHandle, $external_identity, $HD_Form->RESULT_QUERY);

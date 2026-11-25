@@ -4056,6 +4056,10 @@ msgid "Use the email address confirmed by the service, or use regular registrati
 msgstr "Скористайтеся адресою електронної пошти, підтвердженою сервісом, або зареєструйтеся звичайним способом з іншою адресою."
 
 #: signup.php
+msgid "Registration requires a single valid email address of up to 70 characters. Choose another external account or register with a different address."
+msgstr "Для реєстрації потрібна одна дійсна адреса електронної пошти завдовжки до 70 символів. Виберіть інший зовнішній обліковий запис або зареєструйтеся з іншою адресою."
+
+#: signup.php
 msgid "Registration could not be completed. Please check your details and try again."
 msgstr "Не вдалося завершити реєстрацію. Перевірте введені дані та повторіть спробу."
 

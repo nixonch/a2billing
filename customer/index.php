@@ -237,10 +237,13 @@ if ($signup_confirmed || $signin_notice !== '') {
     header('Cache-Control: no-store');
 }
 
-$external_signup = SIGNUPENABLE ? CustomerOidc::pending($A2B->config) : null;
+$signup = isset($_GET['signup']) ? $_GET['signup'] : '';
+$external_signup = SIGNUPENABLE ? CustomerOidc::pending($A2B->config, $signup, true) : null;
+$smarty->assign('show_signup', SIGNUPENABLE && $signup !== '');
 $smarty->assign('external_signup', $external_signup);
 if ($external_signup) {
     header('Cache-Control: no-store');
+    header('Referrer-Policy: no-referrer');
     $smarty->assign('external_signup_csrf', CustomerOidc::csrf());
 }
 

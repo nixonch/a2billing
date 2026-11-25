@@ -14,7 +14,7 @@ To link a provider manually, sign in as usual and open **MY PROFILE**. At the to
 
 ## Self-registration and settings
 
-The SIGN UP tab is the only entry point for self-registration. It sends a `POST` request to `signup` with `form_action=add`. The existing `fullname` field carries the first and last names. The other fields are `email`, `country` and `id_timezone`. External registration also sends the `external` flag and a CSRF token. The old `types` parameter no longer selects the form mode. Only users with the `ACX_DISTRIBUTION` reseller permission can access the extended registration form.
+The SIGN UP tab is the only entry point for self-registration. It sends a `POST` request to `signup` with `form_action=add`. The existing `fullname` field carries the first and last names. The other fields are `email`, `country` and `id_timezone`. The form opened on return from the provider also sends its identifier in `external` and a CSRF token. The server checks the identifier against the session before creating a card. Refreshing the page opens the ordinary SIGN UP form. The old `types` parameter no longer selects the form mode. Only users with the `ACX_DISTRIBUTION` reseller permission can access the extended registration form.
 
 A guest request cannot set the reseller, subscription, call plan, group, currency, balance, status or additional contact details. The old `signup_service.php` page, the redirect to it and the registration step that created a subscription have been removed. Self-registration still returns errors and completion messages in the existing XML format. Resellers still use the extended HTML form and see the result in the add-customer window.
 

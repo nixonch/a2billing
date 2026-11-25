@@ -372,6 +372,7 @@ class FormHandler
 	var $FG_QUERY_EDITION='';
 	var $FG_EDITION_BOUND_VALUES = array();
 	var $FG_QUERY_ADITION='';
+	var $FG_ADDITION_BOUND_VALUES = array();
 
 	
 	/**
@@ -1806,9 +1807,9 @@ class FormHandler
 		$this->addition_saved = false;
 		$this->RESULT_QUERY = false;
 		if (defined('CUSTOMER_INPUT')) CustomerInput::form($this, true);
-		$addition_parameters = defined('CUSTOMER_INPUT') ? array() : false;
+		$addition_parameters = (defined('CUSTOMER_INPUT') || $this->FG_ADDITION_BOUND_VALUES) ? array() : false;
 		
-		$processed = $this->getProcessed();  //$processed['firstname']
+		$processed = $this->FG_ADDITION_BOUND_VALUES + $this->getProcessed();
 		$this->VALID_SQL_REG_EXP = $res_funct = true;
 		
 		for($i=0; $i < $this->FG_NB_TABLE_ADITION; $i++) {
@@ -1939,7 +1940,7 @@ class FormHandler
 		if ($res_funct) {
 			$instance_table = new Table($this->FG_TABLE_NAME, $param_add_fields);
 			// CHECK IF WE HAD FOUND A SPLITABLE FIELD THEN WE MIGHT HAVE %TAGPREFIX%
-			if (strpos($param_add_value, '%TAGPREFIX%')) {
+			if (isset($splitable_value) && strpos($param_add_value, '%TAGPREFIX%')) {
 				foreach ($arr_value_to_import as $current_value) {
 					$param_add_value_replaced = str_replace("%TAGPREFIX%", $current_value, $param_add_value);				
 					$parameters = $addition_parameters === false ? false : str_replace('%TAGPREFIX%', $current_value, $addition_parameters);

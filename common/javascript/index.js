@@ -242,7 +242,8 @@ $('body').on('click', '.btn-review', function () {
 $(function() {
     $(".btn-signup").click(function() {
 	var warning = $("#warningsignup");
-	if(r_email.value=="" || !validateEmail(r_email.value))
+	var externalSignup = $('.form-signup input[name="external"]');
+	if (!externalSignup.length && (r_email.value=="" || !validateEmail(r_email.value)))
 	{
 	    clearTimeout(warningIDup);
 	    warning.html(emptyemail);
@@ -264,8 +265,8 @@ $(function() {
 	url = url.replace(/^\/+|\/+$/g, '');
 	url += '/signup';
 	var body = 'form_action=add&email='+encodeURIComponent(r_email.value)+'&fullname='+encodeURIComponent(fullname.value)+'&country='+encodeURIComponent(country.value)+'&id_timezone='+encodeURIComponent(id_timezone.value)+'&ui_language='+encodeURIComponent($('#ui_language').val());
-	if ($('.form-signup input[name="external"]').length) {
-	    body += '&external=1&csrf='+encodeURIComponent($('.form-signup input[name="csrf"]').val());
+	if (externalSignup.length) {
+	    body += '&external='+encodeURIComponent(externalSignup.val())+'&csrf='+encodeURIComponent($('.form-signup input[name="csrf"]').val());
 	}
 	var xhttp = new XMLHttpRequest();
 	xhttp.open("POST",url,true);

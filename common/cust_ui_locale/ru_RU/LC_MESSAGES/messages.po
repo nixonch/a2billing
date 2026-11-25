@@ -2618,9 +2618,9 @@ msgid "(at least 6 Alphanumeric characters)"
 msgstr "(как минимум 6 символов)"
 
 #: lib/Form/Class.FormHandler.inc.php:1059
-#, php-format
+#, no-php-format
 msgid "(PERCENT FORMAT WITH/WITHOUT DECIMAL, use '.' for decimal and don't use '%' character. e.g.: 12.4 )"
-msgstr "(В ПРОЦЕНТАХ С ЛИБО БЕЗ РАЗДЕЛИТЕЛЯ, . для разделителя, без символа )"
+msgstr "(Введите значение в процентах без знака «%». Дробную часть отделяйте точкой, например 12.4)"
 
 #: lib/Form/Class.FormHandler.inc.php:1065
 msgid "(ONLY NUMERIC CHARACTERS WITH/WITHOUT COMMA SEPARATED)"
@@ -4965,6 +4965,10 @@ msgstr "Сервис не предоставил подтверждённый а
 #: signup.php
 msgid "Use the email address confirmed by the service, or use regular registration with a different email address."
 msgstr "Используйте адрес электронной почты, подтверждённый сервисом, или зарегистрируйтесь обычным способом с другим адресом."
+
+#: signup.php
+msgid "Registration requires a single valid email address of up to 70 characters. Choose another external account or register with a different address."
+msgstr "Для регистрации нужен один действительный адрес электронной почты длиной до 70 символов. Выберите другой внешний аккаунт или зарегистрируйтесь с другим адресом."
 
 #: signup.php
 msgid "Registration could not be completed. Please check your details and try again."

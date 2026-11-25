@@ -225,12 +225,22 @@ class CustomerOidc
             'fullname' => isset($claims['name']) && is_string($claims['name']) ? $claims['name'] : trim($firstname . ' ' . $lastname));
     }
 
-    public static function pending($config)
+    public static function pending($config, $marker, $openForm = false)
     {
         if (empty($_SESSION['oidc_pending']) || time() - $_SESSION['oidc_pending']['created'] > 1200 ||
             !self::enabled($config, $_SESSION['oidc_pending']['provider'])) {
             unset($_SESSION['oidc_pending']);
             return null;
+        }
+        $key = $openForm ? 'open_id' : 'form_id';
+        if (!is_string($marker) || !isset($_SESSION['oidc_pending'][$key]) ||
+            !hash_equals($_SESSION['oidc_pending'][$key], $marker)) {
+            return null;
+        }
+        if ($openForm) {
+            // Exchange the one-time return URL for a marker sent only in the form.
+            $_SESSION['oidc_pending']['form_id'] = self::random();
+            unset($_SESSION['oidc_pending']['open_id']);
         }
         return $_SESSION['oidc_pending'];
     }

@@ -115,6 +115,12 @@ list ($username, $lastname, $firstname, $email, $uipass, $credit, $cardalias, $l
 if ($FG_DEBUG == 1)
 	echo "<br># $username, $lastname, $firstname, $email, $uipass, $credit, $cardalias #</br>";
 
+// Keep the verified recipient with id_signup, including repeat requests for this confirmation.
+$signup_email = isset($_SESSION['oidc_signup_email']) ? $_SESSION['oidc_signup_email'] : null;
+if ((isset($_SESSION['oidc_signup_card']) || $signup_email !== null) && $mail->getToEmail() !== $signup_email) {
+    sendForgot(7, gettext('Your account has been created. Please sign in to continue.'));
+}
+
 try {
 	$mail->send();
 //	if ($external_signup) {

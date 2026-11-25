@@ -3,6 +3,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" name="viewport" content="width=device-width, initial-scale=1.0">
+{if !empty($external_signup)}
+    <script>history.replaceState(null,"","index?signup=1");</script>
+{/if}
 {if (!empty($A2Bconfig.global.customer_ui_url))}
     <link rel="canonical" href="{$A2Bconfig.global.customer_ui_url|escape:'html'}"/>
 {/if}
@@ -112,7 +115,7 @@
           <input type="hidden" name="country" id="country">
           <input type="hidden" name="id_timezone" id="id_timezone">
 {if !empty($external_signup)}
-          <input type="hidden" name="external" value="1">
+          <input type="hidden" name="external" value="{$external_signup.form_id|escape:'html'}">
           <input type="hidden" name="csrf" value="{$external_signup_csrf|escape:'html'}">
 {/if}
           <div style="min-height:{$login_header_height}px;display:flex;justify-content:center;align-items:center">
@@ -194,7 +197,7 @@
 <script>
 function closeCookieScript() {
     $("#cookiescript_container").remove();
-{if empty($smarty.session.card_id) && empty($external_signup) && empty($password_reset) && empty($smarty.session.email_login_csrf)}
+{if empty($smarty.session.card_id) && empty($smarty.session.oidc_pending) && empty($password_reset) && empty($smarty.session.email_login_csrf)}
     document.cookie = "PHPSESSID=;max-age=-1;path=/";
     document.cookie = "UICSESSION="+self.crypto.randomUUID()+";path=/";
 {/if}
@@ -241,7 +244,7 @@ $(document).ready(function() {
 $(".btn_in").click();
 });
 </script>
-{elseif !empty($external_signup)}
+{elseif !empty($show_signup)}
 <script>
 $(document).ready(function() {
 $(".btn_up").click();

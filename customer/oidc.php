@@ -68,8 +68,9 @@ try {
         exit;
     }
     if (has_rights(ACX_ACCESS) || !SIGNUPENABLE) throw new RuntimeException('Use account settings to link this identity');
+    $identity['open_id'] = CustomerOidc::random();
     $_SESSION['oidc_pending'] = $identity;
-    header('Location: index', true, 303);
+    header('Location: index?signup=' . $identity['open_id'], true, 303);
     exit;
 } catch (Exception $error) {
     // HTTP exceptions can contain credentials and authorization codes.

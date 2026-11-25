@@ -33,18 +33,13 @@
 
 $quicksignup = !has_rights(ACX_DISTRIBUTION);
 if ($quicksignup) {
-    getpost_ifset(array('fullname', 'email', 'country', 'id_timezone'));
+    getpost_ifset(array('fullname', 'country', 'id_timezone'));
 } else {
 getpost_ifset(array('id', 'username', 'useralias', 'uipass', 'credit', 'tariff', 'activated', 'simultaccess', 'currency', 'typepaid', 'creditlimit', 'language', 'lastname',
 	'firstname', 'email', 'address', 'city', 'state', 'id_timezone', 'country', 'zipcode', 'phone', 'fax', 'inuse', 'cid', 'runservice', 'firstusedate', 'expirationdate', 'enableexpire',
 	'expiredays','company_name' , 'company_website' , 'vat_rn' , 'vat', 'traffic' , 'traffic_target','groupid', 'key', 'id_diller', 'margin', 'paypal', 'id_group'));
 }
 
-function sendForgot($error,$forgotString) {
-    header("Content-type: text/xml");
-    echo "<response><error>$error</error><forgotString><![CDATA[$forgotString]]></forgotString></response>";
-    die();
-}
 $callPlan_idlist = isset($A2B->config["signup"]['callplan_id_list']) ? $A2B->config["signup"]['callplan_id_list'] : NULL;
 $group_idlist = isset($A2B->config["signup"]['group_id_list']) ? $A2B->config["signup"]['group_id_list'] : NULL;
 if ($quicksignup) {
@@ -61,9 +56,12 @@ if ($quicksignup) {
     list($firstname,$lastname) = $full_name;
     $_POST["lastname"] = $lastname;
     $_POST["firstname"] = $firstname;
-    $email = filter_var(trim($email), FILTER_VALIDATE_EMAIL);
-    if ($email===false) {
-	sendForgot(7,gettext("Please provide your valid email address"));
+    if (!$external_signup) {
+        getpost_ifset('email');
+        $email = filter_var(trim($email), FILTER_VALIDATE_EMAIL);
+        if ($email === false) {
+            sendForgot(7,gettext("Please provide your valid email address"));
+        }
     }
     $_SESSION["language_code"] = $_POST["language"] = $language = LANG;
 
@@ -298,7 +296,7 @@ $HD_Form->AddEditElement(gettext("EMAIL")." *",
 		"email",
 		'$value',
 		"INPUT",
-		"style=\"width:260px\" maxlength=70 autocomplete=\"off\"", "1",
+		"style=\"width:260px\" maxlength=70 autocomplete=\"off\"", $external_signup ? "" : "1",
 		gettext("Insert your email"), "", "", "", "", "", "", "", "");
 
 if (ADDRESS_ENABLE && !$quicksignup)  {
