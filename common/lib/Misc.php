@@ -2034,7 +2034,7 @@ function Display_Login_Button ($DBHandle, $id) {
 	$FG_TABLE_CLAUSE = "id = $id";
 	$list_card_info = $inst_table -> Get_list ($DBHandle, $FG_TABLE_CLAUSE);
 	$username = $list_card_info[0][0];
-	$password = $list_card_info[0][1];
+	$password = htmlspecialchars((string)$list_card_info[0][1], ENT_QUOTES, 'UTF-8');
 	$link = CUSTOMER_UI_URL;
 
 	if (strpos($link, 'index') !== false) {

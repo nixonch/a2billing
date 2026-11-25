@@ -116,9 +116,9 @@ echo Display_Login_Button ($DBHandle, $id);
 					<td  class="form_head">
 						<?php echo gettext("WEB PASSWORD") ?> :
 					</td>
-					<td class="tableBodyRight"  background="../Public/templates/default/images/background_cells.gif" width="70%">
-						<?php echo $card['uipass']?> 
-					</td>
+					<td class="tableBodyRight"  background="../Public/templates/default/images/background_cells.gif" width="70%"><?php
+						echo htmlspecialchars((string)$card['uipass'], ENT_QUOTES, 'UTF-8');
+					?></td>
 				</tr>
 			   	<tr height="20px">
 					<td  class="form_head">

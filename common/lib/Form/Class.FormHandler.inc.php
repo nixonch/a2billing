@@ -928,11 +928,11 @@ class FormHandler
 
 	private function displayTextInput($field, $stored, $redisplay = false)
 	{
-		if ($field === 'email') {
+		if ($field === 'email' || $field === 'uipass') {
 			$value = $stored;
 			if ($redisplay && isset($this->_vars[$field])) {
 				$value = $this->_vars[$field];
-			} elseif (!array_key_exists($field, $this->FG_EDITION_BOUND_VALUES)) {
+			} elseif ($field === 'email' && !array_key_exists($field, $this->FG_EDITION_BOUND_VALUES)) {
 				$value = stripslashes((string)$stored);
 			}
 			return CustomerInput::html(is_string($value) ? $value : '');
@@ -1221,6 +1221,7 @@ class FormHandler
 			if ($fieldname === 'email' && in_array($this->FG_TABLE_NAME, array('cc_card', 'cc_fax'), true)) {
 				// Both columns store the mailbox verbatim. Other forms still store legacy escaping.
 				$email = isset($this->_vars['email']) ? $this->_vars['email'] : null;
+				if (is_string($email)) $email = trim($email, " \t");
 				$this->FG_ADDITION_BOUND_VALUES['email'] = $email === null ? '' : $email;
 				$this->FG_EDITION_BOUND_VALUES['email'] = $email;
 			}
@@ -2066,7 +2067,12 @@ class FormHandler
 						$existing_value = $this->FG_TABLE_EDITION[$i][2];
 						$regexp = str_replace($existing_value[$id], '666', $regexp);
 					}
-					if ($fields_name === 'email' && array_key_exists('email', $this->FG_EDITION_BOUND_VALUES)) {
+					if ($this->FG_TABLE_NAME === 'cc_card' && $fields_name === 'uipass') {
+						if (!isset($this->_vars['uipass'])) continue;
+						$password = $this->_vars['uipass'];
+						$this->FG_fit_expression[$i] = is_string($password);
+						$this->FG_EDITION_BOUND_VALUES['uipass'] = $password;
+					} elseif ($fields_name === 'email' && array_key_exists('email', $this->FG_EDITION_BOUND_VALUES)) {
 						$email = $this->FG_EDITION_BOUND_VALUES['email'];
 						$this->FG_fit_expression[$i] = ($email === '' && $this->FG_TABLE_EDITION[$i][13] === 'NO') || a2b_valid_card_email($email);
 					} elseif ($regexp != "" && $regexp != "check_select" && !(strtoupper(substr($this->FG_TABLE_ADITION[$i][13],0,2))=="NO" && $processed[$fields_name]=="") ) {

@@ -103,6 +103,13 @@ if (!$dealer_signup) {
     } catch (Exception $error) {
         sendForgot(7, gettext('Choose a valid country and timezone.'));
     }
+    if (!$external_signup) {
+        $signup_form = compact('email', 'fullname', 'country', 'id_timezone');
+        if (isset($_SESSION['id_signup'], $_SESSION['signup_activation_form']) && $_SESSION['signup_activation_form'] === $signup_form) {
+            header('Location: signup_confirmation.php', true, 303);
+            exit;
+        }
+    }
 }
 
 $external_lock = null;
@@ -135,7 +142,7 @@ if ($form_action == "add" && $HD_Form->is_add_saved()) {
 	$_SESSION["language_code"] = $language;
 	$_SESSION["cardnumber_signup"] = $maxi;
 	$_SESSION["id_signup"] = $HD_Form->RESULT_QUERY;
-	unset($_SESSION['oidc_signup_card'], $_SESSION['oidc_signup_provider'], $_SESSION['oidc_signup_email']);
+	unset($_SESSION['signup_activation_form'], $_SESSION['oidc_signup_card'], $_SESSION['oidc_signup_provider'], $_SESSION['oidc_signup_email']);
 	if ($external_signup) {
 		$_SESSION['oidc_signup_card'] = (int)$HD_Form->RESULT_QUERY;
 		$_SESSION['oidc_signup_provider'] = $external_identity['provider'];
@@ -150,6 +157,8 @@ if ($form_action == "add" && $HD_Form->is_add_saved()) {
 			error_log('Cannot link newly registered customer external identity');
 		}
 		unset($_SESSION['oidc_pending']);
+	} elseif (!$dealer_signup && $status === 3) {
+		$_SESSION['signup_activation_form'] = $signup_form;
 	}
 	unset($_SESSION['dealer_signup_popup']);
 	if ($HD_Form->is_popup_add_request() && has_rights(ACX_DISTRIBUTION)) {

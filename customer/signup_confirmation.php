@@ -48,7 +48,8 @@ if (!$A2B->config["signup"]['enable_signup'] && !has_rights(ACX_DISTRIBUTION)) {
 	exit ();
 }
 
-$signup_email = isset($_SESSION['oidc_signup_email']) ? $_SESSION['oidc_signup_email'] : null;
+$oidc_email = isset($_SESSION['oidc_signup_email']) ? $_SESSION['oidc_signup_email'] : null;
+$signup_email = isset($_SESSION['signup_activation_form']) ? $_SESSION['signup_activation_form']['email'] : $oidc_email;
 $signup_id = isset($_SESSION['id_signup']) ? (int)$_SESSION['id_signup'] : null;
 $external_signup = !has_rights(ACX_ACCESS) && isset($_SESSION['oidc_signup_card'])
     && $_SESSION['oidc_signup_card'] === $signup_id;
@@ -56,7 +57,7 @@ $resend = isset($_GET['resend']);
 if ($resend) {
     header('Cache-Control: no-store');
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || has_rights(ACX_ACCESS) || $signup_id === null
-        || !isset($_POST['email']) || $_POST['email'] !== $signup_email) {
+        || !isset($_POST['email']) || $_POST['email'] !== $oidc_email) {
         sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
     }
     try {
@@ -64,9 +65,12 @@ if ($resend) {
     } catch (RuntimeException $e) {
         sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
     }
-    // A second form submission can arrive before the initial confirmation.
-    if ($external_signup) sendForgot(9, gettext('Wait for answer, please.'));
-} elseif ($signup_email !== null && !$external_signup) {
+    // Give the original redirect a minute before a POST can take over its activation email.
+    if ($external_signup && !DbConnect()->GetOne('SELECT id FROM cc_card WHERE id=? AND status=3
+        AND creationdate <= NOW() - INTERVAL 60 SECOND', array($signup_id))) {
+        sendForgot(9, gettext('Wait for answer, please.'));
+    }
+} elseif ($oidc_email !== null && !$external_signup) {
     sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
 }
 
@@ -123,8 +127,8 @@ if ($FG_DEBUG == 1)
 	echo "<br># $username, $lastname, $firstname, $email, $uipass, $credit, $cardalias #</br>";
 
 $needs_email_activation = (int)$status === 3;
-if ($resend && !$needs_email_activation) {
-    unset($_SESSION['id_signup']);
+if (($resend || isset($_SESSION['signup_activation_form'])) && !$needs_email_activation) {
+    unset($_SESSION['id_signup'], $_SESSION['cardnumber_signup'], $_SESSION['signup_activation_form']);
     sendForgot(5, (int)$status === 2 ? gettext('Your account is awaiting administrator approval.')
         : gettext('Your account has been created. Please sign in to continue.'));
 }
@@ -172,7 +176,9 @@ if (!has_rights(ACX_DISTRIBUTION)) {
         if ($needs_email_activation && $mail_error !== null) {
             sendForgot(6, $mail_error . '<br>' . gettext('Please wait 1 minute before making any other request!') . $external_warning);
         }
-        unset($_SESSION['id_signup']);
+        unset($_SESSION['id_signup'], $_SESSION['cardnumber_signup'], $_SESSION['signup_activation_form']);
+    }
+    if ($oidc_email !== null) {
         if ($needs_email_activation) {
             sendForgot(5, gettext('An activation email has been sent to') . ' <b>' . htmlspecialchars($signup_email, ENT_QUOTES, 'UTF-8') . '</b>' . $external_warning);
         }
