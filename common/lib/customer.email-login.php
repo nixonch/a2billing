@@ -1,7 +1,11 @@
 <?php
 
+require_once __DIR__ . '/customer.permissions.php';
+
 class CustomerEmailLogin
 {
+    const RESET_GROUP_CONDITION = ' AND id_group IN (SELECT id FROM cc_card_group WHERE (users_perms & ' . ACX_PASSWORD . ') <> 0)';
+
     public static function portalUrl($baseUrl)
     {
         $url = parse_url($baseUrl);
@@ -53,7 +57,7 @@ class CustomerEmailLogin
         // Consume the emailed token by exchanging it for a form-only grant.
         $grant = bin2hex(a2b_random_bytes(32));
         if ($db->Execute('UPDATE cc_card SET password_reset_token=? WHERE id=? AND password_reset_token=?'
-            . ' AND password_reset_expires>NOW() AND status IN (1,8) AND BINARY uipass=? AND BINARY email=?',
+            . ' AND password_reset_expires>NOW() AND status IN (1,8) AND BINARY uipass=? AND BINARY email=?' . self::RESET_GROUP_CONDITION,
             array(self::digest($grant, $card[0], $card[1]), $card[3], $card[2], $card[0], $card[1])) === false) {
             throw new RuntimeException('Cannot consume a password reset token');
         }
@@ -72,7 +76,7 @@ class CustomerEmailLogin
         if (!$card) return false;
         if ($db->Execute('UPDATE cc_card SET uipass=?, password_reset_token=NULL, password_reset_expires=NULL,'
             . ' fastsignin_token=NULL, fastsignin_expires=NULL WHERE id=? AND password_reset_token=?'
-            . ' AND password_reset_expires>NOW() AND status IN (1,8) AND BINARY uipass=? AND BINARY email=?',
+            . ' AND password_reset_expires>NOW() AND status IN (1,8) AND BINARY uipass=? AND BINARY email=?' . self::RESET_GROUP_CONDITION,
             array($password, $card[3], $card[2], $card[0], $card[1])) === false) {
             throw new RuntimeException('Cannot save the new password');
         }
@@ -84,7 +88,8 @@ class CustomerEmailLogin
         if (!is_string($value) || !preg_match('/\A([1-9][0-9]*)\.([a-f0-9]{64})\z/', $value, $parts)) return false;
         $prefix = $reset ? 'password_reset' : 'fastsignin';
         $res = $db->Execute('SELECT uipass, email, ' . $prefix . '_token, id FROM cc_card'
-            . ' WHERE id=? AND status IN (1,8) AND ' . $prefix . '_expires>NOW()', array($parts[1]));
+            . ' WHERE id=? AND status IN (1,8) AND ' . $prefix . '_expires>NOW()'
+            . ($reset ? self::RESET_GROUP_CONDITION : ''), array($parts[1]));
         if ($res === false) throw new RuntimeException('Cannot read an email token');
         $card = $res->fetchRow();
         return $card && $card[2] && hash_equals($card[2], self::digest($parts[2], $card[0], $card[1])) ? $card : false;

@@ -245,6 +245,7 @@ $('body').on('click', '.btn-review', function () {
 });
 
 $(function() {
+    var registration;
     $(".btn-signup").click(function() {
 	var button = this;
 	var warning = $("#warningsignup");
@@ -270,7 +271,8 @@ $(function() {
 	url = url.replace("/index","");
 	url = url.replace(/^\/+|\/+$/g, '');
 	url += '/signup';
-	var body = 'form_action=add&email='+encodeURIComponent(r_email.value)+'&fullname='+encodeURIComponent(fullname.value)+'&country='+encodeURIComponent(country.value)+'&id_timezone='+encodeURIComponent(id_timezone.value)+'&ui_language='+encodeURIComponent($('#ui_language').val());
+	var body = 'form_action='+encodeURIComponent(button.value)+'&email='+encodeURIComponent(r_email.value)+'&fullname='+encodeURIComponent(fullname.value)+'&country='+encodeURIComponent(country.value)+'&id_timezone='+encodeURIComponent(id_timezone.value)+'&ui_language='+encodeURIComponent($('#ui_language').val());
+	if (registration) body += '&registration='+encodeURIComponent(registration);
 	if (externalSignup.length) {
 	    body += '&external='+encodeURIComponent(externalSignup.val())+'&csrf='+encodeURIComponent($('.form-signup input[name="csrf"]').val());
 	}
@@ -296,7 +298,13 @@ $(function() {
 			$('#pr_password').val(xhttp.responseXML.getElementsByTagName('response')[0].getElementsByTagName('pass')[0].childNodes[0].nodeValue);
 		    }
 		} else {
-		    if (error==6) button.textContent = button.dataset.resendLabel;
+		    if (error==6) {
+			button.textContent = button.dataset.resendLabel;
+			if (!externalSignup.length && button.value === 'add') {
+			    registration = new URL(xhttp.responseURL).searchParams.get('registration');
+			    button.value = 'resend_activation';
+			}
+		    }
 		    warning.html(answer);
 		    lasttimeout = setTimeout(function(){
 			$(".btn-submit").css({'background-color':'#1059FF','color':'#FFFFFF'});

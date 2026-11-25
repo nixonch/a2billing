@@ -38,8 +38,9 @@ error_reporting(E_ALL & ~E_NOTICE);
 define ("MODULE_ACCESS_DOMAIN",		"A2Billing - VoIP Billing Software");
 define ("MODULE_ACCESS_DENIED",		"./Access_denied.htm");
 
+require_once __DIR__ . '/customer.permissions.php';
+
 define ("ACX_ACCESS",						      1);
-define ("ACX_PASSWORD", 					      2);
 define ("ACX_SIP_IAX",						      4);	// 1 << 1
 define ("ACX_CALL_HISTORY",					      8);	// 1 << 2
 define ("ACX_PAYMENT_HISTORY",					     16);	// 1 << 3
@@ -151,6 +152,13 @@ function customer_start_login_session($return, $password)
     global $DBHandle;
     session_regenerate_id(true);
     unset($_SESSION['password_reset'], $_SESSION['password_reset_csrf']);
+    if (!isset($_SESSION['card_id']) || (int)$_SESSION['card_id'] !== (int)$return[3]) {
+        unset($_SESSION['signup_results'], $_SESSION['signup_confirmed'], $_SESSION['oidc_pending']);
+        // Discard pending registrations from sessions started before the one-time result was introduced.
+        unset($_SESSION['id_signup'], $_SESSION['cardnumber_signup'], $_SESSION['signup_activation_form'],
+            $_SESSION['dealer_signup_popup'], $_SESSION['oidc_signup_card'], $_SESSION['oidc_signup_provider'],
+            $_SESSION['oidc_signup_email'], $_SESSION['oidc_signup_link_failed'], $_SESSION['language_code']);
+    }
     $_SESSION['pr_login'] = $return[0];
     // Legacy customer pages interpolate this session value into quoted SQL literals.
     $_SESSION['pr_password'] = $DBHandle->addQ($password);

@@ -185,7 +185,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($action)
                 header('Location: index?password_reset_success=1', true, 303);
                 exit;
             } else {
-                $password_reset_error = gettext('Your password could not be saved. Please try again.');
+                $password_reset = false;
+                $email_login_error = true;
             }
         }
     } catch (Exception $error) {

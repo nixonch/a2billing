@@ -144,7 +144,7 @@
 	    </ul>
           </div>
 	  <div class="textinframe">{gettext('By creating this account, you agree to our <a href="terms">Terms</a> and <a href="policy">Privacy Policy</a>')}</div>
-	  <a class="btn-submit btn-signup" data-resend-label="{gettext('Resend activation email')|escape:'html'}">{gettext("Agree and Create Account")}</a>
+	  <button type="button" class="btn-submit btn-signup" value="add" data-resend-label="{gettext('Resend activation email')|escape:'html'}">{gettext("Agree and Create Account")}</button>
 	</form>
 {/if}
       </div>

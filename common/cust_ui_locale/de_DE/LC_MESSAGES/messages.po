@@ -4467,6 +4467,10 @@ msgstr "Verknüpfen Sie Ihr Konto, um sich über diesen Dienst anzumelden."
 msgid "Resend activation email"
 msgstr "Aktivierungs-E-Mail erneut senden"
 
+#: signup_confirmation.php
+msgid "This activation email request has already been processed or has expired. Please check your inbox."
+msgstr "Die Anfrage zum Versand der Aktivierungs-E-Mail wurde bereits bearbeitet oder ist abgelaufen. Bitte prüfen Sie Ihren Posteingang."
+
 #: form_data/FG_var_card.inc
 msgid "External account settings are unavailable. Please try again later."
 msgstr "Die Einstellungen für externe Konten sind nicht verfügbar. Bitte versuchen Sie es später erneut."

@@ -5040,6 +5040,10 @@ msgstr "Привяжите аккаунт, чтобы входить через 
 msgid "Resend activation email"
 msgstr "Отправить письмо активации ещё раз"
 
+#: signup_confirmation.php
+msgid "This activation email request has already been processed or has expired. Please check your inbox."
+msgstr "Запрос на отправку письма активации уже обработан или срок его действия истёк. Проверьте почту."
+
 #: form_data/FG_var_card.inc
 msgid "External account settings are unavailable. Please try again later."
 msgstr "Настройки внешних аккаунтов недоступны. Повторите попытку позже."

@@ -43,10 +43,36 @@ function sendForgot($error,$forgotString) {
     die();
 }
 
+function pendingSignupCard($db, $email, $card_id = null) {
+    $sql = "SELECT c.id, c.username, c.uipass, c.loginkey FROM cc_card c WHERE c.email=BINARY ? AND c.status=3
+        AND c.id_diller=0 AND c.loginkey<>'' AND NOT EXISTS (SELECT 1 FROM cc_card_identity WHERE card_id=c.id)";
+    $params = array($email);
+    if ($card_id !== null) {
+        $sql .= ' AND c.id=?';
+        $params[] = $card_id;
+    }
+    $result = $db->Execute($sql . ' ORDER BY c.id LIMIT 1', $params);
+    if (!$result) sendForgot(7, gettext('Registration could not be completed. Please check your details and try again.'));
+    return $result->fetchRow();
+}
+
 // Dealer-created customers always use the original registration flow.
 $dealer_signup = has_rights(ACX_DISTRIBUTION);
+$ordinary_resend = isset($_POST['form_action']) && $_POST['form_action'] === 'resend_activation';
+$expired_activation = gettext('This activation email request has already been processed or has expired. Please check your inbox.');
+if ($ordinary_resend) {
+    $registration = isset($_POST['registration']) && is_string($_POST['registration']) ? $_POST['registration'] : '';
+    $pending = isset($_SESSION['signup_results'][$registration]) ? $_SESSION['signup_results'][$registration] : null;
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || $dealer_signup || has_rights(ACX_ACCESS) || isset($_POST['external'])
+        || !isset($pending['activation_form']) || empty($pending['retry'])) {
+        sendForgot(7, $expired_activation);
+    }
+    if (isset($_SESSION['date_mail']) && time() - $_SESSION['date_mail'] < 60) {
+        sendForgot(6, gettext('Please wait 1 minute before making any other request!'));
+    }
+}
 if (!$dealer_signup) {
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['form_action']) || $_POST['form_action'] !== 'add') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['form_action']) || ($_POST['form_action'] !== 'add' && !$ordinary_resend)) {
         header('Location: index', true, 303);
         exit;
     }
@@ -58,10 +84,10 @@ if ($external_signup) {
     header('Cache-Control: no-store');
     $external_identity = CustomerOidc::pending($A2B->config, $_POST['external']);
     if (!$external_identity) {
-        if (!isset($_SESSION['oidc_pending']) && isset($_SESSION['id_signup'], $_SESSION['oidc_signup_email'], $_POST['email'])
-            && $_POST['email'] === $_SESSION['oidc_signup_email']) {
-            // A spent form can only request mail for the card already saved in this session.
-            header('Location: signup_confirmation.php?resend=1', true, 307);
+        $registration = $_POST['external'];
+        if (!isset($_SESSION['oidc_pending']) && isset($_SESSION['signup_results'][$registration]['provider'], $_POST['email'])
+            && $_POST['email'] === $_SESSION['signup_results'][$registration]['email']) {
+            header('Location: signup_confirmation.php?registration=' . $registration . '&resend=1', true, 307);
             exit;
         }
         sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
@@ -105,8 +131,56 @@ if (!$dealer_signup) {
     }
     if (!$external_signup) {
         $signup_form = compact('email', 'fullname', 'country', 'id_timezone');
-        if (isset($_SESSION['id_signup'], $_SESSION['signup_activation_form']) && $_SESSION['signup_activation_form'] === $signup_form) {
-            header('Location: signup_confirmation.php', true, 303);
+        if (!$ordinary_resend && isset($_SESSION['signup_results'])) {
+            foreach ($_SESSION['signup_results'] as $token => $previous) {
+                if (isset($previous['activation_form']) && $previous['activation_form'] === $signup_form && $previous['language'] === $language) {
+                    if (!empty($previous['retry']) && time() - $_SESSION['date_mail'] >= 60) {
+                        unset($_SESSION['signup_results'][$token]['retry']);
+                    }
+                    header('Location: signup_confirmation.php?registration=' . $token, true, 303);
+                    exit;
+                }
+            }
+        }
+        // Two browsers may submit the same mailbox before either card INSERT has finished.
+        $db = $HD_Form->DBHandle;
+        $lock_name = 'signup:' . substr(hash('sha256', $email), 0, 57);
+        if ((int)$db->GetOne('SELECT GET_LOCK(?, 5)', array($lock_name)) !== 1) {
+            sendForgot(9, gettext('Wait for answer, please.'));
+        }
+        register_shutdown_function(function () use ($db, $lock_name) {
+            $db->Execute('SELECT RELEASE_LOCK(?)', array($lock_name));
+        });
+        $previous_email = $ordinary_resend ? $pending['email'] : $email;
+        $card = pendingSignupCard($db, $previous_email, $ordinary_resend ? $pending['card_id'] : null);
+        if ($ordinary_resend && (!$card || $card[1] !== $pending['cardnumber'] || $card[2] !== $pending['password'])) {
+            unset($_SESSION['signup_results'][$registration]);
+            sendForgot(7, $expired_activation);
+        }
+        if ($card) {
+            if (!$ordinary_resend) {
+                // A registration resumed by mailbox must invalidate any password shown to the previous browser.
+                $registration = CustomerOidc::random();
+                $pending = array('card_id' => (int)$card[0], 'cardnumber' => $card[1], 'dealer_id' => 0, 'password' => MDP_STRING(10));
+            }
+            if (!$ordinary_resend || $signup_form !== $pending['activation_form'] || $language !== $pending['language']) {
+                CustomerInput::form($HD_Form, true);
+                $key = $email === $previous_email ? $card[3] : MDP_STRING(20);
+                $updated = $db->Execute('UPDATE cc_card SET firstname=?, lastname=?, country=?, id_timezone=?, email=?, language=?, loginkey=?, uipass=?
+                    WHERE id=? AND username=? AND status=3 AND id_diller=0 AND email=BINARY ? AND BINARY uipass=?',
+                    array($firstname, $lastname, $country, $id_timezone, $email, $language, $key, $pending['password'],
+                        $card[0], $card[1], $previous_email, $card[2]));
+                if (!$updated) sendForgot(7, gettext('Registration could not be completed. Please check your details and try again.'));
+                if ($db->Affected_Rows() !== 1) {
+                    $current = pendingSignupCard($db, $email, $card[0]);
+                    if (!$current || $current[2] !== $pending['password']) sendForgot(7, $expired_activation);
+                }
+            }
+            $pending['activation_form'] = $signup_form;
+            $pending['email'] = $email;
+            $pending['language'] = $language;
+            $_SESSION['signup_results'][$registration] = $pending;
+            header('Location: signup_confirmation.php?registration=' . $registration, true, $ordinary_resend ? 307 : 303);
             exit;
         }
     }
@@ -138,34 +212,32 @@ $HD_Form->FG_ADDITION_POPUP_DEFERRED = true;
 $list = $HD_Form->perform_action($form_action);
 
 if ($form_action == "add" && $HD_Form->is_add_saved()) {
-	unset ($_SESSION["cardnumber_signup"]);
-	$_SESSION["language_code"] = $language;
-	$_SESSION["cardnumber_signup"] = $maxi;
-	$_SESSION["id_signup"] = $HD_Form->RESULT_QUERY;
-	unset($_SESSION['signup_activation_form'], $_SESSION['oidc_signup_card'], $_SESSION['oidc_signup_provider'], $_SESSION['oidc_signup_email']);
+	$registration = $external_signup ? $external_identity['form_id'] : CustomerOidc::random();
+	$signup = array(
+		'card_id' => (int)$HD_Form->RESULT_QUERY, 'cardnumber' => $maxi,
+		'dealer_id' => $dealer_signup ? (int)$_SESSION['card_id'] : 0,
+		'popup' => $dealer_signup && $HD_Form->is_popup_add_request(),
+		'email' => $HD_Form->FG_ADDITION_BOUND_VALUES['email'], 'language' => $language
+	);
 	if ($external_signup) {
-		$_SESSION['oidc_signup_card'] = (int)$HD_Form->RESULT_QUERY;
-		$_SESSION['oidc_signup_provider'] = $external_identity['provider'];
-		$_SESSION['oidc_signup_email'] = $signup_email;
-		unset($_SESSION['oidc_signup_link_failed']);
+		$signup['provider'] = $external_identity['provider'];
 		try {
 			CustomerOidc::link($HD_Form->DBHandle, $external_identity, $HD_Form->RESULT_QUERY);
 		} catch (Exception $error) {
 			// The local account exists: send its final registration mail and allow
 			// the owner to retry linking from account settings without creating it again.
-			$_SESSION['oidc_signup_link_failed'] = true;
+			$signup['link_failed'] = true;
 			error_log('Cannot link newly registered customer external identity');
 		}
 		unset($_SESSION['oidc_pending']);
-	} elseif (!$dealer_signup && $status === 3) {
-		$_SESSION['signup_activation_form'] = $signup_form;
+	} else {
+		$signup['login'] = $maxi2;
+		$signup['password'] = $pass;
+		if (!$dealer_signup && $status === 3) $signup['activation_form'] = $signup_form;
 	}
-	unset($_SESSION['dealer_signup_popup']);
-	if ($HD_Form->is_popup_add_request() && has_rights(ACX_DISTRIBUTION)) {
-		$_SESSION['dealer_signup_popup'] = array('customer_id' => (int)$HD_Form->RESULT_QUERY, 'dealer_id' => (int)$_SESSION['card_id']);
-	}
+	$_SESSION['signup_results'][$registration] = $signup;
 	if ($external_lock !== null) $HD_Form->DBHandle->Execute('SELECT RELEASE_LOCK(?)', array($external_lock));
-	Header("Location: signup_confirmation.php");
+	header('Location: signup_confirmation.php?registration=' . $registration, true, 303);
 	exit;
 }
 if ($external_lock !== null) $HD_Form->DBHandle->Execute('SELECT RELEASE_LOCK(?)', array($external_lock));

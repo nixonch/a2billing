@@ -4129,6 +4129,10 @@ msgstr "Прив’яжіть обліковий запис, щоб входит
 msgid "Resend activation email"
 msgstr "Надіслати лист активації ще раз"
 
+#: signup_confirmation.php
+msgid "This activation email request has already been processed or has expired. Please check your inbox."
+msgstr "Запит на надсилання листа активації вже оброблено або строк його дії минув. Перевірте пошту."
+
 #: form_data/FG_var_card.inc
 msgid "External account settings are unavailable. Please try again later."
 msgstr "Налаштування зовнішніх облікових записів недоступні. Спробуйте ще раз пізніше."

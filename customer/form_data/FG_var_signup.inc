@@ -43,14 +43,16 @@ getpost_ifset(array('id', 'username', 'useralias', 'uipass', 'credit', 'tariff',
 $callPlan_idlist = isset($A2B->config["signup"]['callplan_id_list']) ? $A2B->config["signup"]['callplan_id_list'] : NULL;
 $group_idlist = isset($A2B->config["signup"]['group_id_list']) ? $A2B->config["signup"]['group_id_list'] : NULL;
 if ($quicksignup) {
-    if (!isset ($_SESSION["date_forgot"]) || (time() - $_SESSION["date_forgot"]) > 20) {
+    if ($form_action !== 'resend_activation') {
+	if (isset($_SESSION["date_forgot"]) && (time() - $_SESSION["date_forgot"]) <= 20) {
+	    sendForgot(9,gettext("Please wait 1 minute before making any other request for the signup!"));
+	}
 	$_SESSION["date_forgot"] = time();
-    } else {
-	sendForgot(9,gettext("Please wait 1 minute before making any other request for the signup!"));
     }
-    $fullname = @trim($fullname);
-    $full_name = explode(' ',$fullname);
-    if ($full_name===false || count($full_name)!=2 || strlen($fullname)<4 || strpos($fullname,' ')<1) {
+    $fullname = is_string($fullname) ? stripslashes($fullname) : '';
+    $full_name = explode(' ', $fullname);
+    if (count($full_name) !== 2 || strlen($full_name[0]) < 2 || strlen($full_name[1]) < 2
+        || a2b_text_length($full_name[0]) > 50 || a2b_text_length($full_name[1]) > 50) {
 	sendForgot(7,gettext("Please provide your First and Last name"));
     }
     list($firstname,$lastname) = $full_name;
@@ -63,7 +65,7 @@ if ($quicksignup) {
         }
         $_POST['email'] = $email;
     }
-    $_SESSION["language_code"] = $_POST["language"] = $language = LANG;
+    $_POST["language"] = $language = LANG;
 
     list($tariff) = explode(',',$callPlan_idlist);
     list($id_group) = explode(',',$group_idlist);
@@ -71,6 +73,7 @@ if ($quicksignup) {
 }
 //put parameter in session
 $HD_Form = new FormHandler("cc_card", "User");
+if ($quicksignup) $HD_Form->FG_ADDITION_BOUND_VALUES = array('firstname' => $firstname, 'lastname' => $lastname);
 $HD_Form->FG_DEBUG = 0;
 
 $HD_Form->FG_TABLE_DEFAULT_SENS = "ASC";
@@ -139,7 +142,7 @@ if ($id_group != "" || $id_group != null) {
 
 $maxi = $maxi2 = $maxi3 = $pass = $loginkey = '';
 //	-= Need to install GeoIP http://ua2.php.net/manual/en/geoip.setup.php =-
-if (($form_action == 'ask-add' || $form_action == 'add') && (geoip_db_avail(GEOIP_REGION_EDITION_REV0) || geoip_db_avail(GEOIP_REGION_EDITION_REV1))) {
+if (($form_action == 'ask-add' || $form_action == 'add' || $form_action == 'resend_activation') && (geoip_db_avail(GEOIP_REGION_EDITION_REV0) || geoip_db_avail(GEOIP_REGION_EDITION_REV1))) {
 	$countryregion = geoip_record_by_name($_SERVER['REMOTE_ADDR']);
 } elseif (!$quicksignup) {
 	$country = $region = "";

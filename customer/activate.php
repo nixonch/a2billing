@@ -58,18 +58,17 @@ if (empty ($key))
 
 $result = null;
 $instance_sub_table = new Table('cc_card', "username, lastname, firstname, email, uipass, credit, useralias, loginkey, status, id");
-$QUERY = "loginkey = ?";
-$list = $instance_sub_table->Get_list($HD_Form->DBHandle, $QUERY,
-	null, null, null, null, null, null, null, 0, array($key));
-
-if (isset ($key) && !empty($list) && $list[0][8] == 3) {
+if (isset ($key)) {
 	$confirmed_status = $A2B->config["signup"]['activated'] ? 1 : 2;
 	$QUERY = "UPDATE cc_card SET status = ? WHERE status = 3 AND loginkey = ?";
 	$result = $instance_sub_table->SQLExec($HD_Form->DBHandle, $QUERY, 0, 0, array($confirmed_status, $key))
 		&& $HD_Form->DBHandle->Affected_Rows() == 1;
 }
 
-if ($result) {
+// A signup on another device may have updated this card until the moment of activation.
+$list = $instance_sub_table->Get_list($HD_Form->DBHandle, "loginkey = ?",
+	null, null, null, null, null, null, null, 0, array($key));
+if ($result && !empty($list)) {
 
 	list ($username, $lastname, $firstname, $email, $uipass, $credit, $cardalias, $loginkey, $status, $idcard) = $list[0];
 	$message = $confirmed_status === 1 ? gettext("Welcome! Your account has been successfully activated. Thank you!")
