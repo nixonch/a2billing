@@ -82,8 +82,8 @@ if ($result) {
 		$mail = new Mail(Mail :: $TYPE_SIGNUPCONFIRM, $idcard);
 		$mail->send($email);
 
-		$mail->setTitle("NEW ACCOUNT CREATED : " . $mail->getTitle());
-		$mail->send(ADMIN_EMAIL);
+//		$mail->setTitle("NEW ACCOUNT CREATED : " . $mail->getTitle());
+//		$mail->send(ADMIN_EMAIL);
 
 	} catch (A2bMailException $e) {
 		$message .= " Error : sent mail!";

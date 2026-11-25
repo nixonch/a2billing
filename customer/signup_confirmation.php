@@ -117,10 +117,10 @@ if ($FG_DEBUG == 1)
 
 try {
 	$mail->send();
-	if ($external_signup) {
-		$mail->setTitle("NEW ACCOUNT CREATED : " . $mail->getTitle());
-		$mail->send(ADMIN_EMAIL);
-	}
+//	if ($external_signup) {
+//		$mail->setTitle("NEW ACCOUNT CREATED : " . $mail->getTitle());
+//		$mail->send(ADMIN_EMAIL);
+//	}
 } catch (A2bMailException $e) {
     $error_msg = $e->getMessage();
 }

@@ -39,7 +39,8 @@ class A2bMailException extends Exception {
 class Mail {
 
 	private $id_card;
-	private $message = '';
+	private $messageParts;
+	private $linkMarker = '';
 	private $title = '';
 	private $from_email = '';
 	private $from_name = '';
@@ -202,7 +203,12 @@ class Mail {
 			$result_tmpl = $tmpl_table->Get_list($DBHandle, $tmpl_clause, $order_field, $order);
 			if (is_array($result_tmpl) && sizeof($result_tmpl) > 0) {
 				$mail_tmpl = $result_tmpl[0];
-				$this->message = $mail_tmpl['messagetext'];
+				$msg = $mail_tmpl['messagetext'];
+				if ($type === self::$TYPE_SIGNUPCONFIRM) {
+					$this->linkMarker = self::$CUSTOMER_FAST_SIGNIN;
+				} elseif ($type === self::$TYPE_FORGETPASSWORD) {
+					$this->linkMarker = self::$CUSTOMER_PASSWORD_RESET;
+				}
 				$this->title = $mail_tmpl['subject'];
 				$this->from_email = $mail_tmpl['fromemail'];
 				$this->from_name = $mail_tmpl['fromname'];
@@ -210,12 +216,13 @@ class Mail {
 				throw new A2bMailException("Template Type '$type' cannot be found into the database!");
 			}
 		} elseif (!empty ($msg) || !empty ($title)) {
-			$this->message = $msg;
 			$this->title = $title;
 		} else {
 			throw new A2bMailException("Error : no Type defined and neither message or subject is provided!");
 		}
-		if (!empty ($this->message) || !empty ($this->title)) {
+		// Only the gaps in the original template may receive a one-time link.
+		$this->messageParts = $this->linkMarker === '' ? array($msg) : explode($this->linkMarker, (string)$msg);
+		if (!empty ($msg) || !empty ($this->title)) {
 			if (!is_null($id_card) && is_numeric($id_card)) {
 				$this->id_card = $id_card;
 				if(is_null($card)){
@@ -259,7 +266,10 @@ class Mail {
 	public function replaceInEmail($key, $val)
 	{
 		if ($val === null) $val = '';
-		$this->message = str_replace($key, $val, $this->message);
+		$this->messageParts = str_replace($key, $val, $this->messageParts);
+		if ($key === $this->linkMarker && $val !== $key) {
+			$this->setMessage(implode($val, $this->messageParts));
+		}
 		$this->title = str_replace($key, $val, $this->title);
 	}
 
@@ -280,12 +290,12 @@ class Mail {
 	
 	public function getMessage()
 	{
-		return $this->message;
+		return implode($this->linkMarker, $this->messageParts);
 	}
 	
 	public function AddToMessage($msg)
 	{
-		$this->message = $this->message . $msg;
+		$this->messageParts[count($this->messageParts) - 1] .= $msg;
 	}
 	
 	public function getTitle()
@@ -310,7 +320,7 @@ class Mail {
 	
 	public function setMessage($message)
 	{
-		$this->message = $message;
+		$this->messageParts = array($message);
 	}
 	
 	public function setToEmail($to_email)
@@ -334,18 +344,22 @@ class Mail {
 			$this->to_email = $to_email;
 		}
 		try {
-			$message = $this->message;
-			$reset = strpos($message, self::$CUSTOMER_PASSWORD_RESET) !== false;
-			if ($reset || strpos($message, self::$CUSTOMER_FAST_SIGNIN) !== false) {
+			$link = '';
+			$card = null;
+			if (count($this->messageParts) > 1) {
 				global $A2B;
 				require_once __DIR__ . '/customer.email-login.php';
-				$card = $this->signinCard && strcasecmp(trim($this->to_email), trim($this->signinCard['email'])) === 0
-					? $this->signinCard : null;
+				$recipient = trim((string)$this->to_email);
+				if ($this->signinCard && $recipient !== '' && strpos($recipient, ',') === false
+					&& strcasecmp($recipient, trim((string)$this->signinCard['email'])) === 0) {
+					$card = $this->signinCard;
+				}
+				$reset = $this->linkMarker === self::$CUSTOMER_PASSWORD_RESET;
 				$url = CustomerEmailLogin::issue($this->DBHandle, $card, $A2B->config['signup']['urlcustomerinterface'], $reset);
-				$message = str_replace($reset ? self::$CUSTOMER_PASSWORD_RESET : self::$CUSTOMER_FAST_SIGNIN,
-					htmlspecialchars($url, ENT_QUOTES, 'UTF-8'), $message);
+				$link = htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
 			}
-			a2b_mail($this->to_email, $this->title, $message, $this->from_email, $this->from_name, null, $this->attachfile);
+			a2b_mail($card ? $card['email'] : $this->to_email, $this->title, implode($link, $this->messageParts),
+				$this->from_email, $this->from_name, null, $this->attachfile);
 		} catch (\PHPMailer\PHPMailer\Exception $e) {
 			throw new A2bMailException("Error sent mail : ".$e->getMessage()."\n", 0, $e);
         } catch (RuntimeException $e) {
