@@ -246,6 +246,7 @@ $('body').on('click', '.btn-review', function () {
 
 $(function() {
     $(".btn-signup").click(function() {
+	var button = this;
 	var warning = $("#warningsignup");
 	var externalSignup = $('.form-signup input[name="external"]');
 	if (!externalSignup.length && (r_email.value=="" || !validateEmail(r_email.value)))
@@ -295,6 +296,7 @@ $(function() {
 			$('#pr_password').val(xhttp.responseXML.getElementsByTagName('response')[0].getElementsByTagName('pass')[0].childNodes[0].nodeValue);
 		    }
 		} else {
+		    if (error==6) button.textContent = button.dataset.resendLabel;
 		    warning.html(answer);
 		    lasttimeout = setTimeout(function(){
 			$(".btn-submit").css({'background-color':'#1059FF','color':'#FFFFFF'});

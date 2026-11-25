@@ -1431,3 +1431,9 @@ SET subject = CASE id_language
         ELSE 'If you did not request a password reset, ignore this email. Your current password remains valid until a new one is saved.'
     END)
 WHERE mailtype = 'forgetpassword' AND LOCATE('$passwordreset$', messagetext) = 0;
+
+-- Use the configured portal in the original English activation link.
+UPDATE cc_templatemail
+SET messagetext = REPLACE(messagetext, 'http://customer.mydomainname.com/activate.php?key=$loginkey$',
+    '$urlcustomerinterface$/activate.php?key=$loginkey$')
+WHERE mailtype = 'signup' AND id_language = 'en';

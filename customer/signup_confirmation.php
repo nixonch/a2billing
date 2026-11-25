@@ -42,9 +42,24 @@ function sendForgot($error,$forgotString,$login=null,$pass=null) {
 include ("./lib/customer.defines.php");
 include ("./lib/customer.module.access.php");
 include ("./lib/customer.smarty.php");
+require_once __DIR__ . '/../common/lib/customer.oidc.php';
 
 if (!$A2B->config["signup"]['enable_signup'] && !has_rights(ACX_DISTRIBUTION)) {
 	exit ();
+}
+
+$signup_email = isset($_SESSION['oidc_signup_email']) ? $_SESSION['oidc_signup_email'] : null;
+$resend = isset($_GET['resend']);
+if ($resend) {
+    header('Cache-Control: no-store');
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || has_rights(ACX_ACCESS) || !isset($_POST['email']) || $_POST['email'] !== $signup_email) {
+        sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
+    }
+    try {
+        CustomerOidc::checkCsrf(isset($_POST['csrf']) ? $_POST['csrf'] : null);
+    } catch (RuntimeException $e) {
+        sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
+    }
 }
 
 $dealer_signup_popup = has_rights(ACX_DISTRIBUTION) && isset($_SESSION['dealer_signup_popup'])
@@ -55,6 +70,7 @@ $dealer_signup_popup = has_rights(ACX_DISTRIBUTION) && isset($_SESSION['dealer_s
 if (!isset ($_SESSION["date_mail"]) || (time() - $_SESSION["date_mail"]) > 60) {
 	$_SESSION["date_mail"] = time();
 } else {
+	if ($signup_email !== null) sendForgot($resend ? 6 : 9, gettext('Please wait 1 minute before making any other request!'));
 	sleep(3);
 	echo gettext("Sorry the confirmation email has been sent already, multi-signup are not authorized! Please wait 2 minutes before making any other signup!");
 	exit ();
@@ -101,6 +117,10 @@ if ($FG_DEBUG == 1)
 	echo "<br># $username, $lastname, $firstname, $email, $uipass, $credit, $cardalias #</br>";
 
 $needs_email_activation = (int)$status === 3;
+if ($resend && !$needs_email_activation) {
+    sendForgot(5, (int)$status === 2 ? gettext('Your account is awaiting administrator approval.')
+        : gettext('Your account has been created. Please sign in to continue.'));
+}
 $mailtype = $needs_email_activation ? Mail::$TYPE_SIGNUP : Mail::$TYPE_SIGNUPCONFIRM;
 try {
 	$mail = new Mail($mailtype, $_SESSION["id_signup"], $lang_code);
@@ -110,7 +130,6 @@ try {
 }
 
 // Keep the registration recipient with id_signup, including repeat requests for this confirmation.
-$signup_email = isset($_SESSION['oidc_signup_email']) ? $_SESSION['oidc_signup_email'] : null;
 if ((isset($_SESSION['oidc_signup_card']) || $signup_email !== null) && $mail->getToEmail() !== $signup_email) {
     sendForgot(7, gettext('Your account has been created. Please sign in to continue.'));
 }
@@ -133,12 +152,12 @@ if (!has_rights(ACX_DISTRIBUTION)) {
         unset($_SESSION['oidc_signup_link_failed']);
     }
     if ($signup_email !== null) {
-        require_once __DIR__ . '/../common/lib/customer.oidc.php';
         $provider_enabled = $external_signup && isset($_SESSION['oidc_signup_provider'])
             && CustomerOidc::enabled($A2B->config, $_SESSION['oidc_signup_provider']);
         unset($_SESSION['oidc_signup_provider']);
         if ($needs_email_activation) {
-            if (isset($error_msg)) sendForgot(7, gettext('Error : Sending mail') . $external_warning);
+            if (isset($error_msg)) sendForgot(6, gettext('Mail sender error.<br>Try again please.') . '<br>'
+                . gettext('Please wait 1 minute before making any other request!') . $external_warning);
             sendForgot(5, gettext('An activation email has been sent to') . ' <b>' . htmlspecialchars($signup_email, ENT_QUOTES, 'UTF-8') . '</b>' . $external_warning);
         }
         if ((int)$status === 2) {

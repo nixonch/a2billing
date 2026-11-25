@@ -204,7 +204,11 @@ class Mail {
 			if (is_array($result_tmpl) && sizeof($result_tmpl) > 0) {
 				$mail_tmpl = $result_tmpl[0];
 				$msg = $mail_tmpl['messagetext'];
-				if ($type === self::$TYPE_SIGNUPCONFIRM) {
+				if ($type === self::$TYPE_SIGNUP && strpos((string)$msg, '$urlcustomerinterface$') !== false) {
+					global $A2B;
+					$portal = rtrim($A2B->config['signup']['urlcustomerinterface'], '/');
+					$msg = str_replace('$urlcustomerinterface$', htmlspecialchars($portal, ENT_QUOTES, 'UTF-8'), $msg);
+				} elseif ($type === self::$TYPE_SIGNUPCONFIRM) {
 					$this->linkMarker = self::$CUSTOMER_FAST_SIGNIN;
 				} elseif ($type === self::$TYPE_FORGETPASSWORD) {
 					$this->linkMarker = self::$CUSTOMER_PASSWORD_RESET;

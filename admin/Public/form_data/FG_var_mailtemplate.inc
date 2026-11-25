@@ -237,6 +237,7 @@ $HD_Form -> FG_BUTTON_ADITION_BOTTOM_TEXT .= '<u>'.gettext('Tags used for FAX ma
 		'<b>$fax_result$</b> : '.gettext('Cause of failure').'<br/>' .
 		'<b>$format$</b>: '.gettext('File format attached, e.g. PDF').'<br/>';
 $HD_Form -> FG_BUTTON_ADITION_BOTTOM_TEXT .= '<u>'.gettext('Tags used for Signup').': </u><br/> ' .
+		'<b>$urlcustomerinterface$</b>: '.htmlspecialchars(rtrim($A2B->config['signup']['urlcustomerinterface'], '/'), ENT_QUOTES, 'UTF-8').'<br/> ' .
 		'<b>$loginkey$</b>: '.gettext('key created to validate the signup').'<br/> ';
 $HD_Form -> FG_BUTTON_ADITION_BOTTOM_TEXT .= '<u>'.gettext('Tag used for Did Payment confirmation email').': </u><br/> ' .
 		'<b>$balance_remaining$</b>: '.gettext('balance after payment').'<br/> ';

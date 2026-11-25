@@ -5032,6 +5032,10 @@ msgstr "Отвязать"
 msgid "Link your account to sign in through this service."
 msgstr "Привяжите аккаунт, чтобы входить через этот сервис."
 
+#: templates/default/index.tpl
+msgid "Resend activation email"
+msgstr "Отправить письмо активации ещё раз"
+
 #: form_data/FG_var_card.inc
 msgid "External account settings are unavailable. Please try again later."
 msgstr "Настройки внешних аккаунтов недоступны. Повторите попытку позже."
