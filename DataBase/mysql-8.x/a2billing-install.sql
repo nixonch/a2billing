@@ -505,6 +505,7 @@ CREATE TABLE `cc_card_identity` (
   `issuer` varbinary(255) NOT NULL,
   `subject` varbinary(255) NOT NULL,
   `email` varchar(254) CHARACTER SET utf8mb3 COLLATE utf8mb3_bin NOT NULL DEFAULT '',
+  `fullname` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '',
   `card_id` bigint NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `identity` (`provider`,`issuer`,`subject`),

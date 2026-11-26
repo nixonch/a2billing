@@ -106,11 +106,11 @@ class CustomerOidc
     public function finish($input, &$profileProvider = null)
     {
         $transaction = isset($_SESSION['oidc_transaction']) ? $_SESSION['oidc_transaction'] : null;
-        unset($_SESSION['oidc_transaction']); // A callback can be consumed only once.
         if (!$transaction || !isset($input['state']) || !is_string($input['state']) ||
             !hash_equals($transaction['state'], $input['state'])) {
             throw new RuntimeException('Invalid or expired OIDC callback');
         }
+        unset($_SESSION['oidc_transaction']); // Consume the matching attempt before exchanging its code.
         // A cancellation or expiry should return to the page that started this request.
         $profileProvider = $transaction['card_id'] ? $transaction['provider'] : null;
         if (time() - $transaction['created'] > 600 || !isset($input['code']) ||
@@ -144,7 +144,8 @@ class CustomerOidc
             $user = json_decode($input['user'], true);
             if (isset($user['name']['firstName']) && is_string($user['name']['firstName'])) $identity['firstname'] = $user['name']['firstName'];
             if (isset($user['name']['lastName']) && is_string($user['name']['lastName'])) $identity['lastname'] = $user['name']['lastName'];
-            $identity['fullname'] = trim($identity['firstname'] . ' ' . $identity['lastname']);
+            $fullname = trim($identity['firstname'] . ' ' . $identity['lastname']);
+            if ($fullname !== '') $identity['fullname'] = $fullname;
         }
         $identity['card_id'] = $transaction['card_id'];
         $identity['created'] = time();
@@ -205,6 +206,7 @@ class CustomerOidc
         }
         $firstname = isset($claims['given_name']) && is_string($claims['given_name']) ? $claims['given_name'] : '';
         $lastname = isset($claims['family_name']) && is_string($claims['family_name']) ? $claims['family_name'] : '';
+        $fullname = isset($claims['name']) && is_string($claims['name']) ? trim($claims['name']) : '';
         $emailVerifiedClaim = $name === 'microsoft' ? 'xms_edov' : 'email_verified';
         $email = isset($claims['email']) && is_string($claims['email']) ? $claims['email'] : '';
         $emailVerified = isset($claims[$emailVerifiedClaim]) && in_array($claims[$emailVerifiedClaim], array(true, 'true', 1, '1'), true);
@@ -222,7 +224,7 @@ class CustomerOidc
         return array('provider' => $name, 'issuer' => $issuer, 'subject' => $claims['sub'],
             'email' => $email, 'email_verified' => $emailVerified, 'email_verified_for_link' => $emailVerified && $authoritative,
             'firstname' => $firstname, 'lastname' => $lastname,
-            'fullname' => isset($claims['name']) && is_string($claims['name']) ? $claims['name'] : trim($firstname . ' ' . $lastname));
+            'fullname' => $fullname !== '' ? $fullname : trim($firstname . ' ' . $lastname));
     }
 
     public static function pending($config, $marker, $openForm = false)
@@ -254,10 +256,17 @@ class CustomerOidc
         return $row ? (int)$row[0] : 0;
     }
 
+    private static function storedName($identity)
+    {
+        // Activation links issued before provider names were stored have no fullname.
+        return isset($identity['fullname']) ? a2b_truncate_text(trim($identity['fullname']), 255) : '';
+    }
+
     public static function link($db, $identity, $cardId)
     {
-        $result = $db->Execute('INSERT INTO cc_card_identity (provider, issuer, subject, email, card_id) VALUES (?, ?, ?, ?, ?)',
-            array($identity['provider'], $identity['issuer'], $identity['subject'], $identity['email'], $cardId));
+        // Bind the UTF-8 bytes directly to the utf8mb4 column on the portal's utf8 connection.
+        $result = $db->Execute('INSERT INTO cc_card_identity (provider, issuer, subject, email, fullname, card_id) VALUES (?, ?, ?, ?, BINARY ?, ?)',
+            array($identity['provider'], $identity['issuer'], $identity['subject'], $identity['email'], self::storedName($identity), $cardId));
         if ($result !== false) return;
         if ((int)$db->ErrorNo() === 1062) {
             $owner = $db->Execute('SELECT email FROM cc_card_identity WHERE provider=? AND issuer=? AND subject=? AND card_id<>?',
@@ -269,27 +278,42 @@ class CustomerOidc
         throw new RuntimeException('Cannot link external identity');
     }
 
-    public static function linkVerifiedEmail($db, $identity)
+    public static function cardByEmail($db, $identity)
     {
         $email = $identity['email'];
-        if (!$identity['email_verified_for_link'] || !filter_var($email, FILTER_VALIDATE_EMAIL)) return 0;
-
-        $matches = $db->Execute('SELECT id, TRIM(email) FROM cc_card WHERE LOWER(TRIM(email))=LOWER(?) LIMIT 2', array($email));
+        $matches = $db->Execute("SELECT id, TRIM(email) AS mailbox, username, loginkey, status, id_diller,
+            EXISTS (SELECT 1 FROM cc_card_identity WHERE card_id=cc_card.id) AS linked
+            FROM cc_card WHERE LOWER(TRIM(email))=LOWER(?) LIMIT 2", array($email));
         if ($matches === false) throw new RuntimeException('Cannot look up customer email');
         $card = $matches->fetchRow();
-        if (!$card) return 0;
-        // Apple can verify an external mailbox whose local part is case-sensitive.
-        if ($matches->fetchRow() || strcasecmp($card[1], $email) !== 0 ||
-            ($identity['provider'] === 'apple' && strncmp($card[1], $email, strrpos($email, '@')) !== 0)) {
+        if (!$card) return false;
+        // An externally hosted mailbox can have a case-sensitive local part.
+        if ($matches->fetchRow() || strcasecmp($card['mailbox'], $email) !== 0 ||
+            (($identity['provider'] === 'apple' || !$identity['email_verified_for_link'])
+                && strncmp($card['mailbox'], $email, strrpos($email, '@')) !== 0)) {
             throw new RuntimeException('Cannot identify a unique customer by email');
         }
+        $card['pending_signup'] = (int)$card['status'] === 3 && !$card['id_diller'] && $card['loginkey'] !== '' && !$card['linked'];
+        return $card;
+    }
 
-        $cardId = (int)$card[0];
+    public static function linkVerifiedEmail($db, $identity, &$pendingCardId = null)
+    {
+        $email = $identity['email'];
+        if ((!$identity['email_verified_for_link'] && empty($identity['email_verified'])) || !filter_var($email, FILTER_VALIDATE_EMAIL)) return 0;
+        $card = self::cardByEmail($db, $identity);
+        if (!$card) return 0;
+        if ($card['pending_signup']) {
+            $pendingCardId = (int)$card['id'];
+            return 0;
+        }
+        if (!$identity['email_verified_for_link']) return 0;
+        $cardId = (int)$card['id'];
         // Count all matches again at insertion, including inactive cards.
-        $result = $db->Execute('INSERT INTO cc_card_identity (provider, issuer, subject, email, card_id)'
-            . ' SELECT ?, ?, ?, ?, MIN(id) FROM cc_card WHERE LOWER(TRIM(email))=LOWER(?)'
+        $result = $db->Execute('INSERT INTO cc_card_identity (provider, issuer, subject, email, fullname, card_id)'
+            . ' SELECT ?, ?, ?, ?, BINARY ?, MIN(id) FROM cc_card WHERE LOWER(TRIM(email))=LOWER(?)'
             . ' HAVING COUNT(*)=1 AND MIN(id)=? AND BINARY TRIM(MIN(email))=BINARY ? AND MIN(status) IN (1,8)',
-            array($identity['provider'], $identity['issuer'], $identity['subject'], $email, $email, $cardId, $card[1]));
+            array($identity['provider'], $identity['issuer'], $identity['subject'], $email, self::storedName($identity), $email, $cardId, $card['mailbox']));
         if ($result === false) {
             // Concurrent sign-ins may have just created this same link.
             if ((int)$db->ErrorNo() !== 1062 || self::findCard($db, $identity) !== $cardId) {
@@ -301,13 +325,67 @@ class CustomerOidc
         return $cardId;
     }
 
-    public static function updateEmail($db, $identity, $cardId)
+    public static function signupProof($identity, $cardId)
     {
-        // Some providers omit email on later authorizations; retain the known address.
-        if ($identity['email'] === '') return;
-        $result = $db->Execute('UPDATE cc_card_identity SET email=? WHERE provider=? AND issuer=? AND subject=? AND card_id=?',
-            array($identity['email'], $identity['provider'], $identity['issuer'], $identity['subject'], $cardId));
-        if ($result === false) throw new RuntimeException('Cannot update external identity email');
+        $claims = array_intersect_key($identity, array_flip(array('provider', 'issuer', 'subject')));
+        $claims['fullname'] = self::storedName($identity);
+        $claims['nonce'] = self::random();
+        return 'oidc.' . $cardId . '.' . rtrim(strtr(base64_encode(json_encode($claims, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=');
+    }
+
+    public static function signupKey($proof, $email)
+    {
+        // loginkey is 40 characters. Its digest cannot be used as the emailed proof.
+        return 'oidc.' . substr(hash('sha256', $proof . "\0" . $email), 0, 35);
+    }
+
+    public static function confirmSignup($db, $proof, $config)
+    {
+        if (!preg_match('/\Aoidc\.([1-9][0-9]*)\.([A-Za-z0-9_-]+)\z/', $proof, $parts)) return false;
+        $id = (int)$parts[1];
+        $result = $db->Execute('SELECT email, loginkey FROM cc_card WHERE id=? AND status=3', array($id));
+        if (!$result) throw new RuntimeException('Cannot look up pending registration');
+        $pending = $result->fetchRow();
+        if (!$pending || !hash_equals($pending[1], self::signupKey($proof, $pending[0]))) return false;
+        // Only decode claims issued by the signup form for this card.
+        $identity = json_decode(base64_decode(strtr($parts[2], '-_', '+/')), true);
+        if (!self::enabled($config, $identity['provider'])) return false;
+        $identity['email'] = $pending[0];
+        $identity['email_verified_for_link'] = false;
+        if (!$db->Execute('LOCK TABLES cc_card WRITE, cc_card_identity WRITE')) throw new RuntimeException('Cannot lock registration');
+        try {
+            $card = self::cardByEmail($db, $identity);
+            if (!$card || (int)$card['id'] !== $id || (int)$card['status'] !== 3 || $card['id_diller']
+                || $card['loginkey'] !== $pending[1] || $card['mailbox'] !== $identity['email']) return false;
+            if (!$card['linked']) {
+                self::link($db, $identity, $id);
+            } elseif (self::findCard($db, $identity) !== $id) {
+                return false;
+            }
+            return self::activateLinkedSignup($db, $id, $config) ? $id : false;
+        } finally {
+            $db->Execute('UNLOCK TABLES');
+        }
+    }
+
+    public static function activateLinkedSignup($db, $id, $config)
+    {
+        // Also finishes an interrupted MyISAM write when the same linked account signs in again.
+        if (!$db->Execute("UPDATE cc_card SET status=?, loginkey=? WHERE id=? AND status=3 AND id_diller=0
+            AND loginkey LIKE 'oidc.%' AND EXISTS (SELECT 1 FROM cc_card_identity WHERE card_id=cc_card.id)",
+            array($config['signup']['activated'] ? 1 : 2, MDP_STRING(20), $id))) throw new RuntimeException('Cannot activate registration');
+        return $db->Affected_Rows() == 1;
+    }
+
+    public static function updateProfile($db, $identity, $cardId)
+    {
+        // Providers can omit either claim on later authorizations.
+        $fullname = self::storedName($identity);
+        if ($identity['email'] === '' && $fullname === '') return;
+        $result = $db->Execute("UPDATE cc_card_identity SET email=COALESCE(NULLIF(?, ''), email),
+            fullname=COALESCE(NULLIF(BINARY ?, ''), fullname) WHERE provider=? AND issuer=? AND subject=? AND card_id=?",
+            array($identity['email'], $fullname, $identity['provider'], $identity['issuer'], $identity['subject'], $cardId));
+        if ($result === false) throw new RuntimeException('Cannot update external identity');
     }
 
     public static function validateLocation($db, $country, $timezone)

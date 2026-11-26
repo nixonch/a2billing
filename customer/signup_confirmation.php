@@ -42,7 +42,7 @@ function sendForgot($error,$forgotString,$login=null,$pass=null) {
 include ("./lib/customer.defines.php");
 include ("./lib/customer.module.access.php");
 include ("./lib/customer.smarty.php");
-require_once __DIR__ . '/../common/lib/customer.oidc.php';
+require_once __DIR__ . '/lib/customer.oidc.php';
 
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
@@ -66,6 +66,7 @@ if (!$signup || $signup['dealer_id'] !== $dealer_id || (!$dealer_signup && has_r
 }
 
 $external_signup = isset($signup['provider']);
+$oidc_activation = isset($signup['activation_proof']);
 if ($oidc_resend) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !$external_signup || !isset($_POST['external'], $_POST['email'])
         || $_POST['external'] !== $registration || $_POST['email'] !== $signup['email']) {
@@ -76,20 +77,26 @@ if ($oidc_resend) {
     } catch (RuntimeException $e) {
         sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
     }
-    // Give the original redirect a minute before a POST can take over its activation email.
-    if (empty($signup['retry']) && !DbConnect()->GetOne('SELECT id FROM cc_card WHERE id=? AND status=3
-        AND creationdate <= NOW() - INTERVAL 60 SECOND', array($signup['card_id']))) {
-        sendForgot(9, gettext('Wait for answer, please.'));
+    // Give the original redirect time to send its activation email before a POST can retry.
+    if (empty($signup['retry'])) {
+        $can_resend = $oidc_activation ? time() - $signup['submitted'] >= 20 :
+            DbConnect()->GetOne('SELECT id FROM cc_card WHERE id=? AND status=3
+                AND creationdate <= NOW() - INTERVAL 20 SECOND', array($signup['card_id']));
+        if (!$can_resend) sendForgot(9, gettext('Wait for answer, please.'));
+    } elseif (isset($signup['submitted']) && !$oidc_activation) {
+        // A deferred welcome still needs to finish sign-in.
+        $oidc_resend = false;
     }
 } elseif (!empty($signup['retry']) && !$ordinary_resend) {
     if ($ordinary_activation) sendForgot(6, gettext('Resend activation email'));
     sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
 }
 
-if (!isset ($_SESSION["date_mail"]) || (time() - $_SESSION["date_mail"]) >= 60) {
-	$_SESSION["date_mail"] = time();
+$mail_timer = $external_signup ? 'date_oidc_mail' : 'date_mail';
+if (!isset($_SESSION[$mail_timer]) || time() - $_SESSION[$mail_timer] >= 20) {
+	$_SESSION[$mail_timer] = time();
 } else {
-	if ($ordinary_activation) $_SESSION['signup_results'][$registration]['retry'] = true;
+	if ($ordinary_activation || isset($signup['submitted'])) $_SESSION['signup_results'][$registration]['retry'] = true;
 	if ($external_signup || $ordinary_activation) sendForgot($oidc_resend || $ordinary_activation ? 6 : 9, gettext('Please wait 1 minute before making any other request!'));
 	sleep(3);
 	echo gettext("Sorry the confirmation email has been sent already, multi-signup are not authorized! Please wait 2 minutes before making any other signup!");
@@ -105,7 +112,7 @@ if (!$res || !($card = $res->fetchRow())) {
 }
 list($firstname, $lastname, $status) = $card;
 $needs_email_activation = (int)$status === 3;
-if (($oidc_resend || $ordinary_activation) && !$needs_email_activation) {
+if (($oidc_resend || $ordinary_activation || $oidc_activation) && !$needs_email_activation) {
     unset($_SESSION['signup_results'][$registration]);
     sendForgot(5, (int)$status === 2 ? gettext('Your account is awaiting administrator approval.')
         : gettext('Your account has been created. Please sign in to continue.'));
@@ -128,9 +135,23 @@ try {
 
 // Consume the result before sending mail or rendering credentials.
 unset($_SESSION['signup_results'][$registration]);
+if ($external_signup && (int)$status === 1) {
+    // Save the consumed result under the old session ID before automatic sign-in rotates it.
+    session_write_close();
+    if (!session_start() || isset($_SESSION['signup_results'][$registration])) {
+        sendForgot(7, gettext('Your account has been created. Please sign in to continue.'));
+    }
+}
 if ($mail_error === null) {
     if ($mail->getToEmail() !== $signup['email']) {
         sendForgot(7, gettext('Your account has been created. Please sign in to continue.'));
+    }
+    if ($oidc_activation) {
+        $key = CustomerOidc::signupKey($signup['activation_proof'], $signup['email']);
+        if (strpos($mail->getMessage(), $key) === false) {
+            sendForgot(7, gettext('This activation email request has already been processed or has expired. Please check your inbox.'));
+        }
+        $mail->replaceInEmail($key, $signup['activation_proof']);
     }
     try {
         $mail->send();

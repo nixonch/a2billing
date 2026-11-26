@@ -37,6 +37,7 @@ include ("./lib/customer.defines.php");
 include ("./lib/customer.module.access.php");
 include ("./lib/Form/Class.FormHandler.inc.php");
 include ("./lib/customer.smarty.php");
+require_once __DIR__ . '/lib/customer.oidc.php';
 
 // check if the script has been already called in the previous minute, no multiple signup
 if (!isset ($_SESSION["date_activation"]) || (time() - $_SESSION["date_activation"]) > 0) {
@@ -47,7 +48,7 @@ if (!isset ($_SESSION["date_activation"]) || (time() - $_SESSION["date_activatio
 	exit ();
 }
 
-getpost_ifset(array ( 'key' ));
+$key = a2b_getpost_scalar('key', $has_key, 4096);
 
 $HD_Form = new FormHandler("cc_card", "User");
 $HD_Form->setDBHandler(DbConnect());
@@ -58,16 +59,25 @@ if (empty ($key))
 
 $result = null;
 $instance_sub_table = new Table('cc_card', "username, lastname, firstname, email, uipass, credit, useralias, loginkey, status, id");
+$oidc_activation = isset($key) && strpos($key, 'oidc.') === 0;
 if (isset ($key)) {
 	$confirmed_status = $A2B->config["signup"]['activated'] ? 1 : 2;
-	$QUERY = "UPDATE cc_card SET status = ? WHERE status = 3 AND loginkey = ?";
-	$result = $instance_sub_table->SQLExec($HD_Form->DBHandle, $QUERY, 0, 0, array($confirmed_status, $key))
-		&& $HD_Form->DBHandle->Affected_Rows() == 1;
+	if ($oidc_activation) {
+		try {
+			$result = CustomerOidc::confirmSignup($HD_Form->DBHandle, $key, $A2B->config);
+		} catch (Exception $error) {
+			error_log('Cannot confirm OIDC registration (' . get_class($error) . ')');
+		}
+	} else {
+		$QUERY = "UPDATE cc_card SET status = ? WHERE status = 3 AND loginkey = ?";
+		$result = $instance_sub_table->SQLExec($HD_Form->DBHandle, $QUERY, 0, 0, array($confirmed_status, $key))
+			&& $HD_Form->DBHandle->Affected_Rows() == 1;
+	}
 }
 
 // A signup on another device may have updated this card until the moment of activation.
-$list = $instance_sub_table->Get_list($HD_Form->DBHandle, "loginkey = ?",
-	null, null, null, null, null, null, null, 0, array($key));
+$list = $instance_sub_table->Get_list($HD_Form->DBHandle, $oidc_activation ? "id = ?" : "loginkey = ?",
+	null, null, null, null, null, null, null, 0, array($oidc_activation ? $result : $key));
 if ($result && !empty($list)) {
 
 	list ($username, $lastname, $firstname, $email, $uipass, $credit, $cardalias, $loginkey, $status, $idcard) = $list[0];

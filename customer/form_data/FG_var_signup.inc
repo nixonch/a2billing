@@ -44,10 +44,11 @@ $callPlan_idlist = isset($A2B->config["signup"]['callplan_id_list']) ? $A2B->con
 $group_idlist = isset($A2B->config["signup"]['group_id_list']) ? $A2B->config["signup"]['group_id_list'] : NULL;
 if ($quicksignup) {
     if ($form_action !== 'resend_activation') {
-	if (isset($_SESSION["date_forgot"]) && (time() - $_SESSION["date_forgot"]) <= 20) {
+	$signup_timer = $external_signup ? 'date_oidc_signup' : 'date_signup';
+	if (isset($_SESSION[$signup_timer]) && time() - $_SESSION[$signup_timer] < 20) {
 	    sendForgot(9,gettext("Please wait 1 minute before making any other request for the signup!"));
 	}
-	$_SESSION["date_forgot"] = time();
+	$_SESSION[$signup_timer] = time();
     }
     $fullname = is_string($fullname) ? stripslashes($fullname) : '';
     $full_name = explode(' ', $fullname);

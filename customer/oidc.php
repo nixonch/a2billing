@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_GET['resume']) && isset($_
 $oidcInput = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : $_GET;
 include './lib/customer.defines.php';
 include './lib/customer.module.access.php';
-require_once __DIR__ . '/../common/lib/customer.oidc.php';
+require_once __DIR__ . '/lib/customer.oidc.php';
 
 // If the callback cannot be identified, an authenticated customer can still return to their profile.
 $profileProvider = has_rights(ACX_ACCESS) ? '' : null;
@@ -59,11 +59,16 @@ try {
     }
     $cardId = CustomerOidc::findCard($db, $identity);
     if (!$cardId && !has_rights(ACX_ACCESS)) {
-        $cardId = CustomerOidc::linkVerifiedEmail($db, $identity);
+        $cardId = CustomerOidc::linkVerifiedEmail($db, $identity, $pendingCardId);
+        if ($pendingCardId) $identity['signup_card_id'] = $pendingCardId;
     }
     if ($cardId) {
-        if (!customer_external_login($cardId)) throw new RuntimeException('Account is inactive or blocked');
-        CustomerOidc::updateEmail($db, $identity, $cardId);
+        if (!customer_external_login($cardId)) {
+            if (!CustomerOidc::activateLinkedSignup($db, $cardId, $A2B->config) || !customer_external_login($cardId)) {
+                throw new RuntimeException('Account is inactive or blocked');
+            }
+        }
+        CustomerOidc::updateProfile($db, $identity, $cardId);
         header('Location: userinfo', true, 303);
         exit;
     }
@@ -78,7 +83,7 @@ try {
     if ($profileProvider === null) {
         $returnUrl = 'index?oidc_error=1';
     } elseif (has_rights(ACX_ACCESS)) {
-        $provider = is_string($profileProvider) && isset(CustomerOidc::PROVIDERS[$profileProvider]) ? $profileProvider : '1';
+        $provider = is_string($profileProvider) && array_key_exists($profileProvider, CustomerOidc::PROVIDERS) ? $profileProvider : '1';
         $returnUrl = CustomerOidc::PROFILE_URL . '&oidc_error=' . $provider;
         if ($error instanceof CustomerOidcLinkConflict) {
             $noticeId = uniqid();
