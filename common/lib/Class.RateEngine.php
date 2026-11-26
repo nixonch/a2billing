@@ -1717,7 +1717,7 @@ class RateEngine
 					}
 				}
 				if ($CID_handover) {
-					$cidresult[0][0] = $CID_handover;
+					$cidresult = array(array($CID_handover));
 				} else if ($chantype != "Local") {
 					$QUERY = "SELECT cid FROM cc_outbound_cid_list WHERE activated = 1 AND outbound_cid_group = $cidgroupid AND cid NOT LIKE '{$A2B->destination}' ORDER BY $outprefixrequest RAND() LIMIT 1";
 					$cidresult = $A2B->instance_table -> SQLExec ($A2B -> DBHandle, $QUERY);
