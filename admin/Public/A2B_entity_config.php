@@ -63,6 +63,21 @@ if($form_action != "list")
 
 $list = $HD_Form -> perform_action($form_action);
 
+if (is_array($list)) {
+    // The list and edit form render these fields in different column orders.
+    $fields = $form_action === 'list' ? $HD_Form->FG_TABLE_COL : $HD_Form->FG_TABLE_EDITION;
+    $columns = array_flip(array_column($fields, 1));
+    $titleColumn = $columns['config_title'];
+    $descriptionColumn = $columns['config_description'];
+    foreach ($list as $i => $row) {
+        if ((string)$row[$titleColumn] !== '') {
+            $list[$i][$titleColumn] = htmlspecialchars(gettext($row[$titleColumn]), ENT_QUOTES, 'UTF-8');
+        }
+        if ((string)$row[$descriptionColumn] !== '') {
+            $list[$i][$descriptionColumn] = gettext($row[$descriptionColumn]);
+        }
+    }
+}
 
 // #### HEADER SECTION
 $smarty->display('main.tpl');

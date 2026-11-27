@@ -66,7 +66,7 @@ if (!$signup || $signup['dealer_id'] !== $dealer_id || (!$dealer_signup && has_r
 }
 
 $external_signup = isset($signup['provider']);
-$oidc_activation = isset($signup['activation_proof']);
+$oidc_activation = isset($signup['activation_token']) || isset($signup['activation_proof']);
 if ($oidc_resend) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !$external_signup || !isset($_POST['external'], $_POST['email'])
         || $_POST['external'] !== $registration || $_POST['email'] !== $signup['email']) {
@@ -121,6 +121,18 @@ if ($ordinary_activation && $card[3] !== $signup['password']) {
     unset($_SESSION['signup_results'][$registration]);
     sendForgot(7, gettext('This activation email request has already been processed or has expired. Please check your inbox.'));
 }
+if (isset($signup['activation_proof'])) {
+    try {
+        $token = CustomerOidc::upgradeSignupReceipt($DBHandle, $signup['activation_proof'], $signup['email']);
+    } catch (Exception $error) {
+        $_SESSION['signup_results'][$registration]['retry'] = true;
+        sendForgot(6, gettext('Registration could not be completed. Please check your details and try again.'));
+    }
+    if (!$token) sendForgot(7, gettext('This activation email request has already been processed or has expired. Please check your inbox.'));
+    unset($signup['activation_proof']);
+    $signup['activation_token'] = $token;
+    $_SESSION['signup_results'][$registration] = $signup;
+}
 $mailtype = $needs_email_activation ? Mail::$TYPE_SIGNUP : Mail::$TYPE_SIGNUPCONFIRM;
 $mail_error = null;
 try {
@@ -147,11 +159,11 @@ if ($mail_error === null) {
         sendForgot(7, gettext('Your account has been created. Please sign in to continue.'));
     }
     if ($oidc_activation) {
-        $key = CustomerOidc::signupKey($signup['activation_proof'], $signup['email']);
+        $key = CustomerOidc::signupKey($signup['activation_token']);
         if (strpos($mail->getMessage(), $key) === false) {
             sendForgot(7, gettext('This activation email request has already been processed or has expired. Please check your inbox.'));
         }
-        $mail->replaceInEmail($key, $signup['activation_proof']);
+        $mail->replaceInEmail($key, $signup['activation_token']);
     }
     try {
         $mail->send();

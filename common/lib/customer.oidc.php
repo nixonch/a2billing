@@ -325,38 +325,76 @@ class CustomerOidc
         return $cardId;
     }
 
-    public static function signupProof($identity, $cardId)
+    public static function signupData($identity, $cardId, $token)
     {
         $claims = array_intersect_key($identity, array_flip(array('provider', 'issuer', 'subject')));
         $claims['fullname'] = self::storedName($identity);
-        $claims['nonce'] = self::random();
-        return 'oidc.' . $cardId . '.' . rtrim(strtr(base64_encode(json_encode($claims, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=');
+        $claims['binding'] = self::signupBinding($token, $cardId, $identity['email']);
+        return json_encode($claims);
     }
 
-    public static function signupKey($proof, $email)
+    private static function signupBinding($token, $cardId, $email)
     {
-        // loginkey is 40 characters. Its digest cannot be used as the emailed proof.
+        return hash_hmac('sha256', $cardId . "\0" . $email, $token);
+    }
+
+    public static function signupKey($token)
+    {
+        // loginkey is 40 characters. Keep the bearer token only in the receipt and email.
+        return 'oidc.' . substr(hash('sha256', $token), 0, 35);
+    }
+
+    private static function legacySignupKey($proof, $email)
+    {
         return 'oidc.' . substr(hash('sha256', $proof . "\0" . $email), 0, 35);
+    }
+
+    public static function upgradeSignupReceipt($db, $proof, $email)
+    {
+        // A signup submitted before deployment may still be waiting to send its email.
+        list(, $id, $payload) = explode('.', $proof);
+        $claims = json_decode(base64_decode(strtr($payload, '-_', '+/')), true);
+        $token = 'oidc.' . $claims['nonce'];
+        $claims['email'] = $email;
+        $key = self::signupKey($token);
+        if (!$db->Execute('UPDATE cc_card SET loginkey=?, oidc_signup=? WHERE id=? AND status=3 AND email=BINARY ? AND loginkey=?',
+            array($key, self::signupData($claims, $id, $token), $id, $email, self::legacySignupKey($proof, $email)))) {
+            throw new RuntimeException('Cannot save pending registration');
+        }
+        if (!$db->Affected_Rows() && !$db->GetOne('SELECT id FROM cc_card WHERE id=? AND status=3 AND email=BINARY ? AND loginkey=?',
+            array($id, $email, $key))) return false;
+        return $token;
     }
 
     public static function confirmSignup($db, $proof, $config)
     {
-        if (!preg_match('/\Aoidc\.([1-9][0-9]*)\.([A-Za-z0-9_-]+)\z/', $proof, $parts)) return false;
-        $id = (int)$parts[1];
-        $result = $db->Execute('SELECT email, loginkey FROM cc_card WHERE id=? AND status=3', array($id));
-        if (!$result) throw new RuntimeException('Cannot look up pending registration');
-        $pending = $result->fetchRow();
-        if (!$pending || !hash_equals($pending[1], self::signupKey($proof, $pending[0]))) return false;
-        // Only decode claims issued by the signup form for this card.
-        $identity = json_decode(base64_decode(strtr($parts[2], '-_', '+/')), true);
+        if (preg_match('/\Aoidc\.[a-f0-9]{64}\z/', $proof)) {
+            $result = $db->Execute('SELECT id, email, loginkey, oidc_signup FROM cc_card WHERE status=3 AND loginkey=? LIMIT 2',
+                array(self::signupKey($proof)));
+            if (!$result) throw new RuntimeException('Cannot look up pending registration');
+            if (!($pending = $result->fetchRow()) || $result->fetchRow() || $pending['oidc_signup'] === null) return false;
+            $id = (int)$pending['id'];
+            $identity = json_decode($pending['oidc_signup'], true);
+            if (!isset($identity['binding']) || !hash_equals($identity['binding'], self::signupBinding($proof, $id, $pending['email']))) return false;
+        } elseif (preg_match('/\Aoidc\.([1-9][0-9]*)\.([A-Za-z0-9_-]+)\z/', $proof, $parts)) {
+            // Verify the digest of a previously emailed proof before reading its claims.
+            $id = (int)$parts[1];
+            $result = $db->Execute('SELECT email, loginkey FROM cc_card WHERE id=? AND status=3', array($id));
+            if (!$result) throw new RuntimeException('Cannot look up pending registration');
+            $pending = $result->fetchRow();
+            if (!$pending || !hash_equals($pending['loginkey'], self::legacySignupKey($proof, $pending['email']))) return false;
+            $identity = json_decode(base64_decode(strtr($parts[2], '-_', '+/')), true);
+        } else {
+            return false;
+        }
         if (!self::enabled($config, $identity['provider'])) return false;
-        $identity['email'] = $pending[0];
+        $identity['email'] = $pending['email'];
         $identity['email_verified_for_link'] = false;
         if (!$db->Execute('LOCK TABLES cc_card WRITE, cc_card_identity WRITE')) throw new RuntimeException('Cannot lock registration');
         try {
             $card = self::cardByEmail($db, $identity);
             if (!$card || (int)$card['id'] !== $id || (int)$card['status'] !== 3 || $card['id_diller']
-                || $card['loginkey'] !== $pending[1] || $card['mailbox'] !== $identity['email']) return false;
+                || $card['loginkey'] !== $pending['loginkey'] || $card['mailbox'] !== $identity['email']) return false;
             if (!$card['linked']) {
                 self::link($db, $identity, $id);
             } elseif (self::findCard($db, $identity) !== $id) {
@@ -371,7 +409,7 @@ class CustomerOidc
     public static function activateLinkedSignup($db, $id, $config)
     {
         // Also finishes an interrupted MyISAM write when the same linked account signs in again.
-        if (!$db->Execute("UPDATE cc_card SET status=?, loginkey=? WHERE id=? AND status=3 AND id_diller=0
+        if (!$db->Execute("UPDATE cc_card SET status=?, loginkey=?, oidc_signup=NULL WHERE id=? AND status=3 AND id_diller=0
             AND loginkey LIKE 'oidc.%' AND EXISTS (SELECT 1 FROM cc_card_identity WHERE card_id=cc_card.id)",
             array($config['signup']['activated'] ? 1 : 2, MDP_STRING(20), $id))) throw new RuntimeException('Cannot activate registration');
         return $db->Affected_Rows() == 1;

@@ -857,6 +857,16 @@ SET config_title='Admin notification recipient',
     config_description='Email address that receives administrative notifications.'
 WHERE config_group_title='global' AND config_key='admin_email';
 
+UPDATE cc_config
+SET config_title='Skip email confirmation',
+    config_description='For new signups, Yes (1) skips the email confirmation link. With No (0), the card stays in status 3 until the customer follows the link, unless the OIDC provider has verified mailbox ownership. When OIDC resumes a pending signup, the customer must follow the link if the provider verified only the domain.'
+WHERE config_group_title='signup' AND config_key='activatedbyuser';
+
+UPDATE cc_config
+SET config_title='Activate without admin approval',
+    config_description='Yes (1) activates the card automatically (ACTIVE, status 1) and allows the customer to sign in. No (0) leaves the card pending administrator approval (NEW, status 2). This takes effect after any required email confirmation, or immediately at signup if confirmation is skipped.'
+WHERE config_group_title='signup' AND config_key='activated';
+
 DELETE FROM cc_config
 WHERE config_group_title='webui' AND config_key='email_admin';
 
@@ -1374,10 +1384,18 @@ CREATE TABLE IF NOT EXISTS cc_card_identity (
     UNIQUE KEY customer_provider (card_id, provider)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_bin;
 
--- Single-use email sign-in. A new email replaces the previous token for this card.
+-- Single-use email sign-in, password reset and OIDC email confirmation.
+-- The existing card columns and rows can contain zero dates.
+SET @a2b_card_sql_mode = @@SESSION.sql_mode;
+SET SESSION sql_mode = 'STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO';
 ALTER TABLE cc_card
-    ADD fastsignin_token char(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
-    ADD fastsignin_expires datetime DEFAULT NULL;
+    ADD fastsignin_token char(64) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL,
+    ADD fastsignin_expires datetime DEFAULT NULL,
+    ADD password_reset_token char(64) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL,
+    ADD password_reset_expires datetime DEFAULT NULL,
+    ADD oidc_signup BLOB,
+    ADD INDEX loginkey (loginkey);
+SET SESSION sql_mode = @a2b_card_sql_mode;
 
 -- Place the sign-in block at the old login form, or at the end of the email.
 SET @a2b_fastsignin_button = '<a href="$fastsignin$" style="display:inline-block;padding:10px 24px;background-color:#1059FF;color:#FFFFFF;text-decoration:none;border-radius:4px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">LOGIN</a>';
@@ -1399,11 +1417,6 @@ SET messagetext = REPLACE(
         ELSE 'Fast sign in is available for 15 minutes after this email was sent. The link can only be used once.'
     END, '</p>', @a2b_fastsignin_button, '\r\n\r\n'))
 WHERE mailtype = 'signupconfirmed' AND LOCATE('$fastsignin$', messagetext) = 0;
-
--- Password reset links.
-ALTER TABLE cc_card
-    ADD password_reset_token char(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
-    ADD password_reset_expires datetime DEFAULT NULL;
 
 -- Recovery emails must not contain the existing password or a full sign-in link.
 SET @a2b_passwordreset_button = '<a href="$passwordreset$" style="display:inline-block;padding:10px 24px;background-color:#1059FF;color:#FFFFFF;text-decoration:none;border-radius:4px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">$buttonlabel$</a>';
@@ -1438,3 +1451,59 @@ UPDATE cc_templatemail
 SET messagetext = REPLACE(messagetext, 'http://customer.mydomainname.com/activate.php?key=$loginkey$',
     '$urlcustomerinterface$/activate.php?key=$loginkey$')
 WHERE mailtype = 'signup' AND id_language = 'en';
+
+-- Replace the released 64-column card archive after copying its rows by name.
+DROP PROCEDURE IF EXISTS a2b_upgrade_card_archive;
+DELIMITER //
+CREATE PROCEDURE a2b_upgrade_card_archive()
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = 'cc_card_archive' AND COLUMN_NAME = 'activatedbyuser') THEN
+        -- The card schema and historical rows contain zero dates.
+        SET SESSION sql_mode = 'STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO';
+        -- Keep the archive's original keys and MySQL 5.5 timestamp default.
+        CREATE TABLE IF NOT EXISTS cc_card_archive_new (
+            id BIGINT NOT NULL,
+            creationdate TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id), KEY creationdate (creationdate), KEY username (username)
+        ) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_bin AS SELECT * FROM cc_card LIMIT 0;
+
+        -- A retry can refill the staging table by the original card IDs.
+        REPLACE INTO cc_card_archive_new (
+            id, creationdate, firstusedate, expirationdate, enableexpire, expiredays,
+            username, useralias, uipass, credit, tariff, id_didgroup, activated, status,
+            lastname, firstname, address, city, state, country, zipcode, phone, email, fax,
+            inuse, simultaccess, currency, lastuse, nbused, typepaid, creditlimit, voipcall,
+            sip_buddy, iax_buddy, language, redial, runservice, nbservice, id_campaign,
+            num_trials_done, vat, servicelastrun, initialbalance, invoiceday, autorefill,
+            loginkey, id_timezone, tag, voicemail_permitted, voicemail_activated,
+            last_notification, email_notification, notify_email, credit_notification,
+            id_group, company_name, company_website, vat_rn, traffic, traffic_target,
+            discount, restriction, mac_addr,
+            dillertariffs, removeaddprefix, addprefixinternational, speech2mail, dillergroups
+        ) SELECT
+            id, creationdate, firstusedate, expirationdate, enableexpire, expiredays,
+            username, useralias, COALESCE(uipass, ''), credit, tariff, id_didgroup, activated, COALESCE(status, 1),
+            COALESCE(lastname, ''), COALESCE(firstname, ''), COALESCE(address, ''), COALESCE(city, ''),
+            COALESCE(state, ''), COALESCE(country, ''), COALESCE(zipcode, ''), COALESCE(phone, ''),
+            COALESCE(email, ''), COALESCE(fax, ''),
+            inuse, simultaccess, currency, lastuse, nbused, typepaid, creditlimit, voipcall,
+            sip_buddy, iax_buddy, language, COALESCE(redial, ''), runservice, nbservice, id_campaign,
+            num_trials_done, vat, servicelastrun, initialbalance, invoiceday, autorefill,
+            COALESCE(loginkey, ''), id_timezone, COALESCE(tag, ''), voicemail_permitted, voicemail_activated,
+            last_notification, COALESCE(email_notification, ''), notify_email, credit_notification,
+            id_group, COALESCE(company_name, ''), COALESCE(company_website, ''), vat_rn, traffic,
+            LEFT(COALESCE(traffic_target, ''), 300), discount, restriction, mac_addr,
+            '', '', '', '', ''
+        FROM cc_card_archive;
+
+        -- Keep the originals, including activatedbyuser, NULLs and full-length traffic targets.
+        RENAME TABLE cc_card_archive TO cc_card_archive_legacy, cc_card_archive_new TO cc_card_archive;
+        IF NOT EXISTS (SELECT 1 FROM cc_card_archive_legacy) THEN
+            DROP TABLE cc_card_archive_legacy;
+        END IF;
+    END IF;
+END//
+DELIMITER ;
+CALL a2b_upgrade_card_archive();
+DROP PROCEDURE a2b_upgrade_card_archive;

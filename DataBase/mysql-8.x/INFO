@@ -1,20 +1,26 @@
-A2Billing 3.0 (nixonch): MySQL 8.x installation
-===============================================
+A2Billing 3.0 (nixonch) on MySQL 8.x
+====================================
 
-Run the commands from the project root. The database must be empty.
+Run the commands below from the project root.
+
+New installation
+----------------
+
+The database must be empty.
 
 1. Set the database name, application username and password in
-   DataBase/mysql-8.x/a2billing-createdb-user.sql, then run as a MySQL administrator:
+   DataBase/mysql-8.x/a2billing-createdb-user.sql. Run the script as a MySQL
+   administrator to create the database and application account.
 
    mysql -u root -p < DataBase/mysql-8.x/a2billing-createdb-user.sql
 
-2. Run the installer:
+2. Run the installer and enter the database name, hostname and MySQL
+   administrator credentials when prompted.
 
    bash DataBase/mysql-8.x/install-db.sh
 
-   Enter the database name, hostname, MySQL administrator username and password.
-
-3. Copy a2billing.conf to /etc/a2billing.conf and configure its [database] section:
+3. Copy a2billing.conf to /etc/a2billing.conf. In the [database] section,
+   use the database name and application credentials from step 1.
 
    [database]
    hostname = localhost
@@ -24,34 +30,23 @@ Run the commands from the project root. The database must be empty.
    dbname = mya2billing
    dbtype = mysql
 
-   Use the database name, application username and password chosen in step 1.
+4. Refresh exchange rates in the configured base currency. Run this command
+   as the user that runs the A2Billing currency cron job.
 
-Currency catalog
-----------------
+   php Cronjobs/currencies_update.php
 
-Initial currency data uses the ISO 4217 monetary list published by SIX on
-2026-09-17. Funds, metals, special units and the internal VED redenomination
-code are excluded; VES remains the code for current Venezuelan transactions
-under SIX Amendment 170. Rates are Frankfurter reference rates dated
-2026-11-09/10 in USD.
-Run Cronjobs/currencies_update.php after configuring the installation to
-refresh rates in the configured base currency.
-Currency rates use DECIMAL(17,10) so weak currencies are not rounded to zero
-or forced to an inaccurate minimum rate. The migration expands older
-cc_currencies.value columns before saving the new rates.
+Existing installation
+---------------------
 
-For an existing MySQL installation, preview and apply the catalog migration:
+For the database update, follow ../mysql-5.x/README. To update the currency
+catalog, run the preview as the user that runs the A2Billing currency cron
+job. Both currency commands use /etc/a2billing.conf by default. To select
+another installation, add --config=/path/to/a2billing.conf to both commands.
 
     php DataBase/mysql-8.x/sync-currencies.php
+
+Review the currencies listed for addition and removal. If a currency marked
+for removal is still in use, the script reports it and stops. To apply the
+changes, run the same command with --apply.
+
     php DataBase/mysql-8.x/sync-currencies.php --apply
-
-The migration fetches current rates, preserves IDs for existing currencies,
-adds missing currencies, and removes obsolete currencies and metals only
-after checking currency references. It stops without changing data if any
-currency to remove is still used. --config=/path/to/a2billing.conf selects
-another installation. Run under the same account as the currency cron job.
-
-Sources:
-https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml
-https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/amendments/dl_currency_iso_amendment_170.pdf
-https://frankfurter.dev/

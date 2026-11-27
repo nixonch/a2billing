@@ -103,6 +103,7 @@ if ($external_signup) {
     if (!a2b_valid_card_email($signup_email)) {
         sendForgot(7, gettext('Registration requires a single valid email address of up to 70 characters. Choose another external account or register with a different address.'));
     }
+    $activation_token = 'oidc.' . CustomerOidc::random();
 }
 
 if (!isset ($form_action))
@@ -167,6 +168,12 @@ if (!$dealer_signup) {
             unset($_SESSION['signup_results'][$registration]);
             sendForgot(7, $expired_activation);
         }
+        if (!$card || $email !== $previous_email) {
+            $claimed = $db->Execute("SELECT id FROM cc_card WHERE id_diller=0 AND loginkey<>'' AND LOWER(TRIM(email))=LOWER(?)
+                AND (loginkey LIKE 'oidc.%' OR EXISTS (SELECT 1 FROM cc_card_identity WHERE card_id=cc_card.id)) LIMIT 1", array($email));
+            if (!$claimed) sendForgot(7, gettext('Registration could not be completed. Please check your details and try again.'));
+            if ($claimed->fetchRow()) sendForgot(7, $expired_activation);
+        }
         if ($card) {
             if (!$ordinary_resend) {
                 // A registration resumed by mailbox must invalidate any password shown to the previous browser.
@@ -193,10 +200,6 @@ if (!$dealer_signup) {
             header('Location: signup_confirmation.php?registration=' . $registration, true, $ordinary_resend ? 307 : 303);
             exit;
         }
-        $claimed = $db->Execute("SELECT id FROM cc_card WHERE id_diller=0 AND loginkey<>'' AND LOWER(TRIM(email))=LOWER(?)
-            AND (loginkey LIKE 'oidc.%' OR EXISTS (SELECT 1 FROM cc_card_identity WHERE card_id=cc_card.id)) LIMIT 1", array($email));
-        if (!$claimed) sendForgot(7, gettext('Registration could not be completed. Please check your details and try again.'));
-        if ($claimed->fetchRow()) sendForgot(7, $expired_activation);
     }
 }
 
@@ -210,14 +213,14 @@ if ($external_signup) {
         if ($signup_card) {
             if (!$signup_card['pending_signup']) throw new RuntimeException('Use the existing account to link this identity');
             CustomerInput::form($HD_Form, true);
-            $proof = CustomerOidc::signupProof($external_identity, $signup_card['id']);
-            $saved = $db->Execute('UPDATE cc_card SET firstname=?, lastname=?, country=?, id_timezone=?, email=?, language=?, uipass=?, loginkey=?
+            $saved = $db->Execute('UPDATE cc_card SET firstname=?, lastname=?, country=?, id_timezone=?, email=?, language=?, uipass=?, loginkey=?, oidc_signup=?
                 WHERE id=? AND status=3 AND id_diller=0 AND TRIM(email)=BINARY ? AND loginkey=?
                 AND NOT EXISTS (SELECT 1 FROM cc_card_identity WHERE card_id=cc_card.id)',
-                array($firstname, $lastname, $country, $id_timezone, $signup_email, $language, $pass, CustomerOidc::signupKey($proof, $signup_email),
+                array($firstname, $lastname, $country, $id_timezone, $signup_email, $language, $pass, CustomerOidc::signupKey($activation_token),
+                    CustomerOidc::signupData($external_identity, $signup_card['id'], $activation_token),
                     $signup_card['id'], $signup_card['mailbox'], $signup_card['loginkey']));
             if (!$saved || $db->Affected_Rows() != 1) throw new RuntimeException('Pending registration has changed');
-            if ($external_identity['email_verified_for_link'] && !CustomerOidc::confirmSignup($db, $proof, $A2B->config)) {
+            if ($external_identity['email_verified_for_link'] && !CustomerOidc::confirmSignup($db, $activation_token, $A2B->config)) {
                 throw new RuntimeException('Cannot complete registration');
             }
         }
@@ -246,7 +249,7 @@ if ($form_action == "add" && ($signup_card || $HD_Form->is_add_saved())) {
 	);
 	if ($external_signup) {
 		$signup['provider'] = $external_identity['provider'];
-		if (!$signup_card) {
+		if (!$signup_card && $status !== 3) {
 			try {
 				CustomerOidc::link($db, $external_identity, $HD_Form->RESULT_QUERY);
 			} catch (Exception $error) {
@@ -256,8 +259,18 @@ if ($form_action == "add" && ($signup_card || $HD_Form->is_add_saved())) {
 				error_log('Cannot link newly registered customer external identity');
 			}
 		} else {
+			if (!$signup_card) {
+				// The INSERT reserved the OIDC key. Bind the verified claims to its new card ID.
+				try {
+					$saved = $db->Execute('UPDATE cc_card SET oidc_signup=? WHERE id=? AND status=3 AND email=BINARY ? AND loginkey=?',
+						array(CustomerOidc::signupData($external_identity, $signup['card_id'], $activation_token), $signup['card_id'], $signup_email, $loginkey));
+					if (!$saved || $db->Affected_Rows() != 1) throw new RuntimeException('Cannot save pending registration');
+				} catch (Exception $error) {
+					sendForgot(7, gettext('Registration could not be completed. Please check your details and try again.'));
+				}
+			}
 			$signup['submitted'] = time();
-			if (!$external_identity['email_verified_for_link']) $signup['activation_proof'] = $proof;
+			if (!$external_identity['email_verified_for_link']) $signup['activation_token'] = $activation_token;
 		}
 		unset($_SESSION['oidc_pending']);
 	} else {

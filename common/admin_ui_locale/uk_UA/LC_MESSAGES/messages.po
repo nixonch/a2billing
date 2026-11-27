@@ -46,3 +46,37 @@ msgstr "УВІЙТИ"
 #: Public/templates/default/index.tpl:63
 msgid "You must enter an user and a password!"
 msgstr "Введіть логін і пароль!"
+
+#: ../DataBase/mysql-5.x/UPDATE-a2billing-nixonch.sql:861
+msgid "Skip email confirmation"
+msgstr "Пропускати підтвердження пошти"
+
+#: ../DataBase/mysql-5.x/UPDATE-a2billing-nixonch.sql:862
+msgid ""
+"For new signups, Yes (1) skips the email confirmation link. With No (0), the card "
+"stays in status 3 until the customer follows the link, unless the OIDC provider "
+"has verified mailbox ownership. When OIDC resumes a pending signup, the customer "
+"must follow the link if the provider verified only the domain."
+msgstr ""
+"Під час нової реєстрації «Так» (1) означає, що клієнту не потрібно переходити за "
+"посиланням із листа. Якщо вибрано «Ні» (0), картка залишається у статусі 3, доки "
+"клієнт не перейде за посиланням. Якщо провайдер OIDC уже підтвердив, що поштова "
+"скринька належить клієнту, цього достатньо. Якщо клієнт продовжує незавершену "
+"реєстрацію через OIDC, а провайдер підтвердив лише домен, клієнт має перейти за "
+"посиланням із листа."
+
+#: ../DataBase/mysql-5.x/UPDATE-a2billing-nixonch.sql:866
+msgid "Activate without admin approval"
+msgstr "Активувати без схвалення адміністратора"
+
+#: ../DataBase/mysql-5.x/UPDATE-a2billing-nixonch.sql:867
+msgid ""
+"Yes (1) activates the card automatically (ACTIVE, status 1) and allows the "
+"customer to sign in. No (0) leaves the card pending administrator approval (NEW, "
+"status 2). This takes effect after any required email confirmation, or "
+"immediately at signup if confirmation is skipped."
+msgstr ""
+"Якщо вибрано «Так» (1), картка активується автоматично (ACTIVE, статус 1) і "
+"клієнт може увійти до кабінету. Якщо вибрано «Ні» (0), картка очікує на схвалення "
+"адміністратора (NEW, статус 2). Це правило діє після підтвердження електронної "
+"пошти, а якщо воно не потрібне — одразу під час реєстрації."

@@ -136,6 +136,11 @@ generate_customer_PO_MO(){
 		# move old messages before merging
 		mv $PO_DIRECTORY_CURRENT/$d/LC_MESSAGES/messages.po $PO_DIRECTORY_CURRENT/$d/LC_MESSAGES/old_messages.po
 		cp $DIR_CURRENT/messages.po $PO_DIRECTORY_CURRENT/$d/LC_MESSAGES/messages.po
+		if [ "$DIR_CURRENT" = "$DIR_ADMIN" ]; then
+			# The PHP extractor cannot see configuration text stored in the SQL seed.
+			msggrep --force-po --location='../DataBase/*/*.sql' "$PO_DIRECTORY_CURRENT/$d/LC_MESSAGES/old_messages.po" |
+				xgettext --language=PO --join-existing --no-wrap -o "$PO_DIRECTORY_CURRENT/$d/LC_MESSAGES/messages.po" -
+		fi
 		
 		# merging new PO with the old one
 		msgmerge --no-wrap $PO_DIRECTORY_CURRENT/$d/LC_MESSAGES/old_messages.po $PO_DIRECTORY_CURRENT/$d/LC_MESSAGES/messages.po --output-file=$PO_DIRECTORY_CURRENT/$d/LC_MESSAGES/new.po

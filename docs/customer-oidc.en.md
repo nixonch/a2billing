@@ -31,6 +31,8 @@ The `enable_captcha` setting applied to the old full guest registration form. Th
 
 ## Setup
 
+The standard database update adds `oidc_signup` to the card. While email confirmation is pending, the card stores the token hash in `loginkey`. The `oidc_signup` field holds the provider details and a MAC binding the token to the card ID and original email. The email carries a random one-time token. Following the link creates the external identity and clears the pending data. Previously emailed OIDC links remain valid for their original card and address until used or replaced.
+
 1. Install the dependencies from `common/lib/composer.json` using the project’s usual procedure. The portal uses `firebase/php-jwt` to verify tokens. The version constraint allows Composer to resolve a compatible package version on PHP 5.6. The current environment uses a newer version of the package.
 2. Apply the standard database update before deploying the OIDC code, or run the external identity SQL from `CREATE TABLE IF NOT EXISTS cc_card_identity` through `DEALLOCATE PREPARE a2b_identity_upgrade` in `DataBase/mysql-5.x/UPDATE-a2billing-nixonch.sql`. It creates or upgrades the table on MySQL 5.5 and 8.x. A new MySQL 8.x installation includes the table. Its `fullname` column stores the name supplied by the provider. Existing links receive a name on the next successful sign-in that supplies one.
 3. Register your application with each provider using exactly the same HTTPS callback URL, for example `https://billing.example.com/customer/oidc`. Use the actual path to your customer portal. The standard Apache rules allow the URL to omit the `.php` extension. The callback must resolve without redirecting to a different URL.

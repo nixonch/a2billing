@@ -1,20 +1,8 @@
+A2Billing 3.0 (nixonch) database setup
+======================================
 
+To update an existing A2Billing database, follow the README in this directory
+to run UPDATE-a2billing-nixonch.sh.
 
-Database schema for A2Billing 1.4
--------------------------------------
-
-Install the followings script :
-	> a2billing-schema-v1.4.0.sql
-	> a2billing-prefix-table-v1.4.0.sql
-
-
-
-Create DB for MYSQL CLUSTER
--------------------------------------
-
-replace all :
-	> ENGINE=MyISAM
-	by
-	> ENGINE=NDBCLUSTER
-	
-	
+For a fresh installation on MySQL 8.x or for instructions on updating the
+currency catalog of an existing MySQL database, see ../mysql-8.x/INFO.

@@ -9342,6 +9342,39 @@ msgstr ""
 msgid "Insert the Description"
 msgstr "Введите описание"
 
+#: ../DataBase/mysql-5.x/UPDATE-a2billing-nixonch.sql:861
+msgid "Skip email confirmation"
+msgstr "Пропускать подтверждение почты"
+
+#: ../DataBase/mysql-5.x/UPDATE-a2billing-nixonch.sql:862
+msgid ""
+"For new signups, Yes (1) skips the email confirmation link. With No (0), the card "
+"stays in status 3 until the customer follows the link, unless the OIDC provider "
+"has verified mailbox ownership. When OIDC resumes a pending signup, the customer "
+"must follow the link if the provider verified only the domain."
+msgstr ""
+"При новой регистрации «Да» (1) означает, что клиенту не нужно переходить по "
+"ссылке из письма. При выборе «Нет» (0) карта остаётся в статусе 3 до перехода по "
+"ссылке. Подтверждение владения ящиком провайдером OIDC заменяет этот шаг. Если "
+"клиент продолжает незавершённую регистрацию через OIDC, а провайдер подтвердил "
+"только домен, клиент должен перейти по ссылке из письма."
+
+#: ../DataBase/mysql-5.x/UPDATE-a2billing-nixonch.sql:866
+msgid "Activate without admin approval"
+msgstr "Активировать без одобрения администратора"
+
+#: ../DataBase/mysql-5.x/UPDATE-a2billing-nixonch.sql:867
+msgid ""
+"Yes (1) activates the card automatically (ACTIVE, status 1) and allows the "
+"customer to sign in. No (0) leaves the card pending administrator approval (NEW, "
+"status 2). This takes effect after any required email confirmation, or "
+"immediately at signup if confirmation is skipped."
+msgstr ""
+"При выборе «Да» (1) карта активируется автоматически (ACTIVE, статус 1), и клиент "
+"может войти в кабинет. При выборе «Нет» (0) карта ожидает одобрения "
+"администратора (NEW, статус 2). Это правило действует после подтверждения почты, "
+"а если оно не требуется — сразу при регистрации."
+
 #: Public/form_data/FG_var_ticket.inc:63
 #: Public/form_data/FG_var_ticket_agent.inc:57
 msgid "Add TICKET"

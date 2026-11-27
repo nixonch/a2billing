@@ -89,7 +89,7 @@ foreach($config_list as $key => $cur_value) {
 $HD_Form = new FormHandler("cc_config", gettext("Configuration"));
 $HD_Form -> FG_DEBUG = 0;
 $HD_Form -> FG_TABLE_ID="id";
-$HD_Form -> FG_TABLE_DEFAULT_ORDER = "config_group_title";
+$HD_Form -> FG_TABLE_DEFAULT_ORDER = "config_group_title, id";
 $HD_Form -> FG_TABLE_DEFAULT_SENS = "ASC";
 
 if ($groupselect != "-1" && $groupselect != "") {

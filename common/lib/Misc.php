@@ -1568,17 +1568,35 @@ function archive_data($condition, $entity = "")
 		}
 		$field_names[] = $identifier_quote.str_replace($identifier_quote, $identifier_quote.$identifier_quote, $column->name).$identifier_quote;
 	}
-	// Evaluate filters once. New matching rows must not enter the DELETE.
 	$snapshot = uniqid('a2b_archive_'.$entity.'s_');
-	if (!$handle->Execute("CREATE TEMPORARY TABLE $snapshot AS SELECT * FROM $source_table WHERE $predicate")) return false;
+	$snapshot_created = false;
+	$restore_mode = null;
+	if (DB_TYPE === 'mysql') {
+		$sql_mode = $handle->GetOne('SELECT @@SESSION.sql_mode');
+		if ($sql_mode === false) return false;
+		// Copy legacy zero timestamps. MySQL expands TRADITIONAL to its individual modes.
+		$copy_mode = implode(',', array_diff(explode(',', $sql_mode), array('NO_ZERO_DATE', 'TRADITIONAL')));
+		if ($copy_mode !== $sql_mode) {
+			if (!$handle->Execute('SET SESSION sql_mode = '.$handle->qstr($copy_mode))) return false;
+			$restore_mode = $sql_mode;
+		}
+	}
 	try {
-		$count = $handle->Execute("SELECT COUNT(*) FROM $snapshot");
-		if (!$count) return false;
-		$row = $count->fetchRow();
-		$count->Close();
-		$expected = (int)$row[0];
-		$fields = implode(', ', $field_names);
-		if (!$handle->Execute("INSERT INTO $archive_table ($fields) SELECT $fields FROM $snapshot")) return false;
+		try {
+			// Evaluate filters once. New matching rows must not enter the DELETE.
+			if (!$handle->Execute("CREATE TEMPORARY TABLE $snapshot AS SELECT * FROM $source_table WHERE $predicate")) return false;
+			$snapshot_created = true;
+			$count = $handle->Execute("SELECT COUNT(*) FROM $snapshot");
+			if (!$count) return false;
+			$row = $count->fetchRow();
+			$count->Close();
+			$expected = (int)$row[0];
+			$fields = implode(', ', $field_names);
+			if (!$handle->Execute("INSERT INTO $archive_table ($fields) SELECT $fields FROM $snapshot")) return false;
+		} finally {
+			$mode_restored = $restore_mode === null || $handle->Execute('SET SESSION sql_mode = '.$handle->qstr($restore_mode));
+		}
+		if (!$mode_restored) return false;
 		// Delete only unchanged rows whose complete archived copy matches.
 		$equal = DB_TYPE === 'postgres' ? ' IS NOT DISTINCT FROM ' : ' <=> ';
 		$matches = array('saved.id = original.id', 'original.id = '.$source_table.'.id');
@@ -1590,7 +1608,7 @@ function archive_data($condition, $entity = "")
 		$removed = $handle->Affected_Rows();
 		return $removed == $expected ? $removed : false;
 	} finally {
-		$handle->Execute("DROP TABLE $snapshot");
+		if ($snapshot_created) $handle->Execute("DROP TABLE $snapshot");
 	}
 }
 

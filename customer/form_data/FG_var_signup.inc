@@ -550,6 +550,7 @@ if (!$quicksignup) {
 	$status = $A2B->config["signup"]['activated'] ? 1 : 2;
 } else {
 	$status = 3; // Waiting for email confirmation.
+	if ($external_signup) $loginkey = CustomerOidc::signupKey($activation_token);
 }
 
 $HD_Form->FG_QUERY_ADITION_HIDDEN_FIELDS .= "iax_buddy, sip_buddy, expiredays, expirationdate, typepaid, enableexpire, runservice, simultaccess, credit, username, useralias, uipass, loginkey, status";
