@@ -433,6 +433,24 @@ function a2b_getpost_scalar($name, &$is_set, $max_length = null, $trim = true) {
 	return $value;
 }
 
+/**
+ * Send the signup or password recovery form's XML response and end the request.
+ *
+ * @param int $error Result code in the error element (5 for completion, 7 for an error, 9 to wait).
+ *                   Code 6 offers a resend during signup or reports a failed account lookup during password recovery.
+ * @param string $forgotString Message rendered as HTML by the form, sent as CDATA in the forgotString element.
+ * @param string|null $login Optional card alias. When truthy, the response includes both login and pass elements.
+ * @param string|null $pass Password used with the card alias to prefill the sign-in form.
+ * @return never
+ */
+function sendForgot($error,$forgotString,$login=null,$pass=null) {
+    header("Content-type: text/xml");
+    echo "<response><error>$error</error><forgotString><![CDATA[$forgotString]]></forgotString>";
+    if ($login) echo "<login>".$login,"</login><pass>".$pass."</pass>";
+    echo "</response>";
+    die();
+}
+
 // cc_card.email holds 70 characters. The mail transport splits recipients at commas.
 function a2b_valid_card_email($email) {
 	return is_string($email) && strlen($email) <= 70 && strpos($email, ',') === false
@@ -1536,6 +1554,43 @@ function get_db_languages($handle = null) {
 	return $result;
 }
 
+function archive_cleanup_card_relations($handle, $operation, $snapshot = null)
+{
+	$pending = $_SESSION['card_archive_cleanup'][$operation];
+	$retry = $snapshot === null;
+	if ($retry) {
+		$snapshot = uniqid('a2b_archive_cards_');
+		if (!$handle->Execute("CREATE TEMPORARY TABLE $snapshot (id BIGINT PRIMARY KEY)")) return false;
+	}
+	try {
+		if ($retry) {
+			foreach (array_chunk($pending['ids'], 1000) as $ids) {
+				if (!$handle->Execute("INSERT INTO $snapshot (id) VALUES (".implode('),(', $ids).')')) return false;
+			}
+		}
+		$moved_ids = "SELECT original.id FROM $snapshot original JOIN cc_card_archive saved ON saved.id = original.id
+			LEFT JOIN cc_card live ON live.id = original.id WHERE live.id IS NULL";
+		if (!$retry && $pending['result'] === false) {
+			$ids = $handle->GetCol($moved_ids);
+			if ($ids === false) return false;
+			$_SESSION['card_archive_cleanup'][$operation]['ids'] = $ids;
+			if (!$ids) {
+				unset($_SESSION['card_archive_cleanup'][$operation]);
+				return false;
+			}
+		}
+		foreach ($pending['tables'] as $table => $column) {
+			$sql = $pending['delete'] || $table === 'cc_card_identity' ? "DELETE FROM $table" : "UPDATE $table SET $column = -1";
+			if ($handle->Execute("$sql WHERE $column IN ($moved_ids)")) unset($_SESSION['card_archive_cleanup'][$operation]['tables'][$table]);
+		}
+		if ($_SESSION['card_archive_cleanup'][$operation]['tables']) return false;
+		unset($_SESSION['card_archive_cleanup'][$operation]);
+		return $pending['result'];
+	} finally {
+		if ($retry) $handle->Execute("DROP TABLE $snapshot");
+	}
+}
+
 /*
  * Function use to archive data and call records
  * Insert in cc_call_archive and cc_card_archive on seletion criteria
@@ -1545,14 +1600,19 @@ function get_db_languages($handle = null) {
  * 2. A2Billing_UI/Public/A2B_call_archiving.php
  */
 
-function archive_data($condition, $entity = "")
+function archive_data($condition, $entity = "", $operation = null)
 {	
 	$tables = array('call' => array('cc_call', 'cc_call_archive'), 'card' => array('cc_card', 'cc_card_archive'));
 	if (!isset($tables[$entity])) return false;
+	if ($entity === 'card') require_once __DIR__.'/Class.Table.php';
 	list($source_table, $archive_table) = $tables[$entity];
 	$handle = DbConnect();
 	$predicate = trim(preg_replace('/^\s*WHERE\s+/i', '', $condition, 1));
 	if ($predicate === '') return false;
+	if ($operation === null) $operation = $predicate;
+	if ($entity === 'card' && isset($_SESSION['card_archive_cleanup'][$operation])) {
+		return archive_cleanup_card_relations($handle, $operation);
+	}
 	$source_columns = $handle->MetaColumns($source_table);
 	$archive_columns = $handle->MetaColumns($archive_table);
 	if (!$source_columns || !$archive_columns || count($source_columns) !== count($archive_columns)) return false;
@@ -1591,6 +1651,11 @@ function archive_data($condition, $entity = "")
 			$row = $count->fetchRow();
 			$count->Close();
 			$expected = (int)$row[0];
+			if ($entity === 'card' && $expected) {
+				if (!$handle->Execute("CREATE INDEX {$snapshot}_id ON $snapshot (id)")) return false;
+				$card_ids = $handle->GetCol("SELECT id FROM $snapshot");
+				if ($card_ids === false) return false;
+			}
 			$fields = implode(', ', $field_names);
 			if (!$handle->Execute("INSERT INTO $archive_table ($fields) SELECT $fields FROM $snapshot")) return false;
 		} finally {
@@ -1604,9 +1669,19 @@ function archive_data($condition, $entity = "")
 			$matches[] = 'saved.'.$field.$equal.'original.'.$field;
 			$matches[] = $source_table.'.'.$field.$equal.'original.'.$field;
 		}
-		if (!$handle->Execute("DELETE FROM $source_table WHERE EXISTS (SELECT 1 FROM $snapshot original JOIN $archive_table saved ON saved.id = original.id WHERE ".implode(' AND ', $matches).')')) return false;
+		if ($entity === 'card' && $expected) {
+			// Keep the batch and its policy before a MyISAM DELETE can partially succeed.
+			$_SESSION['card_archive_cleanup'][$operation] = array('ids' => $card_ids, 'delete' => (bool)DELETE_FK_CARD,
+				'tables' => Table::CARD_DELETE_RELATIONS, 'result' => false);
+		}
+		$success = $handle->Execute("DELETE FROM $source_table WHERE EXISTS (SELECT 1 FROM $snapshot original JOIN $archive_table saved ON saved.id = original.id WHERE ".implode(' AND ', $matches).')');
 		$removed = $handle->Affected_Rows();
-		return $removed == $expected ? $removed : false;
+		$result = $success && $removed == $expected ? $removed : false;
+		if ($entity === 'card' && $expected) {
+			$_SESSION['card_archive_cleanup'][$operation]['result'] = $result;
+			return archive_cleanup_card_relations($handle, $operation, $snapshot);
+		}
+		return $result;
 	} finally {
 		if ($snapshot_created) $handle->Execute("DROP TABLE $snapshot");
 	}

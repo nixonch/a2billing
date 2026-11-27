@@ -8,12 +8,6 @@ if (!$email_link_response) include ("lib/customer.defines.php");
 getpost_ifset(array ('error', 'password', 'username', 'action'));
 $pr_email = a2b_getpost_scalar('pr_email', $has_pr_email);
 
-function sendForgot($error,$forgotString) {
-	header("Content-type: text/xml");
-	echo "<response><error>$error</error><forgotString><![CDATA[$forgotString]]></forgotString></response>";
-	die();
-}
-
 if ($has_pr_email && isset ($action)) {
 	if ($action == "email") {
 		if (!isset ($_SESSION["date_forgot"]) || (time() - $_SESSION["date_forgot"]) > 10) {

@@ -299,14 +299,19 @@ $HD_Form->_processed = array();
 $HD_Form->FG_FILTER_SEARCH_FORM = false;
 $form_action = $action = 'list';
 if ($archive_context && !$invalid_filters) {
-	$rec = archive_data('WHERE '.$archive_context['clause'], 'card');
-	if ($rec !== false) {
-		unset($_SESSION['card_archiving_searches'][$request['archive_token']]);
-		$_SESSION['card_archiving_message'] = $rec > 0 ? gettext('The data has been successfully archived') : gettext('No customers matched the archive criteria.');
+	$token = $request['archive_token'];
+	$was_cleanup = isset($_SESSION['card_archive_cleanup'][$token]);
+	$rec = archive_data('WHERE '.$archive_context['clause'], 'card', $token);
+	$cleanup_pending = isset($_SESSION['card_archive_cleanup'][$token]);
+	if ($rec !== false || ($was_cleanup && !$cleanup_pending)) {
+		unset($_SESSION['card_archiving_searches'][$token]);
+		if ($rec === false) $_SESSION['card_archiving_message'] = gettext('Link cleanup completed. Some customers could not be archived.');
+		else $_SESSION['card_archiving_message'] = $rec > 0 ? gettext('The data has been successfully archived') : gettext('No customers matched the archive criteria.');
 		header('Location: '.$PHP_SELF.'?'.http_build_query($navigation + array('order' => $order, 'sens' => $sens)));
 		exit;
 	}
-	$archive_message = gettext('Archiving failed. Check that the customer and archive table structures match.');
+	$archive_message = $cleanup_pending ? gettext('Cleanup of archived customer links failed. Retry the cleanup.')
+		: gettext('Archiving failed. Check that the customer and archive table structures match.');
 }
 if (!$archive_requested && isset($_SESSION['card_archiving_message'])) {
 	$archive_message = $_SESSION['card_archiving_message'];
@@ -396,16 +401,30 @@ $smarty->display('data_archiving_search.tpl');
 <?php 	
 
 if ($archive_message !== '') print '<div align="center">'.htmlspecialchars($archive_message, ENT_QUOTES, 'UTF-8').'</div>';
-if (!$invalid_filters && is_array($list) && count($list) > 0) {
-	$archive_token = bin2hex(a2b_random_bytes(16));
-	if (!isset($_SESSION['card_archiving_searches'])) $_SESSION['card_archiving_searches'] = array();
-	$_SESSION['card_archiving_searches'][$archive_token] = array('clause' => $HD_Form->FG_TABLE_CLAUSE, 'parameters' => $customer_search, 'navigation' => $navigation, 'order' => $order, 'sens' => $sens);
-	while (count($_SESSION['card_archiving_searches']) > 10) array_shift($_SESSION['card_archiving_searches']);
+$retry_token = !empty($cleanup_pending) ? $request['archive_token'] : null;
+if ($retry_token === null && !empty($_SESSION['card_archive_cleanup'])) {
+	foreach ($_SESSION['card_archive_cleanup'] as $token => $pending) {
+		if (isset($_SESSION['card_archiving_searches'][$token]) && $_SESSION['card_archiving_searches'][$token]['clause'] === $HD_Form->FG_TABLE_CLAUSE) {
+			$retry_token = $token;
+			break;
+		}
+	}
+}
+if (!$invalid_filters && ($retry_token !== null || (is_array($list) && count($list) > 0))) {
+	$archive_token = $retry_token;
+	if ($archive_token === null) {
+		$archive_token = bin2hex(a2b_random_bytes(16));
+		$_SESSION['card_archiving_searches'][$archive_token] = array('clause' => $HD_Form->FG_TABLE_CLAUSE, 'parameters' => $customer_search, 'navigation' => $navigation, 'order' => $order, 'sens' => $sens);
+		foreach ($_SESSION['card_archiving_searches'] as $token => $context) {
+			if (count($_SESSION['card_archiving_searches']) <= 10) break;
+			if ($token !== $archive_token && !isset($_SESSION['card_archive_cleanup'][$token])) unset($_SESSION['card_archiving_searches'][$token]);
+		}
+	}
 ?>
 <form method="post" action="<?php echo htmlspecialchars($PHP_SELF, ENT_QUOTES, 'UTF-8'); ?>" style="text-align:center">
 	<input type="hidden" name="archive" value="true">
 	<input type="hidden" name="archive_token" value="<?php echo $archive_token; ?>">
-	<input type="submit" value="<?php echo gettext('Archiving All '); ?>" class="form_input_button" onclick="return confirm('This action will archive the data, Are you sure?');">
+	<input type="submit" value="<?php echo $retry_token !== null ? gettext('Retry link cleanup') : gettext('Archiving All '); ?>" class="form_input_button"<?php if ($retry_token === null) { ?> onclick="return confirm('This action will archive the data, Are you sure?');"<?php } ?>>
 </form>
 <?php
 }

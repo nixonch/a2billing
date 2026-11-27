@@ -597,6 +597,20 @@ if ($form_action=='ask-edit') {
 
 $HD_Form -> create_form ($form_action, $list, $id=null) ;
 
+if (in_array($form_action, array('ask-edit', 'add-content', 'del-content'), true)
+    && $list && $list[0]['status'] != 3 && $list[0]['credit'] != 0) {
+?>
+<script type="text/javascript">
+document.forms.myForm.addEventListener('submit', function (event) {
+    if (this.elements.status.value === '3' && !window.confirm(<?php echo json_encode(sprintf(
+        gettext('This card has a nonzero balance (%s). If an email correction replaces this card, you will need to transfer the balance manually. Continue?'),
+        $list[0]['credit'] . ' ' . strtoupper(BASE_CURRENCY))); ?>)) {
+        event.preventDefault();
+    }
+});
+</script>
+<?php
+}
 
 // Code for the Export Functionality
 $_SESSION[$HD_Form->FG_EXPORT_SESSION_VAR]= "SELECT ".$HD_Form -> FG_EXPORT_FIELD_LIST." FROM $HD_Form->FG_TABLE_NAME";

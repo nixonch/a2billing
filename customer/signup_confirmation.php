@@ -31,14 +31,6 @@
  * 
 **/
 
-function sendForgot($error,$forgotString,$login=null,$pass=null) {
-    header("Content-type: text/xml");
-    echo "<response><error>$error</error><forgotString><![CDATA[$forgotString]]></forgotString>";
-    if ($login) echo "<login>".$login,"</login><pass>".$pass."</pass>";
-    echo "</response>";
-    die();
-}
-
 include ("./lib/customer.defines.php");
 include ("./lib/customer.module.access.php");
 include ("./lib/customer.smarty.php");
@@ -87,9 +79,20 @@ if ($oidc_resend) {
         // A deferred welcome still needs to finish sign-in.
         $oidc_resend = false;
     }
-} elseif (!empty($signup['retry']) && !$ordinary_resend) {
-    if ($ordinary_activation) sendForgot(6, gettext('Resend activation email'));
+} elseif (!empty($signup['retry']) && !$ordinary_activation) {
     sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
+}
+
+$DBHandle = DbConnect();
+$res = $DBHandle->Execute('SELECT firstname, lastname, status, uipass FROM cc_card WHERE id=? AND username=? AND id_diller=?',
+    array($signup['card_id'], $signup['cardnumber'], $dealer_id));
+$card = $res ? $res->fetchRow() : false;
+if ($ordinary_activation && $res && !$card) {
+    unset($_SESSION['signup_results'][$registration]);
+    sendForgot(7, gettext('This activation email request has already been processed or has expired. Please check your inbox.'));
+}
+if (!empty($signup['transfer_pending']) || ($ordinary_activation && !empty($signup['retry']) && !$ordinary_resend)) {
+    sendForgot(6, gettext('Resend activation email'));
 }
 
 $mail_timer = $external_signup ? 'date_oidc_mail' : 'date_mail';
@@ -103,10 +106,7 @@ if (!isset($_SESSION[$mail_timer]) || time() - $_SESSION[$mail_timer] >= 20) {
 	exit ();
 }
 
-$DBHandle = DbConnect();
-$res = $DBHandle->Execute('SELECT firstname, lastname, status, uipass FROM cc_card WHERE id=? AND username=? AND id_diller=?',
-    array($signup['card_id'], $signup['cardnumber'], $dealer_id));
-if (!$res || !($card = $res->fetchRow())) {
+if (!$card) {
 	echo "<br>" . gettext("Error : No such user found in database");
 	exit ();
 }

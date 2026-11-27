@@ -2136,6 +2136,11 @@ msgstr "ОТМЕНЕН"
 msgid "WAITING-MAILCONFIRMATION"
 msgstr ""
 
+#: Public/A2B_entity_card.php
+#, php-format
+msgid "This card has a nonzero balance (%s). If an email correction replaces this card, you will need to transfer the balance manually. Continue?"
+msgstr "На карточке ненулевой баланс (%s). Если при исправлении email карточка будет заменена, баланс потребуется перенести вручную. Продолжить?"
+
 #: lib/interface/constants.php:327 lib/interface/constants.php:345
 #: Public/A2B_mass_mail.php:60 Public/form_data/FG_var_did.inc:67
 #: Public/A2B_data_archiving.php:93 Public/A2B_data_archiving.php:101

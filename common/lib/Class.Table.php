@@ -77,6 +77,16 @@ class Query_trace {
 
 class Table {
 
+	const CARD_DELETE_RELATIONS = array(
+		'cc_iax_buddies' => 'id_cc_card',
+		'cc_sip_buddies' => 'id_cc_card',
+		'cc_callerid' => 'id_cc_card',
+		'cc_card_history' => 'id_cc_card',
+		'cc_status_log' => 'id_cc_card',
+		'cc_voicemail_users' => 'customer_id',
+		'cc_card_identity' => 'card_id'
+	);
+
 	public $fields 			= '*';
 	public $table  			= '';
 	public $table_count		= '';

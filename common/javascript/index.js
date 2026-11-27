@@ -300,9 +300,12 @@ $(function() {
 		} else {
 		    if (error==6) {
 			button.textContent = button.dataset.resendLabel;
-			if (!externalSignup.length && button.value === 'add') {
-			    registration = new URL(xhttp.responseURL).searchParams.get('registration');
-			    button.value = 'resend_activation';
+			if (!externalSignup.length) {
+			    var nextRegistration = new URL(xhttp.responseURL).searchParams.get('registration');
+			    if (nextRegistration) {
+				registration = nextRegistration;
+				button.value = 'resend_activation';
+			    }
 			}
 		    }
 		    warning.html(answer);

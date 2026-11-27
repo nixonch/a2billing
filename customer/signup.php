@@ -37,24 +37,99 @@ include ("./lib/customer.module.access.php");
 include ("./lib/Form/Class.FormHandler.inc.php");
 require_once __DIR__ . '/lib/customer.oidc.php';
 
-function sendForgot($error,$forgotString) {
-    header("Content-type: text/xml");
-    echo "<response><error>$error</error><forgotString><![CDATA[$forgotString]]></forgotString></response>";
-    die();
-}
-
+/**
+ * Find the highest-ID ordinary signup card awaiting email confirmation for the given address.
+ * Eligible cards have no dealer, a nonempty ordinary activation key and no linked external identity.
+ *
+ * @param ADOConnection $db Database connection.
+ * @param string $email Email address to match byte for byte.
+ * @param int|string|null $card_id Optional card ID to restrict the lookup to a specific card.
+ * @return array|false Row containing id, username, uipass and loginkey in that order, or false if no card matches.
+ * @throws RuntimeException If the lookup fails.
+ */
 function pendingSignupCard($db, $email, $card_id = null) {
-    $sql = "SELECT c.id, c.username, c.uipass, c.loginkey FROM cc_card c WHERE c.email=BINARY ? AND c.status=3
-        AND c.id_diller=0 AND c.loginkey<>'' AND c.loginkey NOT LIKE 'oidc.%'
-        AND NOT EXISTS (SELECT 1 FROM cc_card_identity WHERE card_id=c.id)";
+    $sql = "SELECT id, username, uipass, loginkey FROM cc_card WHERE email=BINARY ? AND status=3
+        AND id_diller=0 AND loginkey<>'' AND loginkey NOT LIKE 'oidc.%'
+        AND NOT EXISTS (SELECT 1 FROM cc_card_identity WHERE card_id=cc_card.id)";
     $params = array($email);
     if ($card_id !== null) {
-        $sql .= ' AND c.id=?';
+        $sql .= ' AND id=?';
         $params[] = $card_id;
     }
-    $result = $db->Execute($sql . ' ORDER BY c.id LIMIT 1', $params);
-    if (!$result) sendForgot(7, gettext('Registration could not be completed. Please check your details and try again.'));
+    $result = $db->Execute($sql . ' ORDER BY id DESC LIMIT 1', $params);
+    if (!$result) throw new RuntimeException('Cannot read pending registration');
     return $result->fetchRow();
+}
+
+/**
+ * Update the profile and password of a card awaiting ordinary email confirmation.
+ * The update checks the original username, email, password and activation key.
+ * Changing the email address also rotates the activation key.
+ *
+ * @param ADOConnection $db Database connection.
+ * @param array $card Row previously returned by pendingSignupCard().
+ * @param string $previous_email Email address used to read the card.
+ * @param array $profile Submitted firstname, lastname, country, id_timezone, email and language.
+ * @param string $password Password to store on the card.
+ * @return bool True if a row was updated or the same pending card already has the requested email
+ *              and password. Otherwise false.
+ * @throws RuntimeException If the update or the follow-up lookup fails.
+ */
+function updatePendingSignupCard($db, $card, $previous_email, $profile, $password) {
+    $email = $profile['email'];
+    $key = $email === $previous_email ? $card[3] : MDP_STRING(20);
+    $updated = $db->Execute('UPDATE cc_card SET firstname=?, lastname=?, country=?, id_timezone=?, email=?, language=?, loginkey=?, uipass=?
+        WHERE id=? AND username=? AND status=3 AND id_diller=0 AND email=BINARY ? AND BINARY uipass=? AND loginkey=BINARY ?
+        AND NOT EXISTS (SELECT 1 FROM cc_card_identity WHERE card_id=cc_card.id)',
+        array($profile['firstname'], $profile['lastname'], $profile['country'], $profile['id_timezone'], $email, $profile['language'],
+            $key, $password, $card[0], $card[1], $previous_email, $card[2], $card[3]));
+    if (!$updated) throw new RuntimeException('Cannot update pending registration');
+    if ($db->Affected_Rows() === 1) return true;
+    $current = pendingSignupCard($db, $email, $card[0]);
+    return $current && $current[2] === $password;
+}
+
+/**
+ * Transfer an ordinary signup to the newest pending card for the corrected email.
+ *
+ * Under table locks, clean up the source card's linked records and delete the source
+ * before updating the target. On MyISAM, completed cleanup steps survive a later failure.
+ *
+ * @param ADOConnection $db Connection holding the signup lock for this database.
+ * @param array $source Source row from pendingSignupCard() with id, username, uipass and loginkey.
+ * @param string $previous_email Source email address recorded in the receipt.
+ * @param array $profile Submitted firstname, lastname, country, id_timezone, email and language.
+ * @param string $password New password for the target card.
+ * @param array $receipt Session receipt updated by reference after source deletion so a failed target update can be retried.
+ * @return array|false Target row as read before the update, or false if the source no longer matches the supplied row.
+ * @throws RuntimeException If the target is unavailable or a required database operation fails.
+ */
+function transferPendingSignup($db, $source, $previous_email, $profile, $password, &$receipt) {
+    $tables = array_keys(Table::CARD_DELETE_RELATIONS);
+    if (!$db->Execute('LOCK TABLES cc_card WRITE, ' . implode(' WRITE, ', $tables) . ' WRITE')) {
+        throw new RuntimeException('Cannot lock pending registration');
+    }
+    try {
+        // Activation and admin edits can change either card outside the signup lock.
+        if (pendingSignupCard($db, $previous_email, $source[0]) !== $source) return false;
+        $target = pendingSignupCard($db, $profile['email']);
+        if (!$target) throw new RuntimeException('Destination registration has changed');
+        $table = new Table('cc_card', null, $tables, array_values(Table::CARD_DELETE_RELATIONS), $source[0], DELETE_FK_CARD);
+        if (!$table->Delete_table($db, 'id=' . $source[0])) throw new RuntimeException('Cannot delete superseded registration');
+
+        // MyISAM has already removed the source. A failed target update must be retried on this exact card.
+        $receipt['card_id'] = (int)$target[0];
+        $receipt['cardnumber'] = $target[1];
+        $receipt['password'] = $target[2];
+        $receipt['email'] = $profile['email'];
+        $receipt['transfer_pending'] = true;
+        if (!updatePendingSignupCard($db, $target, $profile['email'], $profile, $password)) {
+            throw new RuntimeException('Destination registration has changed');
+        }
+        return $target;
+    } finally {
+        $db->Execute('UNLOCK TABLES');
+    }
 }
 
 // Dealer-created customers always use the original registration flow.
@@ -68,11 +143,9 @@ if ($ordinary_resend) {
         || !isset($pending['activation_form']) || empty($pending['retry'])) {
         sendForgot(7, $expired_activation);
     }
-    if (isset($_SESSION['date_mail']) && time() - $_SESSION['date_mail'] < 20) {
-        sendForgot(6, gettext('Please wait 1 minute before making any other request!'));
-    }
 }
 if (!$dealer_signup) {
+    if (isset($_POST['registration']) && !$ordinary_resend && !isset($_POST['external'])) sendForgot(7, $expired_activation);
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['form_action']) || ($_POST['form_action'] !== 'add' && !$ordinary_resend)) {
         header('Location: index', true, 303);
         exit;
@@ -132,20 +205,7 @@ if (!$dealer_signup) {
     } catch (Exception $error) {
         sendForgot(7, gettext('Choose a valid country and timezone.'));
     }
-    if (!$external_signup) {
-        $signup_form = compact('email', 'fullname', 'country', 'id_timezone');
-        if (!$ordinary_resend && isset($_SESSION['signup_results'])) {
-            foreach ($_SESSION['signup_results'] as $token => $previous) {
-                if (isset($previous['activation_form']) && $previous['activation_form'] === $signup_form && $previous['language'] === $language) {
-                    if (!empty($previous['retry']) && time() - $_SESSION['date_mail'] >= 20) {
-                        unset($_SESSION['signup_results'][$token]['retry']);
-                    }
-                    header('Location: signup_confirmation.php?registration=' . $token, true, 303);
-                    exit;
-                }
-            }
-        }
-    } else {
+    if ($external_signup) {
         try {
             CustomerOidc::checkCsrf(isset($_POST['csrf']) ? $_POST['csrf'] : null);
         } catch (Exception $error) {
@@ -162,43 +222,78 @@ if (!$dealer_signup) {
         $db->Execute("SELECT RELEASE_LOCK(CONCAT('signup:', SHA1(DATABASE())))");
     });
     if (!$external_signup) {
+        $signup_form = compact('email', 'fullname', 'country', 'id_timezone');
         $previous_email = $ordinary_resend ? $pending['email'] : $email;
-        $card = pendingSignupCard($db, $previous_email, $ordinary_resend ? $pending['card_id'] : null);
-        if ($ordinary_resend && (!$card || $card[1] !== $pending['cardnumber'] || $card[2] !== $pending['password'])) {
-            unset($_SESSION['signup_results'][$registration]);
-            sendForgot(7, $expired_activation);
-        }
-        if (!$card || $email !== $previous_email) {
-            $claimed = $db->Execute("SELECT id FROM cc_card WHERE id_diller=0 AND loginkey<>'' AND LOWER(TRIM(email))=LOWER(?)
-                AND (loginkey LIKE 'oidc.%' OR EXISTS (SELECT 1 FROM cc_card_identity WHERE card_id=cc_card.id)) LIMIT 1", array($email));
-            if (!$claimed) sendForgot(7, gettext('Registration could not be completed. Please check your details and try again.'));
-            if ($claimed->fetchRow()) sendForgot(7, $expired_activation);
-        }
-        if ($card) {
-            if (!$ordinary_resend) {
-                // A registration resumed by mailbox must invalidate any password shown to the previous browser.
-                $registration = CustomerOidc::random();
-                $pending = array('card_id' => (int)$card[0], 'cardnumber' => $card[1], 'dealer_id' => 0, 'password' => MDP_STRING(10));
+        $signup_error = gettext('Registration could not be completed. Please check your details and try again.');
+        $finish_transfer = $ordinary_resend && !empty($pending['transfer_pending']);
+        if ($finish_transfer && $email !== $previous_email) sendForgot(7, $signup_error);
+        try {
+            $card = pendingSignupCard($db, $previous_email, $ordinary_resend ? $pending['card_id'] : null);
+            if ($ordinary_resend && (!$card || $card[1] !== $pending['cardnumber'] || $card[2] !== $pending['password'])) {
+                unset($_SESSION['signup_results'][$registration]);
+                sendForgot(7, $expired_activation);
             }
-            if (!$ordinary_resend || $signup_form !== $pending['activation_form'] || $language !== $pending['language']) {
-                CustomerInput::form($HD_Form, true);
-                $key = $email === $previous_email ? $card[3] : MDP_STRING(20);
-                $updated = $db->Execute('UPDATE cc_card SET firstname=?, lastname=?, country=?, id_timezone=?, email=?, language=?, loginkey=?, uipass=?
-                    WHERE id=? AND username=? AND status=3 AND id_diller=0 AND email=BINARY ? AND BINARY uipass=?',
-                    array($firstname, $lastname, $country, $id_timezone, $email, $language, $key, $pending['password'],
-                        $card[0], $card[1], $previous_email, $card[2]));
-                if (!$updated) sendForgot(7, gettext('Registration could not be completed. Please check your details and try again.'));
-                if ($db->Affected_Rows() !== 1) {
-                    $current = pendingSignupCard($db, $email, $card[0]);
-                    if (!$current || $current[2] !== $pending['password']) sendForgot(7, $expired_activation);
+            if ($ordinary_resend && isset($_SESSION['date_mail']) && time() - $_SESSION['date_mail'] < 20) {
+                sendForgot(6, gettext('Please wait 1 minute before making any other request!'));
+            }
+            if (!$ordinary_resend && isset($_SESSION['signup_results'])) {
+                foreach ($_SESSION['signup_results'] as $token => $previous) {
+                    if (isset($previous['activation_form']) && empty($previous['transfer_pending'])
+                        && $previous['activation_form'] === $signup_form && $previous['language'] === $language
+                        && (!$card || ($previous['card_id'] == $card[0] && $previous['password'] === $card[2]))) {
+                        if (!empty($previous['retry']) && time() - $_SESSION['date_mail'] >= 20) {
+                            unset($_SESSION['signup_results'][$token]['retry']);
+                        }
+                        header('Location: signup_confirmation.php?registration=' . $token, true, 303);
+                        exit;
+                    }
                 }
             }
-            $pending['activation_form'] = $signup_form;
-            $pending['email'] = $email;
-            $pending['language'] = $language;
-            $_SESSION['signup_results'][$registration] = $pending;
-            header('Location: signup_confirmation.php?registration=' . $registration, true, $ordinary_resend ? 307 : 303);
-            exit;
+            $transfer = $email !== $previous_email && pendingSignupCard($db, $email);
+            if (!$transfer && (!$card || $email !== $previous_email)) {
+                $sql = 'SELECT id FROM cc_card WHERE LOWER(TRIM(email))=LOWER(?)';
+                $params = array($email);
+                if ($card) {
+                    $sql .= ' AND id<>?';
+                    $params[] = $card[0];
+                }
+                $claimed = $db->Execute($sql . ' LIMIT 1', $params);
+                if (!$claimed || $claimed->fetchRow()) sendForgot(7, $signup_error);
+            }
+            if ($card) {
+                $new_receipt = !$ordinary_resend || $transfer || $finish_transfer;
+                if ($new_receipt || $signup_form !== $pending['activation_form'] || $language !== $pending['language']) {
+                    CustomerInput::form($HD_Form, true);
+                    $profile = compact('firstname', 'lastname', 'country', 'id_timezone', 'email', 'language');
+                    // Resuming by mailbox invalidates any password shown to the previous browser.
+                    $password = $new_receipt ? MDP_STRING(10) : $pending['password'];
+                    if ($transfer) {
+                        $card = transferPendingSignup($db, $card, $previous_email, $profile, $password, $_SESSION['signup_results'][$registration]);
+                        if (!$card) {
+                            unset($_SESSION['signup_results'][$registration]);
+                            sendForgot(7, $expired_activation);
+                        }
+                    } elseif (!updatePendingSignupCard($db, $card, $previous_email, $profile, $password)) {
+                        sendForgot(7, $expired_activation);
+                    }
+                    if ($new_receipt) {
+                        $pending = array('card_id' => (int)$card[0], 'cardnumber' => $card[1], 'dealer_id' => 0, 'password' => $password);
+                        if ($ordinary_resend) {
+                            $pending['retry'] = true;
+                        } else {
+                            $registration = CustomerOidc::random();
+                        }
+                    }
+                }
+                $pending['activation_form'] = $signup_form;
+                $pending['email'] = $email;
+                $pending['language'] = $language;
+                $_SESSION['signup_results'][$registration] = $pending;
+                header('Location: signup_confirmation.php?registration=' . $registration, true, $ordinary_resend ? 307 : 303);
+                exit;
+            }
+        } catch (Exception $error) {
+            sendForgot(7, $signup_error);
         }
     }
 }
