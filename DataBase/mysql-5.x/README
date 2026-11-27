@@ -13,5 +13,5 @@ private. Review the output for MySQL errors. The script continues after SQL
 errors and exits with status 0.
 
 For a new installation on an empty MySQL 8.x database, follow
-../mysql-8.x/INFO. The install-db.sh script and versioned SQL files in
-this directory are for older A2Billing 1.x releases.
+../mysql-8.x/INFO. The historical MySQL 5.x installer and its SQL are
+available at Git revision 59d182f1.

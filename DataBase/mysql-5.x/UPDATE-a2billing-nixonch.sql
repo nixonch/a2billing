@@ -55,39 +55,77 @@ INSERT IGNORE INTO cc_trunk (trunkcode,providertech,providerip,removeprefix,fail
 
 ALTER TABLE cc_voucher ADD callplan INT(11) NOT NULL;
 
-ALTER TABLE cc_card ADD monitor int(11) DEFAULT '0';
-ALTER TABLE cc_card ADD recalldays int(11) NOT NULL DEFAULT '10';
-ALTER TABLE cc_card ADD recalltime int(11) NOT NULL DEFAULT '7200';
-ALTER TABLE cc_card ADD cbtimeoutunavailable int(11) NOT NULL DEFAULT '5';
-ALTER TABLE cc_card ADD cbattemptunavailable int(11) NOT NULL DEFAULT '20';
-ALTER TABLE cc_card ADD cbtimeoutbusy int(11) NOT NULL DEFAULT '20';
-ALTER TABLE cc_card ADD cbattemptbusy int(11) NOT NULL DEFAULT '3';
-ALTER TABLE cc_card ADD cbtimeoutnoanswer int(11) NOT NULL DEFAULT '10';
-ALTER TABLE cc_card ADD cbattemptnoanswer int(11) NOT NULL DEFAULT '3';
-ALTER TABLE cc_card ADD cbtimeoutmax int(11) NOT NULL DEFAULT '600';
-ALTER TABLE cc_card ADD extmin int(11) NOT NULL DEFAULT '701' AFTER `fax`;
-ALTER TABLE cc_card ADD extmax int(11) NOT NULL DEFAULT '799' AFTER `extmin`;
-ALTER TABLE cc_card ADD extquantity int(11) NOT NULL DEFAULT '24' AFTER `extmax`;
-ALTER TABLE cc_card ADD paypal int(1) NOT NULL DEFAULT '0';
-ALTER TABLE cc_card ADD id_diller bigint(20) NOT NULL DEFAULT 0 AFTER `id`;
-ALTER TABLE cc_card ADD margin int(3) NOT NULL DEFAULT 0 AFTER `id_diller`;
-ALTER TABLE cc_card ADD margin_diller int(3) NOT NULL DEFAULT 10 AFTER `margin`;
-ALTER TABLE cc_card ADD commission DECIMAL( 15, 5 ) NOT NULL DEFAULT 0 AFTER `margin_diller`;
-ALTER TABLE cc_card ADD areaprefix SMALLINT( 6 ) NULL DEFAULT NULL AFTER `country`;
-ALTER TABLE cc_card ADD citylength SMALLINT( 6 ) NULL DEFAULT NULL AFTER `areaprefix`;
-ALTER TABLE cc_card ADD removeaddprefix char(30) COLLATE utf8_bin NOT NULL AFTER `citylength`;
-ALTER TABLE cc_card ADD addprefixinternational char(30) COLLATE utf8_bin NOT NULL AFTER `removeaddprefix`;
-ALTER TABLE cc_card ADD showcallstypedefault INT(11) NOT NULL DEFAULT '0';
-ALTER TABLE cc_card ADD dillertariffs varchar(60) COLLATE utf8_bin NOT NULL AFTER `tariff`;
-ALTER TABLE cc_card ADD dillergroups varchar(60) COLLATE utf8_bin NOT NULL AFTER `id_group`;
-ALTER TABLE cc_card ADD max_concurrent INT(11) NOT NULL DEFAULT '10';
-ALTER TABLE cc_card ADD speech2mail varchar(70) COLLATE utf8_bin NOT NULL AFTER `notify_email`;
-ALTER TABLE cc_card ADD send_text int(11) DEFAULT '0' AFTER `speech2mail`;
-ALTER TABLE cc_card ADD send_sound int(11) DEFAULT '0' AFTER `send_text`;
-ALTER TABLE cc_card ADD last_sms timestamp NOT NULL DEFAULT '0000-00-00 00:00:00' AFTER last_notification;
+-- Build one card ALTER for the installed schema, allowing legacy zero dates.
+SET @a2b_card_sql_mode = @@SESSION.sql_mode;
+SET @a2b_card_concat_limit = @@SESSION.group_concat_max_len;
+SET SESSION sql_mode = 'STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO';
+SET SESSION group_concat_max_len = 4096;
+SELECT CONCAT_WS(', ',
+    GROUP_CONCAT(CONCAT(IF(c.COLUMN_NAME IS NULL, 'ADD ', 'MODIFY '),
+                        d.column_name, ' ', d.definition) ORDER BY d.seq SEPARATOR ', '),
+    IF(EXISTS (
+        SELECT 1 FROM information_schema.STATISTICS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cc_card' AND INDEX_NAME = 'loginkey'
+    ), NULL, 'ADD INDEX loginkey (loginkey)')
+)
+INTO @a2b_card_clauses
+FROM (
+    -- Changes through 59d182f.
+    SELECT 1 AS seq, 'monitor' AS column_name, 'int(11) DEFAULT 0' AS definition
+    UNION ALL SELECT 2, 'recalldays', 'int(11) NOT NULL DEFAULT 10'
+    UNION ALL SELECT 3, 'recalltime', 'int(11) NOT NULL DEFAULT 7200'
+    UNION ALL SELECT 4, 'cbtimeoutunavailable', 'int(11) NOT NULL DEFAULT 5'
+    UNION ALL SELECT 5, 'cbattemptunavailable', 'int(11) NOT NULL DEFAULT 20'
+    UNION ALL SELECT 6, 'cbtimeoutbusy', 'int(11) NOT NULL DEFAULT 20'
+    UNION ALL SELECT 7, 'cbattemptbusy', 'int(11) NOT NULL DEFAULT 3'
+    UNION ALL SELECT 8, 'cbtimeoutnoanswer', 'int(11) NOT NULL DEFAULT 10'
+    UNION ALL SELECT 9, 'cbattemptnoanswer', 'int(11) NOT NULL DEFAULT 3'
+    UNION ALL SELECT 10, 'cbtimeoutmax', 'int(11) NOT NULL DEFAULT 600'
+    UNION ALL SELECT 11, 'extmin', 'int(11) NOT NULL DEFAULT 701 AFTER `fax`'
+    UNION ALL SELECT 12, 'extmax', 'int(11) NOT NULL DEFAULT 799 AFTER `extmin`'
+    UNION ALL SELECT 13, 'extquantity', 'int(11) NOT NULL DEFAULT 24 AFTER `extmax`'
+    UNION ALL SELECT 14, 'paypal', 'int(1) NOT NULL DEFAULT 0'
+    UNION ALL SELECT 15, 'id_diller', 'bigint(20) NOT NULL DEFAULT 0 AFTER `id`'
+    UNION ALL SELECT 16, 'margin', 'int(3) NOT NULL DEFAULT 0 AFTER `id_diller`'
+    UNION ALL SELECT 17, 'margin_diller', 'int(3) NOT NULL DEFAULT 10 AFTER `margin`'
+    UNION ALL SELECT 18, 'commission', 'decimal(15,5) NOT NULL DEFAULT 0 AFTER `margin_diller`'
+    UNION ALL SELECT 19, 'areaprefix', 'smallint(6) NULL DEFAULT NULL AFTER `country`'
+    UNION ALL SELECT 20, 'citylength', 'smallint(6) NULL DEFAULT NULL AFTER `areaprefix`'
+    UNION ALL SELECT 21, 'removeaddprefix', 'char(30) COLLATE utf8_bin NOT NULL AFTER `citylength`'
+    UNION ALL SELECT 22, 'addprefixinternational', 'char(30) COLLATE utf8_bin NOT NULL AFTER `removeaddprefix`'
+    UNION ALL SELECT 23, 'showcallstypedefault', 'int(11) NOT NULL DEFAULT 0'
+    UNION ALL SELECT 24, 'dillertariffs', 'varchar(60) COLLATE utf8_bin NOT NULL AFTER `tariff`'
+    UNION ALL SELECT 25, 'dillergroups', 'varchar(60) COLLATE utf8_bin NOT NULL AFTER `id_group`'
+    UNION ALL SELECT 26, 'max_concurrent', 'int(11) NOT NULL DEFAULT 10'
+    UNION ALL SELECT 27, 'speech2mail', 'varchar(70) COLLATE utf8_bin NOT NULL AFTER `notify_email`'
+    UNION ALL SELECT 28, 'send_text', 'int(11) DEFAULT 0 AFTER `speech2mail`'
+    UNION ALL SELECT 29, 'send_sound', 'int(11) DEFAULT 0 AFTER `send_text`'
+    UNION ALL SELECT 30, 'last_sms', 'timestamp NOT NULL DEFAULT ''0000-00-00 00:00:00'' AFTER `last_notification`'
+    UNION ALL SELECT 31, 'id_campaign', 'int(11) NULL DEFAULT -1'
+    UNION ALL SELECT 32, 'id_timezone', 'char(40) NULL DEFAULT ''0'''
+    -- Changes after 59d182f for email sign-in, password reset and OIDC.
+    UNION ALL SELECT 33, 'fastsignin_token', 'char(64) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL'
+    UNION ALL SELECT 34, 'fastsignin_expires', 'datetime DEFAULT NULL'
+    UNION ALL SELECT 35, 'password_reset_token', 'char(64) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL'
+    UNION ALL SELECT 36, 'password_reset_expires', 'datetime DEFAULT NULL'
+    UNION ALL SELECT 37, 'oidc_signup', 'BLOB'
+) AS d
+LEFT JOIN information_schema.COLUMNS AS c
+    ON c.TABLE_SCHEMA = DATABASE() AND c.TABLE_NAME = 'cc_card' AND c.COLUMN_NAME = d.column_name
+WHERE c.COLUMN_NAME IS NULL
+    OR (d.column_name = 'id_campaign' AND (c.COLUMN_TYPE NOT IN ('int', 'int(11)')
+        OR c.IS_NULLABLE = 'NO' OR NOT (c.COLUMN_DEFAULT <=> '-1')))
+    OR (d.column_name = 'id_timezone' AND (c.COLUMN_TYPE <> 'char(40)'
+        OR c.IS_NULLABLE = 'NO' OR NOT (c.COLUMN_DEFAULT <=> '0')))
+    OR (d.column_name IN ('fastsignin_token', 'password_reset_token')
+        AND c.COLLATION_NAME NOT IN ('utf8_bin', 'utf8mb3_bin'));
+SET SESSION group_concat_max_len = @a2b_card_concat_limit;
 
-ALTER TABLE cc_card CHANGE id_campaign id_campaign  INT( 11 ) NULL DEFAULT '-1';
-ALTER TABLE cc_card CHANGE id_timezone id_timezone CHAR( 40 ) NULL DEFAULT '0';
+SET @a2b_card_ddl = IF(@a2b_card_clauses = '', 'DO 0', CONCAT('ALTER TABLE cc_card ', @a2b_card_clauses));
+PREPARE a2b_card_ddl FROM @a2b_card_ddl;
+EXECUTE a2b_card_ddl;
+DEALLOCATE PREPARE a2b_card_ddl;
+SET SESSION sql_mode = @a2b_card_sql_mode;
 
 ALTER TABLE cc_timezone ADD countrycode CHAR(80) COLLATE utf8_bin NOT NULL;
 
@@ -329,7 +367,6 @@ CREATE TABLE IF NOT EXISTS `cc_ivr_destinations` (
   INDEX (`id_cc_ivr`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_bin;
 
-ALTER TABLE `cc_ivr_sounds` CHANGE `id_cc_ivr_start` `id_cc_ivr` INT(11) NOT NULL DEFAULT '0';
 CREATE TABLE IF NOT EXISTS `cc_ivr_sounds` (
   `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
   `id_cc_ivr` INT(11) NOT NULL DEFAULT '0',
@@ -339,6 +376,7 @@ CREATE TABLE IF NOT EXISTS `cc_ivr_sounds` (
   PRIMARY KEY (`id`),
   INDEX `id_ivrs` ( `id_cc_ivr`,`id_cc_ivr_dest` )
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_bin;
+ALTER TABLE `cc_ivr_sounds` CHANGE `id_cc_ivr_start` `id_cc_ivr` INT(11) NOT NULL DEFAULT '0';
 
 CREATE TABLE IF NOT EXISTS cc_voicemail_users (
 	uniqueid BIGINT(20) NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -1077,10 +1115,20 @@ drop procedure if exists a2b_trf_check;
 CREATE TABLE IF NOT EXISTS `cc_card_concat` (
   `concat_id` int(11) NOT NULL DEFAULT '0',
   `concat_card_id` int(11) NOT NULL DEFAULT '0',
+  `root_manager` TINYINT NOT NULL DEFAULT '0',
+  `foreignvoipconf` TINYINT NOT NULL DEFAULT '0',
+  `foreignlogs` TINYINT NOT NULL DEFAULT '0',
+  `mylogs` TINYINT NOT NULL DEFAULT '0',
+  `foreignrecords` TINYINT NOT NULL DEFAULT '0',
+  `myrecords` TINYINT NOT NULL DEFAULT '0',
   PRIMARY KEY (`concat_card_id`),
   INDEX `union` ( `concat_id` )
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_bin;
 
+-- Keep these ALTERs for existing tables with older definitions.
+-- Newly created and fully upgraded tables already have the index and columns.
+-- "Duplicate key name" and "Duplicate column name" are expected in that case.
+-- UPDATE-a2billing-nixonch.sh uses mysql -f and continues with the next statement.
 ALTER TABLE `cc_card_concat`
 DROP PRIMARY KEY ,
 ADD PRIMARY KEY ( `concat_card_id` ),
@@ -1383,19 +1431,6 @@ CREATE TABLE IF NOT EXISTS cc_card_identity (
     UNIQUE KEY identity (provider, issuer, subject),
     UNIQUE KEY customer_provider (card_id, provider)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_bin;
-
--- Single-use email sign-in, password reset and OIDC email confirmation.
--- The existing card columns and rows can contain zero dates.
-SET @a2b_card_sql_mode = @@SESSION.sql_mode;
-SET SESSION sql_mode = 'STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO';
-ALTER TABLE cc_card
-    ADD fastsignin_token char(64) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL,
-    ADD fastsignin_expires datetime DEFAULT NULL,
-    ADD password_reset_token char(64) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL,
-    ADD password_reset_expires datetime DEFAULT NULL,
-    ADD oidc_signup BLOB,
-    ADD INDEX loginkey (loginkey);
-SET SESSION sql_mode = @a2b_card_sql_mode;
 
 -- Place the sign-in block at the old login form, or at the end of the email.
 SET @a2b_fastsignin_button = '<a href="$fastsignin$" style="display:inline-block;padding:10px 24px;background-color:#1059FF;color:#FFFFFF;text-decoration:none;border-radius:4px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">LOGIN</a>';

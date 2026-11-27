@@ -81,7 +81,7 @@ def main():
         header = [
             '-- A2Billing 3.0 (nixonch) installation schema for MySQL 8.x.',
             '-- A2Billing / Star2billing S.L.; GNU Affero General Public License v3 or later.',
-            '-- Original copyright and license notices are retained in ../mysql-5.x/.',
+            '-- Original copyright and license notices are in DataBase/mysql-5.x at Git revision 59d182f1.',
             '-- Canonical final structure and initial data; for an EMPTY database only.',
             '-- Re-export and validate with ../mysql-5.x/build-install.py.',
             '-- Standard prefix names win exact matches; additional Josko prefixes are included.',
