@@ -933,17 +933,25 @@ function MDP($chrs = LEN_CARDNUMBER)
 /*
  * function gen_card
  */
-function gen_card($table = "cc_card, cc_voucher", $len = LEN_CARDNUMBER, $field1 = "username", $field2 = "voucher")
+function gen_card($table = "cc_card, cc_voucher", $len = LEN_CARDNUMBER, $field1 = "username", $field2 = null, $DBHandle = null)
 {
-	return generate_unique_value ($table, $len, $field1, $field2);
+	if ($field2 === null && strpos($table, ',') !== false) $field2 = 'voucher';
+	return generate_unique_value($table, $len, $field1, $field2, $DBHandle);
 }
 
 /*
  * function generate_unique_value
  */
-function generate_unique_value($table, $len, $field1, $field2 = false)
+function generate_unique_value($table, $len, $field1, $field2 = false, $DBHandle = null)
 {
-	$DBHandle_max = DbConnect();
+	if ($DBHandle === null) $DBHandle = DbConnect();
+	$tables = array_map('trim', explode(',', $table, 2));
+	$checks = array("SELECT 1 FROM {$tables[0]} WHERE $field1 = ?");
+	if ($field2) {
+		$second_table = isset($tables[1]) ? $tables[1] : $tables[0];
+		$checks[] = "SELECT 1 FROM $second_table WHERE $field2 = ?";
+	}
+	$query = implode(' UNION ALL ', $checks) . ' LIMIT 1';
 	for ($k = 0; $k <= 100000; $k++) {
 		do {
 			$card_gen = MDP($len);
@@ -952,20 +960,9 @@ function generate_unique_value($table, $len, $field1, $field2 = false)
 			echo "ERROR : Impossible to generate a $field1 not yet used!<br>Perhaps check the LEN_CARDNUMBER (value:" . LEN_CARDNUMBER . ")";
 			exit ();
 		}
-		$addwhere = $field1;
-		if ($field2 !== false)	{
-			$addwhere = "='$card_gen' OR $field2";
-			$field2   = ", " . $field2;
-		} else	$addwhere = "";
-		$query = "SELECT " . $field1 . $field2 . " FROM " . $table . " WHERE " . $addwhere . "='$card_gen'";
-		$resmax = $DBHandle_max->Execute($query);
-		$numrow = 0;
-		if ($resmax)
-			$numrow = $resmax->RecordCount();
-
-		if ($numrow != 0)
-			continue;
-		return $card_gen;
+		$result = $DBHandle->Execute($query, array_fill(0, count($checks), $card_gen));
+		if (!$result) throw new RuntimeException('Unable to check whether a generated number is in use.');
+		if (!$result->fetchRow()) return $card_gen;
 	}
 }
 
@@ -979,10 +976,7 @@ function gen_card_with_alias($table = "cc_card, cc_voucher", $api = 0, $length_c
 	}
 
 	for ($k = 0; $k <= 10000; $k++) {
-/**		do {
-			$card_gen = MDP($length_cardnumber);
-		} while ($card_gen < pow(10,$length_cardnumber-1));
-**/		$card_gen = gen_card($table, $length_cardnumber);
+		$card_gen = gen_card($table, $length_cardnumber, 'username', null, $DBHandle);
 		do {
 			$alias_gen = ($k==0 && LEN_ALIASNUMBER==strlen($alias_static))?$alias_static:MDP(LEN_ALIASNUMBER);
 		} while ($alias_gen != $alias_static && $alias_gen < pow(10,LEN_ALIASNUMBER-1));
@@ -999,25 +993,22 @@ function gen_card_with_alias($table = "cc_card, cc_voucher", $api = 0, $length_c
 			}
 		}
 
-		if ($card_id) {
-			$inst_table = new Table($table, "useralias");
+		$alias_owner = 0;
+		if ($card_id && $k === 0) {
+			$inst_table = new Table('cc_card', "useralias");
 			$resmax = $inst_table->Get_list($DBHandle, "id = '$card_id' AND useralias NOT IN (SELECT name FROM cc_sip_buddies WHERE id_cc_card = '$card_id' AND external=0) AND LENGTH(useralias)=" . LEN_ALIASNUMBER, "", "", "", "", "", "", "", 10);
 			if (is_array($resmax) && count($resmax)) {
 				$alias_gen = $resmax[0][0];
+				$alias_owner = $card_id;
 			}
 		}
-		$query = "SELECT cc_card.username, cc_sip_buddies.name  FROM " . $table . " where cc_card.username='$card_gen' OR cc_card.useralias='$alias_gen' OR cc_card.useralias='$card_gen' FULL OUTER JOIN cc_sip_buddies ON cc_sip_buddies.name='$card_gen' OR cc_sip_buddies.name='$alias_gen'";
-		$numrow = 0;
-		$resmax = $DBHandle->Execute($query);
-
-		if ($resmax)
-			$numrow = $resmax->RecordCount();
-
-		if ($numrow != 0)
-			continue;
-		$arr_val[0] = $card_gen;
-		$arr_val[1] = $alias_gen;
-		return $arr_val;
+		// The first SIP peer may reuse its own card's login.
+		$query = 'SELECT 1 FROM cc_card WHERE useralias = ? OR (id <> ? AND (username = ? OR useralias = ?))'
+			. ' UNION ALL SELECT 1 FROM cc_sip_buddies WHERE name IN (?, ?) LIMIT 1';
+		$alias = (string) $alias_gen;
+		$result = $DBHandle->Execute($query, array($card_gen, $alias_owner, $alias, $alias, $card_gen, $alias));
+		if (!$result) throw new RuntimeException('Unable to check whether a card number or login is in use.');
+		if (!$result->fetchRow()) return array($card_gen, $alias_gen);
 	}
 }
 
@@ -2128,24 +2119,10 @@ function addRealMonth($timeStamp)
 
 
 function Display_Login_Button ($DBHandle, $id) {
-	
-	$inst_table = new Table("cc_card", "useralias, uipass");
-	$FG_TABLE_CLAUSE = "id = $id";
-	$list_card_info = $inst_table -> Get_list ($DBHandle, $FG_TABLE_CLAUSE);
-	$username = $list_card_info[0][0];
-	$password = htmlspecialchars((string)$list_card_info[0][1], ENT_QUOTES, 'UTF-8');
-	$link = CUSTOMER_UI_URL;
-
-	if (strpos($link, 'index') !== false) {
-		$link = substr($link, 0, strlen($link)-9) . 'userinfo';
-	} else {
-		$link = $link . '/userinfo';
-	}
 	$content = '<div align="right" style="padding-right:20px;">
-		<form action="'.$link.'" method="POST" target="_blank" name="formcust">
-			<input type="hidden" name="done" value="submit_log"/>
-			<input type="hidden" name="pr_login" value="'.$username.'"/>
-			<input type="hidden" name="pr_password" value="'.$password.'"/>
+		<form action="A2B_card_info.php" method="POST" target="_blank" name="formcust">
+			<input type="hidden" name="customer_login" value="1"/>
+			<input type="hidden" name="id" value="'.(int)$id.'"/>
 			<a href="javascript:;" onclick="javascript:document.formcust.submit();" > '.gettext("GO TO CUSTOMER ACCOUNT").'</a>
 		</form>
 	</div>';

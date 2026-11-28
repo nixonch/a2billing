@@ -145,11 +145,11 @@ class Realtime {
 	    	$type = FRIEND_TYPE;
 		    $allow = str_replace(' ', '', FRIEND_ALLOW);
 		    $context = FRIEND_CONTEXT;
-		    $nat = FRIEND_NAT;
+		    $nat = FRIEND_NAT === 'yes' ? 'force_rport,comedia' : FRIEND_NAT;
 		    $amaflags = FRIEND_AMAFLAGS;
 		    $qualify = FRIEND_QUALIFY;
 		    $host = FRIEND_HOST;
-		    $dtmfmode = FRIEND_DTMFMODE;
+		    $dtmfmode = strtolower(FRIEND_DTMFMODE);
 		    
 		    if (!USE_REALTIME) {
 				if(($sip == 1) && ($iax == 1))
@@ -174,11 +174,13 @@ class Realtime {
 	    // Insert data for sip_buddy
 		if ($sip) {
 			
-			$FG_QUERY_ADITION_SIP_FIELDS = "name, accountcode, regexten, amaflags, callerid, context, dtmfmode, host, type, defaultuser, allow, secret, id_cc_card, nat, qualify, language, mailbox, rtptimeout, rtpholdtimeout, rtpkeepalive, allowtransfer, warning_threshold, say_dialednumber, say_rateinitial, say_timetotalk, say_balance_after_call";
+			$FG_QUERY_ADITION_SIP_FIELDS = "name, accountcode, regexten, amaflags, callerid, context, dtmfmode, host, type, defaultuser, allow, secret, id_cc_card, nat, qualify, language, mailbox, rtptimeout, rtpholdtimeout, rtpkeepalive, allowtransfer, warning_threshold, say_dialednumber, say_rateinitial, say_timetotalk, say_balance_after_call, " .
+				"fromuser, fromdomain, insecure, mask, username, musiconhold, setvar";
 		    $instance_sip_table = new Table($FG_TABLE_SIP_NAME, $FG_QUERY_ADITION_SIP_FIELDS);
 
 			$FG_QUERY_ADITION_SIP_IAX_VALUE = "'$useralias', '$accountnumber', '701', '$amaflags', 'Internal-701', '$context', '$dtmfmode','$host', '$type', ".
-			                                    "'$useralias', '$allow', '$passui_secret', '$id_card', '$nat', '$qualify', '$language', '701@$accountnumber', '60', '300', '30', 'yes', '$warning_threshold', '$say_dialednumber', '$say_rateinitial', '$say_timetotalk', '$say_balance_after_call'";
+			                                    "'$useralias', '$allow', '$passui_secret', '$id_card', '$nat', '$qualify', '$language', '701@$accountnumber', '60', '300', '30', 'yes', '$warning_threshold', '$say_dialednumber', '$say_rateinitial', '$say_timetotalk', '$say_balance_after_call', " .
+			                                    "'', '', '', '', '', '', ''";
 			$result_query1 = $instance_sip_table->Add_table($this->DBHandler, $FG_QUERY_ADITION_SIP_IAX_VALUE, null, null, null);
 
 			$QUERY = "INSERT INTO cc_voicemail_users (customer_id, sip_buddy_id, context, mailbox, password, fullname, email, language)
@@ -193,11 +195,11 @@ class Realtime {
 		// Insert data for iax_buddy
 		if ($iax) {
 			
-			$FG_QUERY_ADITION_IAX_FIELDS = "name, accountcode, regexten, amaflags, callerid, context, host, type, username, allow, secret, id_cc_card, qualify";
+			$FG_QUERY_ADITION_IAX_FIELDS = "name, accountcode, regexten, amaflags, callerid, context, host, type, username, allow, secret, id_cc_card, qualify, deny, mask, disallow, forceencryption";
 		    $instance_iax_table = new Table($FG_TABLE_IAX_NAME, $FG_QUERY_ADITION_IAX_FIELDS);
 		    
 			$FG_QUERY_ADITION_SIP_IAX_VALUE = "'$accountnumber', '$accountnumber', '$accountnumber', '$amaflags', '', '$context', '$host', '$type', ".
-			                                   "'$accountnumber', '$allow', '$passui_secret', '$id_card', '$qualify'";
+			                                   "'$accountnumber', '$allow', '$passui_secret', '$id_card', '$qualify', '', '', '', ''";
 			$result_query2 = $instance_iax_table->Add_table($this->DBHandler, $FG_QUERY_ADITION_SIP_IAX_VALUE, null, null, null);
 			if (USE_REALTIME) {
 				$_SESSION["is_sip_iax_change"] = 1;

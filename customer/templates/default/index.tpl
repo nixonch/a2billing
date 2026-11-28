@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-{a2b_frame_options}
+{if !empty($forms_frame)}{a2b_frame_options}{/if}
 <html lang="en">
 <head>
     <meta charset="UTF-8" name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,7 +12,9 @@
     <link rel="shortcut icon" href="{$FAVICONPATH}"/>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
     <title>{$SECONDARY_TITLE} | {$CCMAINTITLE}</title>
+{if !empty($forms_frame)}
     <link rel="stylesheet" href="templates/default/css/left-nav-style.css" type="text/css"/>
+{/if}
     <link rel="stylesheet" href="templates/default/css/index.css" type="text/css"/>
     <script>
 	var emptyemail = "{gettext("You have to enter a valid email address!")}";
@@ -20,7 +22,8 @@
 	var noservice = "{gettext("Service temporally not available.<br>Try again later.")}";
     </script>
 </head>
-<body class="bodygradient">
+<body class="{if !empty($forms_frame)}bodygradient{else}forms-document{/if}">
+{if !empty($forms_frame)}
 {if $SHOW_SLIDEBAR}
 <input type="checkbox" id="navi-toggle" hidden>
 <nav class="navi">
@@ -54,7 +57,16 @@
 {/if}
 </aside>
 {/if}
-<div class="container" onClick="if ($('#navi-toggle').prop('checked') && event.target.tagName!='A') document.getElementById('navi-toggle').checked=false">
+<iframe class="frame laud customer-forms" id="customer-forms" title="{gettext('Sign in')|escape:'html'}" src="{$forms_frame|escape:'html'}"></iframe>
+<script>
+window.addEventListener('message', function (event) {
+    if (event.origin === '{$portal_origin|escape:'javascript'}' && event.source === document.getElementById('customer-forms').contentWindow
+        && event.data === 'customer-signed-in') location.replace('userinfo');
+});
+{if isset($smarty.get.continue)}history.replaceState(null, "", "index");{/if}
+</script>
+{else}
+<div class="container">
   <div class="frame laud">
     <div class="nav">
       <select name="ui_language" id="ui_language" style="align-self:flex-end">
@@ -73,6 +85,7 @@
     <div ontouchstart="turn_start(event);" ontouchmove="turn_page(event);">
 
       <div class="forms">
+{if empty($local_login)}
 	<form class="form-forgot" method="post" name="formforgot"{if !empty($password_reset)} action="index"{/if}>
 {if !empty($password_reset)}
           <input type="hidden" name="action" value="password_reset">
@@ -101,6 +114,7 @@
           <a class="btn-submit btn-forgot">{gettext("Get password")}</a>
 {/if}
 	</form>
+{/if}
 {assign var=login_header_height value=(($A2Bconfig.oidc.enabled|default:'0' == '1') ? 88 : 55)}
 	<form class="form-signin" action="userinfo" method="post" name="formsignin">
           <div style="min-height:{$login_header_height}px;display:flex;justify-content:center;align-items:center">
@@ -108,7 +122,7 @@
 {include file="login_providers.tpl" providers_title=gettext("Log in with")}
           </div>
           <label for="pr_login">{gettext("Login / E-mail")}</label>
-          <input autofocus class="form-styling" type="text" name="pr_login" id="pr_login"{if !empty($signup_confirmed)} value="{$signup_confirmed.login|escape:'html'}"{/if}/>
+          <input autofocus class="form-styling" type="text" name="pr_login" id="pr_login" autocomplete="username"{if !empty($signup_confirmed)} value="{$signup_confirmed.login|escape:'html'}"{/if}/>
           <label for="pr_password">{gettext("Password")}</label>
           <div class="password-field">
             <input class="form-styling" type="password" name="pr_password" id="pr_password"{if !empty($signup_confirmed)} value="{$signup_confirmed.password|escape:'html'}"{/if}
@@ -118,12 +132,14 @@
           <input type="checkbox" id="checkbox" class="checkbox"/>
           <label for="checkbox"><span class="ui"></span>{gettext("Keep me signed in")}</label>
           <a class="btn-submit btn-signin">{gettext("Login")}</a>
+{if empty($local_login)}
           <div class="forgot">
             <a>{gettext("Forgot your password?")}</a>
           </div>
+{/if}
 	</form>
 {if $smarty.const.SIGNUPENABLE}
-	<form class="form-signup" action="" method="post" name="formsignup">
+	<form class="form-signup" action="" method="post" name="formsignup" data-portal="{$portal_url|escape:'html'}">
           <input type="hidden" name="country" id="country">
           <input type="hidden" name="id_timezone" id="id_timezone">
 {if !empty($external_signup)}
@@ -164,6 +180,8 @@
   </div>
   <div class="frameback laud lgrad"></div>
 </div>
+{/if}
+{if !empty($forms_frame)}
 <footer class="login-legal">
   <div>A2Billing is software licensed under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">AGPL 3</a>.</div>
   <div>Copyright (C) 2004-2011 - <a href="http://www.star2billing.com/" target="_blank" rel="noopener noreferrer">Star2billing S.L.</a></div>
@@ -230,7 +248,9 @@ function closeCookieScript() {
 </script>
 <!-- /Google Analytics -->
 {/if}
+{/if}
 <script src="./javascript/jquery/jquery-1.7.2.min.js"></script>
+{if empty($forms_frame)}
 <script src="./javascript/index.js"></script>
 {if !empty($restore_index_url)}
 <script>history.replaceState(null,"","index");</script>
@@ -262,11 +282,19 @@ $(document).ready(function() {
 $(".btn_up").click();
 });
 </script>
-{elseif ($error >= 5)}
+{elseif ($error >= 5) || isset($smarty.get.forgot)}
 <script language="JavaScript">
 $(document).ready(function() {
 $(".forgot a").click();
 });
+</script>
+{/if}
+{else}
+<script>
+function opback() {
+    $(".customer-forms,.ads_right,.footer_icons").toggleClass("opback");
+    $("body").toggleClass("bodygradient");
+}
 </script>
 {/if}
 </body>

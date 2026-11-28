@@ -2,7 +2,6 @@
 
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
-header('X-Frame-Options: DENY');
 
 if ($_SERVER['REQUEST_METHOD'] === 'HEAD') exit;
 if ($_SERVER['REQUEST_METHOD'] !== 'GET' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -14,8 +13,19 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET' && $_SERVER['REQUEST_METHOD'] !== 'POST
 include './lib/customer.defines.php';
 require_once __DIR__ . '/../common/lib/customer.email-login.php';
 $reset = isset($_GET['reset']) && $_GET['reset'] === '1';
+$route = 'fastsignin' . ($reset ? '?reset=1' : '');
+if (!CustomerForms::$onForms) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') CustomerForms::deny();
+    // Browsers retain the mail fragment across this HTTP redirect.
+    header('Location: ' . CustomerForms::url($route), true, 303);
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if (!isset($_GET['frame'])) {
+        CustomerForms::resumeInFrame($route . ($reset ? '&' : '?') . 'frame=1', true);
+        exit;
+    }
     if (empty($_SESSION['email_login_csrf'])) $_SESSION['email_login_csrf'] = bin2hex(a2b_random_bytes(32));
     header('Content-Type: text/html; charset=UTF-8');
     // The email contains only an ordinary link. Submit its fragment from our own

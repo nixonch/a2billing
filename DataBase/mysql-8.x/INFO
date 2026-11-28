@@ -19,6 +19,13 @@ The database must be empty.
 
    bash DataBase/mysql-8.x/install-db.sh
 
+   The fresh database is configured for operator cards created by the administrator.
+   With the LAN Apache configuration in INSTALL.rst, the example administration
+   URL is http://192.168.10.1/admin/Public/ and the customer URL is
+   http://192.168.10.1/customer/. For another server address, change
+   signup.urlcustomerinterface in the administration interface after installation.
+   Self-registration, external sign-in and Google integrations are disabled.
+
 3. Copy a2billing.conf to /etc/a2billing.conf. In the [database] section,
    use the database name and application credentials from step 1.
 

@@ -95,6 +95,7 @@ if (!isset($_SESSION['pr_login']) || !isset($_SESSION['pr_password']) || !isset(
 	if ($FG_DEBUG == 1) echo "<br>0. HERE WE ARE";
 
 	if (isset($done) && ($done=="submit_log" || $done=="submit_sig")) {
+		if ((!CustomerForms::$onForms && !CustomerForms::$localLogin) || !in_array($customer_script, array('index.php', 'userinfo.php')) || $_SERVER['REQUEST_METHOD'] !== 'POST') CustomerForms::deny();
 		if (!isset ($_SESSION["date_forgot"]) || (time() - $_SESSION["date_forgot"]) >= 20) {
                         $_SESSION["date_forgot"] = time();
                 } else {

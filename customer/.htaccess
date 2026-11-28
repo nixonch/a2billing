@@ -18,7 +18,9 @@
 
 RewriteEngine On
 
-RewriteBase /
+# Apache marks the aliases reserved for authentication in the customer HTTPS vhost.
+RewriteCond %{ENV:A2B_FORMS_ONLY} =1
+RewriteRule !^(?:$|(?:index|userinfo|forgotpassword|signup|signup_confirmation|activate|fastsignin|oidc)(?:\.php)?$|javascript/(?:index\.js|jquery/jquery-1\.7\.2\.min\.js)$|templates/default/(?:css/index\.css|images/eye\.png)$) - [F,L]
 
 # To externally redirect /dir/foo.php to /dir/foo/
 #RewriteCond %{THE_REQUEST} ^[A-Z]{3,}\s([^.]+)\.php [NC]

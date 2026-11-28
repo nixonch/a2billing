@@ -3,7 +3,7 @@
             <div class="login-providers-title">{$providers_title|escape:'html'}</div>
             <div class="login-provider-icons">
 {foreach $oidc_providers as $provider => $label}
-              <a{if isset($oidc_available_providers[$provider])} href="oidc?provider={$provider|escape:'url'}"{/if} title="{$label|escape:'html'}" aria-label="{$providers_title|escape:'html'} {$label|escape:'html'}">
+              <a{if isset($oidc_available_providers[$provider])} target="_top" href="oidc?provider={$provider|escape:'url'}"{/if} title="{$label|escape:'html'}" aria-label="{$providers_title|escape:'html'} {$label|escape:'html'}">
 {if $provider == 'google'}
                 <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
                   <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>

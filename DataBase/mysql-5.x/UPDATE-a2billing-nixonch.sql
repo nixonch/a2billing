@@ -905,6 +905,13 @@ SET config_title='Activate without admin approval',
     config_description='Yes (1) activates the card automatically (ACTIVE, status 1) and allows the customer to sign in. No (0) leaves the card pending administrator approval (NEW, status 2). This takes effect after any required email confirmation, or immediately at signup if confirmation is skipped.'
 WHERE config_group_title='signup' AND config_key='activated';
 
+INSERT INTO cc_config (config_title, config_key, config_value, config_description, config_valuetype, config_listvalues, config_group_title)
+SELECT 'Customer forms origin', 'forms_origin', '', 'HTTPS origin of the forms ServerAlias. Leave empty for local operator sign-in without self-registration, OIDC or Google integrations.', 0, NULL, 'signup'
+FROM DUAL
+WHERE NOT EXISTS (
+    SELECT 1 FROM cc_config WHERE config_key='forms_origin' AND config_group_title='signup'
+);
+
 DELETE FROM cc_config
 WHERE config_group_title='webui' AND config_key='email_admin';
 

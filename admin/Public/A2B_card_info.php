@@ -42,6 +42,19 @@ if (! has_rights (ACX_CUSTOMER)) {
 	die();	   
 }
 
+if (isset($_POST['customer_login'])) {
+    require_once __DIR__ . '/../lib/customer.forms.php';
+    CustomerForms::configure($A2B->config);
+    if (!CustomerForms::$localLogin) CustomerForms::requireOrigins();
+    $card_id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
+    if (!$card_id || !CustomerForms::$here || !isset($_SERVER['HTTP_ORIGIN']) || $_SERVER['HTTP_ORIGIN'] !== CustomerForms::$here) {
+        CustomerForms::deny();
+    }
+    CustomerForms::postTicket(
+        array('admin_card_id' => $card_id, 'admin_origin' => CustomerForms::$here), CustomerForms::url('userinfo')
+    );
+}
+
 getpost_ifset(array('id'));
 
 if (empty($id)) {

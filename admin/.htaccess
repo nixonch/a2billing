@@ -18,8 +18,6 @@
 
 RewriteEngine On
 
-RewriteBase /
-
 # To externally redirect /dir/foo.php to /dir/foo/
 #RewriteCond %{THE_REQUEST} \s(\S+)((\.php)*/*|/*) [NC]
 RewriteCond %{REQUEST_METHOD} !=POST

@@ -134,6 +134,7 @@ function transferPendingSignup($db, $source, $previous_email, $profile, $passwor
 
 // Dealer-created customers always use the original registration flow.
 $dealer_signup = has_rights(ACX_DISTRIBUTION);
+if (!$dealer_signup && !CustomerForms::$onForms) CustomerForms::deny();
 $ordinary_resend = isset($_POST['form_action']) && $_POST['form_action'] === 'resend_activation';
 if ($ordinary_resend) {
     $registration = isset($_POST['registration']) && is_string($_POST['registration']) ? $_POST['registration'] : '';

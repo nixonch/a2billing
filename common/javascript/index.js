@@ -3,6 +3,11 @@ var warningIDup = null;
 var warningIDin = null;
 var warningIDot = null;
 
+$('.form-signup .textinframe a').each(function () {
+    this.href = $('.form-signup').attr('data-portal') + this.getAttribute('href');
+    this.target = '_top';
+});
+
 $("#ui_language").change(function () {
     self.location.href= "?ui_language="+$("#ui_language option:selected").val();
 });
@@ -131,11 +136,7 @@ $('body').on('click', '.btn-forgot', function () {
 	$(".btn-submit").css({'background-color':'#666666','color':'#999999'});
 	$(".nav").addClass("nav-up");
 	warning.html('');
-	var url = location.origin+location.pathname;
-	url = url.replace(".php","");
-	url = url.replace("/index","");
-	url = url.replace(/^\/+|\/+$/g, '');
-	url += '/index';
+	var url = 'index';
 	var body = 'action=email&pr_email='+encodeURIComponent(pr_email.value);
 	var xhttp = new XMLHttpRequest();
 	xhttp.open("POST",url,true);
@@ -274,11 +275,7 @@ $(function() {
 	warning.html('');
 	$('#country').val($('#pr_country').attr('dataval'));
 	$('#id_timezone').val($('#timezone').attr('dataval'));
-	var url = location.origin+location.pathname;
-	url = url.replace(".php","");
-	url = url.replace("/index","");
-	url = url.replace(/^\/+|\/+$/g, '');
-	url += '/signup';
+	var url = 'signup';
 	var body = 'form_action='+encodeURIComponent(registration ? 'resend_activation' : button.value)+'&email='+encodeURIComponent(r_email.value)+'&fullname='+encodeURIComponent(fullname.value)+'&country='+encodeURIComponent(country.value)+'&id_timezone='+encodeURIComponent(id_timezone.value)+'&ui_language='+encodeURIComponent($('#ui_language').val());
 	if (registration) body += '&registration='+encodeURIComponent(registration);
 	if (externalSignup.length) {
@@ -373,11 +370,7 @@ $('body').on('click', '.btn-signin', function () {
 	$(".btn-submit").css({'background-color':'#666666','color':'#999999'});
 	$(".nav").addClass("nav-up");
 	warning.html('');
-	var url = location.origin+location.pathname;
-	url = url.replace(".php","");
-	url = url.replace("/index","");
-	url = url.replace(/^\/+|\/+$/g, '');
-	url += '/userinfo';
+	var url = 'userinfo';
 	var body = 'done=submit_sig&pr_login='+encodeURIComponent(pr_login.value)+'&pr_password='+encodeURIComponent(pr_password.value);
 	var xhttp = new XMLHttpRequest();
 	xhttp.open("POST",url,true);

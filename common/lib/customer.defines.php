@@ -73,11 +73,6 @@ define ("ENABLE_LOG", 1);
 include (FSROOT."lib/Class.Logger.php");
 $log = new Logger();
 
-if (isset($_COOKIE["UICSESSION"]) || !isset($_SERVER['HTTPS'])) {
-    session_name("UICSESSION");
-    session_start();
-}
-
 $G_instance_Query_trace = Query_trace::getInstance();
 
 $A2B = new A2Billing();
@@ -88,6 +83,38 @@ $res_load_conf = $A2B -> load_conf($agi, A2B_CONFIG_DIR."a2billing.conf", 1);
 if (!$res_load_conf) exit;
 //}
 
+require_once __DIR__ . '/customer.forms.php';
+CustomerForms::configure($A2B->config);
+$forms_alias = !empty($_SERVER['A2B_FORMS_ONLY']);
+if ($forms_alias !== CustomerForms::$onForms) CustomerForms::deny();
+$customer_script = basename($_SERVER['SCRIPT_FILENAME']);
+$public_form = in_array($customer_script, array('index.php', 'activate.php', 'fastsignin.php', 'forgotpassword.php', 'oidc.php', 'signup.php', 'signup_confirmation.php'));
+if ($public_form || CustomerForms::$onForms) {
+    if (CustomerForms::$localLogin) {
+        if ($customer_script !== 'index.php' || !in_array($_SERVER['REQUEST_METHOD'], array('GET', 'HEAD'))) CustomerForms::deny();
+    } else {
+        CustomerForms::requireOrigins();
+    }
+}
+if (CustomerForms::$onForms || (CustomerForms::$localLogin && ($public_form || $customer_script === 'userinfo.php'))) {
+    if (CustomerForms::$onForms || $public_form) CustomerForms::headers();
+    if (CustomerForms::$localLogin && $customer_script === 'userinfo.php' && CustomerForms::$here !== CustomerForms::$portalOrigin) CustomerForms::deny();
+    if ((!$public_form && $customer_script !== 'userinfo.php')
+        || isset($_GET['cssname']) || isset($_POST['cssname'])) CustomerForms::deny();
+    if ($customer_script === 'userinfo.php' && !$_GET && isset($_POST['forms_ticket']) && count($_POST) === 1) {
+        $admin_login_card = CustomerForms::takeTicket($_POST['forms_ticket'], 'admin_card_id');
+    } elseif ($customer_script !== 'oidc.php' && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_ORIGIN'])
+        && $_SERVER['HTTP_ORIGIN'] !== CustomerForms::$here) CustomerForms::deny();
+    session_name(CustomerForms::$onForms ? '__Host-A2BForms' : 'UICSESSION');
+    session_set_cookie_params(0, '/', '', strpos(CustomerForms::$here, 'https://') === 0, true);
+    ini_set('session.use_strict_mode', '1');
+    session_start();
+} elseif ($customer_script === 'index.php' && isset($_POST['forms_ticket'])) {
+    CustomerForms::acceptLogin($_POST['forms_ticket']);
+} elseif (isset($_COOKIE["UICSESSION"]) || !isset($_SERVER['HTTPS'])) {
+    session_name("UICSESSION");
+    session_start();
+}
 include (LIBDIR."common.defines.php");
 
 // Define a demo mode

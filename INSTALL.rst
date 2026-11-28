@@ -314,8 +314,38 @@ A2BILLING INSTALLATION GUIDE
             - sudo chown -R "$A2B_WEB_USER":asterisk /usr/local/src/a2billing/admin/templates_c /usr/local/src/a2billing/customer/templates_c
             - sudo chmod 0750 /usr/local/src/a2billing/admin/templates_c /usr/local/src/a2billing/customer/templates_c
 
-        Obtain certificates for both hostnames and place their full chains and private keys at the paths below.
-        Keep private keys readable only by root. Configure two HTTPS sites, replacing the example hostnames with your DNS names.
+        For a private call centre, the MySQL 8 package defaults to http://192.168.10.1/customer/.
+        Operators sign in with cards created in http://192.168.10.1/admin/Public/. If the server has a
+        different address, change signup.urlcustomerinterface in the administration interface.
+        Leave signup.forms_origin and the Google integration IDs empty. Disable signup.enable_signup and OIDC.
+        HTTP transmits passwords and session cookies in clear text. Limit access to the operator networks.
+        This example serves two routed subnets from a checkout at /var/www/billing.
+
+        .. code-block:: apache
+
+            <VirtualHost *:80>
+                ServerName 192.168.10.1
+                Alias /admin/ /var/www/billing/admin/
+                Alias /customer/ /var/www/billing/customer/
+                <Directory /var/www/billing>
+                    Options -Indexes +FollowSymLinks -MultiViews
+                    AllowOverride FileInfo
+                    DirectoryIndex index.php
+                    Require ip 192.168.10.0/24 192.168.20.0/24
+                </Directory>
+                <DirectoryMatch "^/var/www/billing/(common/lib|admin/(lib|templates_c)|customer/(lib|templates_c))(/|$)">
+                    AllowOverride None
+                    Require all denied
+                </DirectoryMatch>
+            </VirtualHost>
+
+        For self-registration, email recovery, external sign-in or Google integrations, use isolated forms.
+        Obtain certificates for the hostnames below, including the forms alias on the customer certificate.
+        Set signup.urlcustomerinterface to the HTTPS customer URL. In the customer virtual host, list the
+        same-site hostnames reserved for forms in A2B_FORMS_ALIASES, separated by spaces. This list supplies
+        both ServerAlias and the path restrictions. Set signup.forms_origin to the HTTPS origin of the active
+        alias. Switching between listed names takes effect on the next request.
+        Keep private keys readable only by root. Replace the example hostnames with your DNS names.
         On Fedora, create /etc/httpd/conf.d/a2billing.conf. On Debian/Ubuntu, create /etc/apache2/sites-available/a2billing.conf:
 
             <VirtualHost *:443>
@@ -328,7 +358,13 @@ A2BILLING INSTALLATION GUIDE
 
             <VirtualHost *:443>
                 ServerName customer.example.com
+                Define A2B_FORMS_ALIASES "login.example.com"
+                ServerAlias ${A2B_FORMS_ALIASES}
                 DocumentRoot /usr/local/src/a2billing/customer
+                UseCanonicalName Off
+                RewriteEngine On
+                RewriteCond expr "' ${A2B_FORMS_ALIASES} ' -strcmatch '* %{SERVER_NAME} *'"
+                RewriteRule ^ - [E=A2B_FORMS_ONLY:1]
                 SSLEngine on
                 SSLCertificateFile /etc/a2billing/tls/customer-fullchain.pem
                 SSLCertificateKeyFile /etc/a2billing/tls/customer-key.pem
@@ -370,8 +406,9 @@ A2BILLING INSTALLATION GUIDE
             - sudo apache2ctl configtest
             - sudo systemctl restart apache2
 
-        Open https://admin.example.com/Public/index.php, sign in as root with changepassword and change the password.
-        The customer interface is at https://customer.example.com/. Set the application's website URLs to these hostnames and its customer URL paths to /.
+        Open the local or HTTPS administration URL, sign in as root with changepassword and change the password.
+        For the HTTPS virtual hosts above, the customer interface is at https://customer.example.com/.
+        Set signup.urlcustomerinterface to this URL and enable self-registration if required.
         Complete the Manager settings from section 2.4.3. Match webui.monitor_path, webui.dir_store_audio and webui.dir_store_mohmp3
         to the shared directories from section 1.4.
 

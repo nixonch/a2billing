@@ -52,6 +52,7 @@ function welcomeMailRetryPrompt($registration, $message = null) {
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
 $dealer_signup = has_rights(ACX_DISTRIBUTION);
+if (!$dealer_signup && !CustomerForms::$onForms) CustomerForms::deny();
 if (!$A2B->config["signup"]['enable_signup'] && !$dealer_signup) {
 	exit ();
 }

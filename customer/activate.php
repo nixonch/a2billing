@@ -34,12 +34,16 @@
 
 // get include
 include ("./lib/customer.defines.php");
+$key = a2b_getpost_scalar('key', $has_key, 4096);
+if (!CustomerForms::$onForms) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET' && $_SERVER['REQUEST_METHOD'] !== 'HEAD') CustomerForms::deny();
+    header('Referrer-Policy: no-referrer');
+    header('Location: ' . CustomerForms::url('activate?key=' . rawurlencode((string)$key)), true, 303);
+    exit;
+}
 include ("./lib/customer.module.access.php");
-include ("./lib/Form/Class.FormHandler.inc.php");
-include ("./lib/customer.smarty.php");
 require_once __DIR__ . '/lib/customer.oidc.php';
 
-$key = a2b_getpost_scalar('key', $has_key, 4096);
 $oidc_activation = isset($key) && strpos($key, 'oidc.') === 0;
 if ($oidc_activation) {
 	if (isset($_SESSION["date_activation"]) && time() <= $_SESSION["date_activation"]) {
@@ -49,10 +53,6 @@ if ($oidc_activation) {
 	}
 	$_SESSION["date_activation"] = time();
 }
-
-$HD_Form = new FormHandler("cc_card", "User");
-$HD_Form->setDBHandler(DbConnect());
-$HD_Form->init();
 
 /**
  * Confirm an ordinary signup using the key from its activation link.
@@ -94,10 +94,11 @@ $status = null;
 if (!empty($key)) {
 	$confirmed_status = $A2B->config["signup"]['activated'] ? 1 : 2;
 	try {
+		$db = DbConnect();
 		if ($oidc_activation) {
-			$card = CustomerOidc::confirmSignup($HD_Form->DBHandle, $key, $A2B->config, true);
+			$card = CustomerOidc::confirmSignup($db, $key, $A2B->config, true);
 		} else {
-			$card = confirmOrdinarySignup($HD_Form->DBHandle, $key, $confirmed_status, $status);
+			$card = confirmOrdinarySignup($db, $key, $confirmed_status, $status);
 		}
 	} catch (Exception $error) {
 		error_log('Cannot confirm registration (' . get_class($error) . ')');
@@ -124,24 +125,10 @@ if ($card) {
 		'password' => $card['uipass']
 	);
 	header('Cache-Control: no-store');
-	header('Location: index', true, 303);
+	header('Location: ' . CustomerForms::$portal . 'index', true, 303);
 	exit;
-} else {
-	$smarty->display('signup_header.tpl');
-?>
-
-<center>
-<br/><br/><br/><br/>
-<br/><br/><br/><br/>
-
-<table width="400">
-<tr><td colspan="2" bgcolor="#DDDDDD"></td></tr>
-<tr><td colspan="2" bgcolor="#DDDDDD"></td></tr>
-<tr>
-<td bgcolor="#EEEEEE"><img src="<?php echo KICON_PATH;?>/khelpcenter.gif"/></td>
-<td bgcolor="#EEEEEE">
-<b>
-<?php
+}
+echo '<!doctype html><meta charset="utf-8"><p>';
 if ($status === 1) {
 	echo gettext("Your account is already activated.")." <br/>";
 } elseif ($status === 2) {
@@ -149,21 +136,5 @@ if ($status === 1) {
 } else {
 	echo gettext("Your account cannot be activated please contact <br/> the website administrator or retry later.")." <br/>";
 }
-?>
-</b>
-</td></tr>
-<tr><td colspan="2" bgcolor="#DDDDDD"></td></tr>
-<tr><td colspan="2" bgcolor="#DDDDDD"></td></tr>
-</table>
-
-<br/><br/><br/><br/>
-<br/><br/><br/><br/>
-</center>
-   
-
-<?php
-}
-
-// #### FOOTER SECTION
-$smarty->display('signup_footer.tpl');
+echo '</p><a href="' . htmlspecialchars(CustomerForms::$portal, ENT_QUOTES, 'UTF-8') . '">' . gettext('Sign in') . '</a>';
 

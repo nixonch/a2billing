@@ -347,6 +347,12 @@ $HD_Form -> FG_ADDITION = true;
 if (has_rights (ACX_MODIFY_CUSTOMERS) && (!($popup_select>=1) || $popup_select==4)) {
 	$HD_Form -> FG_EDITION = true;
 	$HD_Form -> FG_DELETION = true;
+	// These text columns have no database default and may be empty on a new card.
+	$HD_Form->FG_ADDITION_EMPTY_STRING_FIELDS = array(
+		'firstname', 'lastname', 'address', 'city', 'state', 'country', 'zipcode', 'phone', 'email', 'fax',
+		'company_name', 'company_website', 'dillertariffs', 'dillergroups', 'removeaddprefix',
+		'addprefixinternational', 'redial', 'loginkey', 'tag', 'email_notification', 'speech2mail', 'traffic_target'
+	);
 
 	$maxi	= '';
 	$maxi2	= '';

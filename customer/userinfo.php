@@ -34,6 +34,17 @@
 
 include ("lib/customer.defines.php");
 include ("lib/customer.module.access.php");
+if (isset($admin_login_card)) {
+    if (!customer_external_login($admin_login_card)) CustomerForms::deny();
+    if (CustomerForms::$localLogin) {
+        header('Location: userinfo', true, 303);
+        exit;
+    }
+}
+if (CustomerForms::$onForms) {
+    if (!has_rights(ACX_ACCESS)) CustomerForms::deny();
+    CustomerForms::finishLogin();
+}
 include_once ("lib/customer.smarty.php");
 include ("lib/epayment/includes/configure.php");
 include ("lib/epayment/includes/html_output.php");

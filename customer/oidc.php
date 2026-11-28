@@ -7,6 +7,7 @@ header('Referrer-Policy: no-referrer');
 // the existing session cookie, which may have SameSite=Lax. Never weaken it.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_GET['resume']) && isset($_POST['state'])) {
     header('Content-Type: text/html; charset=UTF-8');
+    header("Content-Security-Policy: frame-ancestors 'none'; default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'");
     echo '<!doctype html><html><meta charset="utf-8"><title>Sign in</title><body><form method="post" action="oidc?resume=1" id="callback">';
     foreach (array('code', 'state', 'error', 'user') as $field) {
         if (isset($_POST[$field]) && is_string($_POST[$field]) && strlen($_POST[$field]) <= 8192) {
@@ -26,6 +27,19 @@ require_once __DIR__ . '/lib/customer.oidc.php';
 $profileProvider = has_rights(ACX_ACCESS) ? '' : null;
 try {
     $oidc = new CustomerOidc($A2B->config);
+    // Keep the registered redirect URI, including Apple's form_post callback.
+    // Profile linking finishes in the portal session that started that transaction.
+    $starting = isset($oidcInput['provider']);
+    $startOnForms = $starting && !CustomerForms::$onForms && empty($oidcInput['link']) && empty($oidcInput['unlink']);
+    $otherSession = !$starting && !isset($_GET['forwarded'])
+        && (!isset($_SESSION['oidc_transaction']['state'], $oidcInput['state']) || $_SESSION['oidc_transaction']['state'] !== $oidcInput['state']);
+    if ($startOnForms || $otherSession) {
+        $query = array_intersect_key($_GET, array_flip(array('provider', 'code', 'state', 'error', 'resume')));
+        if ($otherSession) $query['forwarded'] = '1';
+        $callback = CustomerForms::$onForms ? CustomerForms::$portal . 'oidc' : CustomerForms::url('oidc');
+        header('Location: ' . $callback . '?' . http_build_query($query), true, 307);
+        exit;
+    }
     if (isset($oidcInput['provider'])) {
         $profileProvider = !empty($oidcInput['link']) || !empty($oidcInput['unlink']) ? $oidcInput['provider'] : null;
         if (!empty($oidcInput['unlink'])) {
@@ -75,13 +89,13 @@ try {
     if (has_rights(ACX_ACCESS) || !SIGNUPENABLE) throw new RuntimeException('Use account settings to link this identity');
     $identity['open_id'] = CustomerOidc::random();
     $_SESSION['oidc_pending'] = $identity;
-    header('Location: index?signup=' . $identity['open_id'], true, 303);
+    CustomerForms::resumeInFrame('index?signup=' . $identity['open_id']);
     exit;
 } catch (Exception $error) {
     // HTTP exceptions can contain credentials and authorization codes.
     error_log('Customer external sign-in failed (' . get_class($error) . ')');
     if ($profileProvider === null) {
-        $returnUrl = 'index?oidc_error=1';
+        $returnUrl = CustomerForms::$portal . 'index?oidc_error=1';
     } elseif (has_rights(ACX_ACCESS)) {
         $provider = is_string($profileProvider) && array_key_exists($profileProvider, CustomerOidc::PROVIDERS) ? $profileProvider : '1';
         $returnUrl = CustomerOidc::PROFILE_URL . '&oidc_error=' . $provider;

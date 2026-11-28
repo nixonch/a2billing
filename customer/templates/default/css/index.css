@@ -22,6 +22,9 @@ body {
   background-size: cover;
 }
 
+.customer-forms { border: 0; }
+body.forms-document { margin: 0; background: transparent; }
+
 /* Let's get this party started*/
 ::-webkit-scrollbar {
     width: 12px;

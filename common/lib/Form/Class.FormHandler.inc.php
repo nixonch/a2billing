@@ -373,6 +373,7 @@ class FormHandler
 	var $FG_EDITION_BOUND_VALUES = array();
 	var $FG_QUERY_ADITION='';
 	var $FG_ADDITION_BOUND_VALUES = array();
+	var $FG_ADDITION_EMPTY_STRING_FIELDS = array();
 
 	
 	/**
@@ -1954,6 +1955,14 @@ class FormHandler
 				$param_add_value .= "'".trim($split_hidden_fields_value[$cur_hidden])."'" ;
 				if ($addition_parameters !== false) $addition_parameters[] = stripslashes(trim($split_hidden_fields_value[$cur_hidden]));
 				if($cur_hidden<count($split_hidden_fields_value)-1)$param_add_value.=",";
+			}
+		}
+		if ($this->FG_ADDITION_EMPTY_STRING_FIELDS && $this->VALID_SQL_REG_EXP) {
+			$inserted_fields = array_map('trim', explode(',', $param_add_fields));
+			foreach (array_diff($this->FG_ADDITION_EMPTY_STRING_FIELDS, $inserted_fields) as $field) {
+				$param_add_fields .= ',' . $field;
+				$param_add_value .= ",''";
+				if ($addition_parameters !== false) $addition_parameters[] = '';
 			}
 		}
 			

@@ -5,6 +5,44 @@ $disable_load_conf = true;
 $email_link_response = defined('CUSTOMER_INPUT');
 if (!$email_link_response) include ("lib/customer.defines.php");
 
+if (!CustomerForms::$onForms) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET' && $_SERVER['REQUEST_METHOD'] !== 'HEAD') CustomerForms::deny();
+    // Never forward arbitrary query parameters or render session credentials in the outer page.
+    $view = array();
+    foreach (array('continue', 'signup', 'forgot', 'oidc_error', 'password_reset_success') as $flag) {
+        if (isset($_GET[$flag]) && $_GET[$flag] === '1') $view[$flag] = '1';
+    }
+    if (!empty($_GET['error']) && is_numeric($_GET['error']) && $_GET['error'] >= 5) $view['forgot'] = '1';
+    if (isset($_GET['ui_language'])) $view['ui_language'] = LANGUAGE;
+    $frame_route = 'index' . ($view ? '?' . http_build_query($view) : '');
+    if (CustomerForms::$here !== CustomerForms::$portalOrigin) {
+        header('Location: ' . CustomerForms::$portal . $frame_route, true, 303);
+        exit;
+    }
+    include ("lib/customer.module.access.php");
+    if (has_rights(ACX_ACCESS) && (CustomerForms::$localLogin || (empty($view['continue']) && empty($view['oidc_error']) && empty($view['password_reset_success'])))) {
+        header('Location: userinfo', true, 303);
+        exit;
+    }
+    include ("lib/customer.smarty.php");
+    if (CustomerForms::$localLogin) {
+        $smarty->assign('local_login', true);
+    } else {
+        $smarty->assign('forms_frame', CustomerForms::url($frame_route));
+        $smarty->assign('portal_origin', CustomerForms::$portalOrigin);
+    }
+    $smarty->assign('CUSTOMER_INTERFACE_URL', CustomerForms::$portal);
+    $smarty->assign('SHOW_SLIDEBAR', SHOW_SLIDEBAR);
+    $smarty->assign('SECONDARY_TITLE', CustomerForms::$localLogin ? gettext('Sign in') : 'Sign in or Register');
+    $smarty->display('index.tpl');
+    exit;
+}
+if (isset($_GET['continue'])) {
+    echo '<!doctype html><meta charset="utf-8"><script>var next=sessionStorage.getItem("a2b-forms-next");'
+        . 'sessionStorage.removeItem("a2b-forms-next");location.replace(next || "index");</script>';
+    exit;
+}
+
 getpost_ifset(array ('error', 'password', 'username', 'action'));
 $pr_email = a2b_getpost_scalar('pr_email', $has_pr_email);
 
@@ -196,7 +234,6 @@ $smarty->assign('password_reset_error', $password_reset_error);
 $smarty->assign('restore_index_url', $email_link_response || $password_reset_success || $oidc_error);
 if ($password_reset || $password_reset_error !== '') {
     header('Cache-Control: no-store');
-    header('Referrer-Policy: no-referrer');
     $smarty->assign('password_reset_grant', $_POST['reset_grant']);
     $smarty->assign('password_reset_csrf', $_POST['csrf']);
     $smarty->assign('password_reset_email', $password_reset_email);
@@ -239,7 +276,6 @@ $smarty->assign('show_signup', SIGNUPENABLE && $signup !== '');
 $smarty->assign('external_signup', $external_signup);
 if ($external_signup) {
     header('Cache-Control: no-store');
-    header('Referrer-Policy: no-referrer');
     $smarty->assign('external_signup_csrf', CustomerOidc::csrf());
 }
 
@@ -317,6 +353,7 @@ $timezone_list = get_timezones();
 $smarty -> assign("curzonename", $curzonename);
 $smarty -> assign("curzonecode", $cur_id_timezone);
 $smarty -> assign("error", $error);
+$smarty -> assign("portal_url", CustomerForms::$portal);
 
 $smarty -> assign("username", $username);
 $smarty -> assign("password", $password);
