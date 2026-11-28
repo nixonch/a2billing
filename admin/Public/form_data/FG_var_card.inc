@@ -1188,11 +1188,10 @@ if (has_rights (ACX_MODIFY_CUSTOMERS) && (!($popup_select>=1) || $popup_select==
 	if(!isset($myusername)) 
 		$myusername='';
 
-	if ($form_action == "ask-edit") {
-		$table_card = new Table("cc_card","status");
-		$result_card = $table_card ->Get_list(DbConnect(),"id=$id");
+	if (in_array($form_action, array('ask-edit', 'add-content', 'del-content'), true)) {
+		$oldstatus = DbConnect()->GetOne('SELECT status FROM cc_card WHERE id = ?', array($id));
 		$HD_Form -> FG_EDITION_HIDDEN_PARAM .= ",oldstatus";
-		$HD_Form -> FG_EDITION_HIDDEN_PARAM_VALUE .= ",".$result_card[0][0];
+		$HD_Form -> FG_EDITION_HIDDEN_PARAM_VALUE .= ",".$oldstatus;
 	}
 
 
