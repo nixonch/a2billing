@@ -606,6 +606,8 @@ document.forms.myForm.addEventListener('submit', function (event) {
         gettext('This card has a nonzero balance (%s). If an email correction replaces this card, you will need to transfer the balance manually. Continue?'),
         $list[0]['credit'] . ' ' . strtoupper(BASE_CURRENCY))); ?>)) {
         event.preventDefault();
+        loading.detach();
+        background.detach();
     }
 });
 </script>

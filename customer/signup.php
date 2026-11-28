@@ -238,15 +238,31 @@ if (!$dealer_signup) {
             }
             if (!$ordinary_resend && isset($_SESSION['signup_results'])) {
                 foreach ($_SESSION['signup_results'] as $token => $previous) {
-                    if (isset($previous['activation_form']) && empty($previous['transfer_pending'])
-                        && $previous['activation_form'] === $signup_form && $previous['language'] === $language
-                        && (!$card || ($previous['card_id'] == $card[0] && $previous['password'] === $card[2]))) {
+                    if ($previous['email'] !== $email || $previous['language'] !== $language) continue;
+                    if (isset($previous['activation_form'])) {
+                        if (!empty($previous['transfer_pending']) || $previous['activation_form'] !== $signup_form
+                            || ($card && ($previous['card_id'] != $card[0] || $previous['password'] !== $card[2]))) continue;
                         if (!empty($previous['retry']) && time() - $_SESSION['date_mail'] >= 20) {
                             unset($_SESSION['signup_results'][$token]['retry']);
                         }
-                        header('Location: signup_confirmation.php?registration=' . $token, true, 303);
-                        exit;
+                    } else {
+                        if ($card || $previous['dealer_id'] !== 0 || !isset($previous['login'])) continue;
+                        $sql = 'SELECT id FROM cc_card WHERE id=? AND id_diller=0 AND status IN (1,2)
+                            AND username=? AND useralias=? AND uipass=BINARY ? AND email=BINARY ?
+                            AND NOT EXISTS (SELECT 1 FROM cc_card_identity WHERE card_id=cc_card.id)';
+                        $params = array($previous['card_id'], $previous['cardnumber'], $previous['login'], $previous['password'], $email);
+                        if (isset($previous['welcome_form'])) {
+                            if ($previous['welcome_form'] !== $signup_form) continue;
+                        } else {
+                            // Older results have no form snapshot. Compare names in the card's MySQL utf8 encoding.
+                            $sql .= ' AND firstname=CONVERT(BINARY ? USING utf8) AND lastname=CONVERT(BINARY ? USING utf8)
+                                AND country=? AND id_timezone=?';
+                            $params = array_merge($params, array($firstname, $lastname, $country, $id_timezone));
+                        }
+                        if (!$db->GetOne($sql, $params)) continue;
                     }
+                    header('Location: signup_confirmation.php?registration=' . $token, true, 303);
+                    exit;
                 }
             }
             $transfer = $email !== $previous_email && pendingSignupCard($db, $email);
@@ -371,7 +387,7 @@ if ($form_action == "add" && ($signup_card || $HD_Form->is_add_saved())) {
 	} else {
 		$signup['login'] = $maxi2;
 		$signup['password'] = $pass;
-		if (!$dealer_signup && $status === 3) $signup['activation_form'] = $signup_form;
+		if (!$dealer_signup) $signup[$status === 3 ? 'activation_form' : 'welcome_form'] = $signup_form;
 	}
 	$_SESSION['signup_results'][$registration] = $signup;
 	header('Location: signup_confirmation.php?registration=' . $registration, true, 303);
