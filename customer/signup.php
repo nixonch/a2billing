@@ -257,7 +257,7 @@ if (!$dealer_signup) {
                             // Older results have no form snapshot. Compare names in the card's MySQL utf8 encoding.
                             $sql .= ' AND firstname=CONVERT(BINARY ? USING utf8) AND lastname=CONVERT(BINARY ? USING utf8)
                                 AND country=? AND id_timezone=?';
-                            $params = array_merge($params, array($firstname, $lastname, $country, $id_timezone));
+                            $params = array_merge($params, array(trim($firstname), trim($lastname), $country, $id_timezone));
                         }
                         if (!$db->GetOne($sql, $params)) continue;
                     }
