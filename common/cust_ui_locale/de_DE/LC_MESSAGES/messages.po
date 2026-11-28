@@ -4490,3 +4490,7 @@ msgstr "Die Anfrage zum Versand der E-Mail mit Ihren Registrierungsdaten wurde b
 #: form_data/FG_var_card.inc
 msgid "External account settings are unavailable. Please try again later."
 msgstr "Die Einstellungen für externe Konten sind nicht verfügbar. Bitte versuchen Sie es später erneut."
+
+#: templates/default/index.tpl
+msgid "Show password"
+msgstr "Passwort anzeigen"

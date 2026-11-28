@@ -7,6 +7,13 @@ $("#ui_language").change(function () {
     self.location.href= "?ui_language="+$("#ui_language option:selected").val();
 });
 
+$(".password-toggle").click(function () {
+    var input = document.getElementById(this.getAttribute('aria-controls'));
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    this.setAttribute('aria-pressed', show);
+});
+
 function opback() {
 	$(".frameback").toggleClass("lgrad lgrad2");
 	$(".frame").toggleClass("opback");

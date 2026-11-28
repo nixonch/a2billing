@@ -5063,3 +5063,7 @@ msgstr "Запрос на отправку письма с данными рег
 #: form_data/FG_var_card.inc
 msgid "External account settings are unavailable. Please try again later."
 msgstr "Настройки внешних аккаунтов недоступны. Повторите попытку позже."
+
+#: templates/default/index.tpl
+msgid "Show password"
+msgstr "Показать пароль"

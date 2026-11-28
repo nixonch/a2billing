@@ -4152,3 +4152,7 @@ msgstr "Запит на надсилання листа з реєстрацій�
 #: form_data/FG_var_card.inc
 msgid "External account settings are unavailable. Please try again later."
 msgstr "Налаштування зовнішніх облікових записів недоступні. Спробуйте ще раз пізніше."
+
+#: templates/default/index.tpl
+msgid "Show password"
+msgstr "Показати пароль"

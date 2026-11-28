@@ -298,6 +298,11 @@ class Mail {
 	{
 		return $this->to_email;
 	}
+
+	public function hasCardPassword($password)
+	{
+		return $this->signinCard && $this->signinCard['uipass'] === $password;
+	}
 	
 	public function getMessage()
 	{

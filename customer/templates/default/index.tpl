@@ -81,9 +81,17 @@
           <input type="text" name="reset_username" value="{$password_reset_email|escape:'html'}" autocomplete="username" hidden>
           <div style="min-height:55px;display:flex;justify-content:center;align-items:center"><div class="login-title" id="warningforgot">{if !empty($password_reset_error)}{$password_reset_error|escape:'html'}{else}{gettext("Change Password")}{/if}</div></div>
           <label for="new_password">{gettext("New Password")}</label>
-          <input class="form-styling" type="password" name="new_password" id="new_password" minlength="8" maxlength="49" pattern="(?=.*[a-zA-Z])(?=.*[0-9])[a-zA-Z0-9]+" autocomplete="new-password" required/>
+          <div class="password-field">
+            <input class="form-styling" type="password" name="new_password" id="new_password" minlength="8" maxlength="49" pattern="(?=.*[a-zA-Z])(?=.*[0-9])[a-zA-Z0-9]+"
+                   autocomplete="new-password" spellcheck="false" autocapitalize="none" autocorrect="off" required/>
+            <button type="button" class="password-toggle" aria-controls="new_password" aria-pressed="false" aria-label="{gettext('Show password')|escape:'html'}"></button>
+          </div>
           <label for="confirm_password">{gettext("Confirm Password")}</label>
-          <input class="form-styling" type="password" name="confirm_password" id="confirm_password" minlength="8" maxlength="49" autocomplete="new-password" required/>
+          <div class="password-field">
+            <input class="form-styling" type="password" name="confirm_password" id="confirm_password" minlength="8" maxlength="49"
+                   autocomplete="new-password" spellcheck="false" autocapitalize="none" autocorrect="off" required/>
+            <button type="button" class="password-toggle" aria-controls="confirm_password" aria-pressed="false" aria-label="{gettext('Show password')|escape:'html'}"></button>
+          </div>
           <div class="textinframe">{gettext("Use 8 to 49 Latin letters and numbers, including at least one of each.")}</div>
           <button type="submit" class="btn-submit">{gettext("Save")}</button>
 {else}
@@ -102,7 +110,11 @@
           <label for="pr_login">{gettext("Login / E-mail")}</label>
           <input autofocus class="form-styling" type="text" name="pr_login" id="pr_login"{if !empty($signup_confirmed)} value="{$signup_confirmed.login|escape:'html'}"{/if}/>
           <label for="pr_password">{gettext("Password")}</label>
-          <input class="form-styling" type="password" name="pr_password" id="pr_password"{if !empty($signup_confirmed)} value="{$signup_confirmed.password|escape:'html'}"{/if}/>
+          <div class="password-field">
+            <input class="form-styling" type="password" name="pr_password" id="pr_password"{if !empty($signup_confirmed)} value="{$signup_confirmed.password|escape:'html'}"{/if}
+                   autocomplete="current-password" spellcheck="false" autocapitalize="none" autocorrect="off"/>
+            <button type="button" class="password-toggle" aria-controls="pr_password" aria-pressed="false" aria-label="{gettext('Show password')|escape:'html'}"></button>
+          </div>
           <input type="checkbox" id="checkbox" class="checkbox"/>
           <label for="checkbox"><span class="ui"></span>{gettext("Keep me signed in")}</label>
           <a class="btn-submit btn-signin">{gettext("Login")}</a>

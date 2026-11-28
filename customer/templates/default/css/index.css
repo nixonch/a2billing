@@ -550,6 +550,48 @@ aside ins.adsbygoogle > :first-child {
   background: rgba(255,255,255,.2);
 }
 
+.password-field {
+  position: relative;
+  display: flex;
+}
+
+.password-field input {
+  padding-right: 40px;
+}
+
+.password-field input::-ms-reveal {
+  display: none;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 40px;
+  height: 35px;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: transparent url(../images/eye.png) center no-repeat;
+  cursor: pointer;
+}
+
+.password-toggle[aria-pressed="true"]::after {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 2px;
+  margin: auto;
+  background: #fff;
+  box-shadow: 0 1px #333;
+  transform: rotate(-45deg);
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
 .form-signup input[readonly] {
   color: rgba(255,255,255,.55);
   background: rgba(255,255,255,.1);

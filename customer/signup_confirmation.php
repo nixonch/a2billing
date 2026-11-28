@@ -102,11 +102,13 @@ if ($oidc_resend) {
 }
 
 $DBHandle = DbConnect();
-$res = $DBHandle->Execute('SELECT firstname, lastname, status, uipass FROM cc_card WHERE id=? AND username=? AND id_diller=?',
+$res = $DBHandle->Execute('SELECT firstname, lastname, status, uipass, email FROM cc_card WHERE id=? AND username=? AND id_diller=?',
     array($signup['card_id'], $signup['cardnumber'], $dealer_id));
 $card = $res ? $res->fetchRow() : false;
 if (!empty($signup['welcome_retry'])) {
-    if ($res && (!$card || !in_array((int)$card[2], array(1, 2), true))) {
+    if (!$res) sendForgot(7, gettext('Registration could not be completed. Please check your details and try again.'));
+    if (!$card || !in_array((int)$card[2], array(1, 2), true) || $card[4] !== $signup['email']
+        || !isset($signup['password_hash']) || !password_verify($card[3], $signup['password_hash'])) {
         unset($_SESSION['signup_results'][$registration]);
         sendForgot(7, $expired_welcome);
     }
@@ -184,6 +186,8 @@ if ($external_signup && (int)$status === 1) {
     }
 }
 if ($mail_error === null) {
+    // Mail reads the card again when it fills the template.
+    if ($welcome_resend && !$mail->hasCardPassword($card[3])) sendForgot(7, $expired_welcome);
     if ($mail->getToEmail() !== $signup['email']) {
         if ($ordinary_activation) sendExpiredActivation();
         sendForgot(7, gettext('Your account has been created. Please sign in to continue.'), null, null, 'closed');
@@ -238,9 +242,11 @@ if (!$dealer_signup) {
         sendForgot(5, $message . '<br><br>' . gettext('You can now close this tab.'));
     }
     if ($mail_error !== null) {
-        $_SESSION['signup_results'][$registration] = array('welcome_retry' => true, 'dealer_id' => 0,
-            'card_id' => $signup['card_id'], 'cardnumber' => $signup['cardnumber'],
-            'email' => $signup['email'], 'language' => $signup['language']);
+        if (!$welcome_resend) {
+            $signup['welcome_retry'] = true;
+            $signup['password_hash'] = password_hash($signup['password'], PASSWORD_DEFAULT);
+        }
+        $_SESSION['signup_results'][$registration] = array_diff_key($signup, array('login' => true, 'password' => true));
         $delivery = welcomeMailRetryPrompt($registration);
     } else {
         $delivery = gettext('An email confirming your information has been sent to') . ' <b>' . $email_html . '</b>';

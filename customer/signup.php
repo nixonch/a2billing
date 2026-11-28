@@ -221,7 +221,6 @@ if (!$dealer_signup) {
         $db->Execute("SELECT RELEASE_LOCK(CONCAT('signup:', SHA1(DATABASE())))");
     });
     if (!$external_signup) {
-        $signup_form = compact('email', 'fullname', 'country', 'id_timezone');
         $previous_email = $ordinary_resend ? $pending['email'] : $email;
         $signup_error = gettext('Registration could not be completed. Please check your details and try again.');
         $finish_transfer = $ordinary_resend && !empty($pending['transfer_pending']);

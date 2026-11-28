@@ -43,6 +43,21 @@ getpost_ifset(array('id', 'username', 'useralias', 'uipass', 'credit', 'tariff',
 $callPlan_idlist = isset($A2B->config["signup"]['callplan_id_list']) ? $A2B->config["signup"]['callplan_id_list'] : NULL;
 $group_idlist = isset($A2B->config["signup"]['group_id_list']) ? $A2B->config["signup"]['group_id_list'] : NULL;
 if ($quicksignup) {
+    $fullname = is_string($fullname) ? stripslashes($fullname) : '';
+    if (!$external_signup) {
+        $email = a2b_getpost_scalar('email', $has_email);
+        $signup_form = compact('email', 'fullname', 'country', 'id_timezone');
+        if ($form_action === 'add' && isset($_SESSION['signup_results'])) {
+            foreach ($_SESSION['signup_results'] as $token => $previous) {
+                if (!empty($previous['welcome_retry']) && $previous['email'] === $email && $previous['language'] === LANG
+                    && (!isset($previous['welcome_form']) || $previous['welcome_form'] === $signup_form)) {
+                    // A lost response can reopen the retry button. Only its POST sends mail.
+                    header('Location: signup_confirmation.php?registration=' . $token, true, 303);
+                    exit;
+                }
+            }
+        }
+    }
     if ($form_action !== 'resend_activation') {
 	$signup_timer = $external_signup ? 'date_oidc_signup' : 'date_signup';
 	if (isset($_SESSION[$signup_timer]) && time() - $_SESSION[$signup_timer] < 20) {
@@ -50,7 +65,6 @@ if ($quicksignup) {
 	}
 	$_SESSION[$signup_timer] = time();
     }
-    $fullname = is_string($fullname) ? stripslashes($fullname) : '';
     $full_name = explode(' ', $fullname);
     if (count($full_name) !== 2 || strlen($full_name[0]) < 2 || strlen($full_name[1]) < 2
         || a2b_text_length($full_name[0]) > 50 || a2b_text_length($full_name[1]) > 50) {
@@ -60,7 +74,6 @@ if ($quicksignup) {
     $_POST["lastname"] = $lastname;
     $_POST["firstname"] = $firstname;
     if (!$external_signup) {
-        $email = a2b_getpost_scalar('email', $has_email);
         if (!isset($_POST['email']) || !a2b_valid_card_email($email)) {
             sendForgot(7,gettext("Please provide your valid email address"));
         }
