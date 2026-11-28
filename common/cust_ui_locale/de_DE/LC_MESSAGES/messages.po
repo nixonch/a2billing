@@ -4373,6 +4373,10 @@ msgstr "Geben Sie Ihren Vor- und Nachnamen ein"
 msgid "The external account could not be linked. Use your login and password, then link it in account settings."
 msgstr "Das externe Konto konnte nicht verknüpft werden. Melden Sie sich mit Ihrem Benutzernamen und Passwort an und verknüpfen Sie es anschließend in den Kontoeinstellungen."
 
+#: userinfo.php
+msgid "The external account could not be linked. Link it in My Profile."
+msgstr "Das externe Konto konnte nicht verknüpft werden. Verknüpfen Sie es unter „Mein Profil“."
+
 #: signup.php
 msgid "Registration could not continue. Choose a valid country and timezone. If you already have an account, sign in with your login and password and link the external account in settings."
 msgstr "Die Registrierung konnte nicht fortgesetzt werden. Wählen Sie ein gültiges Land und eine gültige Zeitzone. Wenn Sie bereits ein Konto haben, melden Sie sich mit Ihrem Benutzernamen und Passwort an und verknüpfen Sie das externe Konto in den Einstellungen."

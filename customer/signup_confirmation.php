@@ -67,8 +67,8 @@ $expired_welcome = gettext('This registration email request has already been pro
 if ($welcome_resend && empty($signup['welcome_retry'])) {
     sendForgot(7, $expired_welcome);
 }
-if ($ordinary_resend && (!$ordinary_activation || empty($signup['retry']))) {
-    sendForgot(7, gettext('This activation email request has already been processed or has expired. Please check your inbox.'));
+if ($ordinary_resend && (!$ordinary_activation || empty($signup['retry']) || $dealer_signup || has_rights(ACX_ACCESS))) {
+    sendExpiredActivation();
 }
 if (!$signup || $signup['dealer_id'] !== $dealer_id || (!$dealer_signup && has_rights(ACX_ACCESS))) {
     if ($dealer_signup) exit(gettext("Error : No User Created."));
@@ -114,9 +114,9 @@ if (!empty($signup['welcome_retry'])) {
         sendForgot(5, welcomeMailRetryPrompt($registration));
     }
 }
-if ($ordinary_activation && $res && !$card) {
+if ($ordinary_activation && $res && (!$card || (int)$card[2] !== 3 || $card[3] !== $signup['password'])) {
     unset($_SESSION['signup_results'][$registration]);
-    sendForgot(7, gettext('This activation email request has already been processed or has expired. Please check your inbox.'));
+    sendExpiredActivation();
 }
 if (!empty($signup['transfer_pending']) || ($ordinary_activation && !empty($signup['retry']) && !$ordinary_resend)) {
     sendForgot(6, gettext('Resend activation email'));
@@ -145,14 +145,10 @@ if (!$card) {
 }
 list($firstname, $lastname, $status) = $card;
 $needs_email_activation = (int)$status === 3;
-if (($oidc_resend || $ordinary_activation || $oidc_activation) && !$needs_email_activation) {
+if (($oidc_resend || $oidc_activation) && !$needs_email_activation) {
     unset($_SESSION['signup_results'][$registration]);
     sendForgot(5, (int)$status === 2 ? gettext('Your account is awaiting administrator approval.')
         : gettext('Your account has been created. Please sign in to continue.'));
-}
-if ($ordinary_activation && $card[3] !== $signup['password']) {
-    unset($_SESSION['signup_results'][$registration]);
-    sendForgot(7, gettext('This activation email request has already been processed or has expired. Please check your inbox.'));
 }
 if (isset($signup['activation_proof'])) {
     try {
@@ -161,7 +157,7 @@ if (isset($signup['activation_proof'])) {
         $_SESSION['signup_results'][$registration]['retry'] = true;
         sendForgot(6, gettext('Registration could not be completed. Please check your details and try again.'));
     }
-    if (!$token) sendForgot(7, gettext('This activation email request has already been processed or has expired. Please check your inbox.'));
+    if (!$token) sendExpiredActivation();
     unset($signup['activation_proof']);
     $signup['activation_token'] = $token;
     $_SESSION['signup_results'][$registration] = $signup;
@@ -184,17 +180,18 @@ if ($external_signup && (int)$status === 1) {
     // Save the consumed result under the old session ID before automatic sign-in rotates it.
     session_write_close();
     if (!session_start() || isset($_SESSION['signup_results'][$registration])) {
-        sendForgot(7, gettext('Your account has been created. Please sign in to continue.'));
+        sendForgot(7, gettext('Your account has been created. Please sign in to continue.'), null, null, 'closed');
     }
 }
 if ($mail_error === null) {
     if ($mail->getToEmail() !== $signup['email']) {
-        sendForgot(7, gettext('Your account has been created. Please sign in to continue.'));
+        if ($ordinary_activation) sendExpiredActivation();
+        sendForgot(7, gettext('Your account has been created. Please sign in to continue.'), null, null, 'closed');
     }
     if ($oidc_activation) {
         $key = CustomerOidc::signupKey($signup['activation_token']);
         if (strpos($mail->getMessage(), $key) === false) {
-            sendForgot(7, gettext('This activation email request has already been processed or has expired. Please check your inbox.'));
+            sendExpiredActivation();
         }
         $mail->replaceInEmail($key, $signup['activation_token']);
     }
@@ -230,10 +227,10 @@ if (!$dealer_signup) {
             sendForgot(5, gettext('Your account is awaiting administrator approval.') . $external_warning);
         }
         if (!CustomerOidc::enabled($A2B->config, $signup['provider']) || !customer_external_login($signup['card_id'])) {
-            sendForgot(7, gettext('Your account has been created. Please sign in to continue.'));
+            sendForgot(7, gettext('Your account has been created. Please sign in to continue.'), null, null, 'closed');
         }
-        sendForgot(5, $firstname . ', ' . gettext('Thank you for registering with us !') . $external_warning .
-            '<a class="btn-submit btn-account" href="userinfo">' . gettext('Go to my account') . '</a>');
+        if (!empty($signup['link_failed'])) $_SESSION['oidc_signup_link_failed'] = true;
+        sendForgot(5, gettext('Thank you for registering with us !'), null, null, 'account');
     }
     if ($needs_email_activation) {
         $message = $firstname . ', ' . gettext('thank you for registering with us!') . '<br>'
@@ -249,13 +246,15 @@ if (!$dealer_signup) {
         $delivery = gettext('An email confirming your information has been sent to') . ' <b>' . $email_html . '</b>';
     }
     if ($welcome_resend) sendForgot($mail_error === null ? 5 : 6, $delivery);
-    $message = $firstname . ', ' . gettext('Thank you for registering with us !') . ' ' . $delivery . '<br><br>'
+    $notice = (int)$status === 2 ? gettext('Your account is awaiting administrator approval.')
+        : $firstname . ', ' . gettext('Thank you for registering with us !');
+    $message = '<span class="signup-notice">' . $notice . ' ' . $delivery . '</span><br><br>'
         . gettext('Your cardnumber is ') . '<b><font color="#00AA00">' . $signup['cardnumber'] . '</font></b><br><br><u>'
         . gettext('To login to your account :') . '</u><br>'
         . gettext('Your card alias (login) is ') . ' <b><font color="#00AA00">' . $signup['login'] . '</font></b><br>'
         . gettext('Your password is ') . '<b><font color="#00AA00">' . $signup['password'] . '</font></b>';
     if ($mail_error === null) $message .= '<br><br>' . gettext('You can now close this tab.');
-    sendForgot(5, $message, $signup['login'], $signup['password']);
+    sendForgot(5, $message, $signup['login'], $signup['password'], (int)$status === 1 ? 'signin' : null);
 }
 $dealer_signup_popup = $signup['popup'];
 if ($dealer_signup_popup) {

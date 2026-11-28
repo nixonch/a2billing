@@ -96,6 +96,10 @@ $smarty->display('main.tpl');
 ?>
 	
 <div>
+<?php if (!empty($_SESSION['oidc_signup_link_failed'])) {
+    unset($_SESSION['oidc_signup_link_failed']);
+    echo '<p role="status">' . gettext('The external account could not be linked. Link it in My Profile.') . '</p>';
+} ?>
 
 
 <table  class="tablebackgroundblue" align="center" >

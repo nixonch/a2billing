@@ -248,6 +248,7 @@ $(function() {
     var registration;
     $(".btn-signup").click(function() {
 	var button = this;
+	if (button.disabled || lasttimeout) return false;
 	var warning = $("#warningsignup");
 	var externalSignup = $('.form-signup input[name="external"]');
 	if (!externalSignup.length && !isCardEmailCandidate(r_email.value))
@@ -259,7 +260,7 @@ $(function() {
 	    },5000);
 	    return false;
 	}
-	if (lasttimeout) return false;
+	button.disabled = true;
 	clearTimeout(warningIDup);
 	$(".btn-submit").css({'background-color':'#666666','color':'#999999'});
 	$(".nav").addClass("nav-up");
@@ -271,7 +272,7 @@ $(function() {
 	url = url.replace("/index","");
 	url = url.replace(/^\/+|\/+$/g, '');
 	url += '/signup';
-	var body = 'form_action='+encodeURIComponent(button.value)+'&email='+encodeURIComponent(r_email.value)+'&fullname='+encodeURIComponent(fullname.value)+'&country='+encodeURIComponent(country.value)+'&id_timezone='+encodeURIComponent(id_timezone.value)+'&ui_language='+encodeURIComponent($('#ui_language').val());
+	var body = 'form_action='+encodeURIComponent(registration ? 'resend_activation' : button.value)+'&email='+encodeURIComponent(r_email.value)+'&fullname='+encodeURIComponent(fullname.value)+'&country='+encodeURIComponent(country.value)+'&id_timezone='+encodeURIComponent(id_timezone.value)+'&ui_language='+encodeURIComponent($('#ui_language').val());
 	if (registration) body += '&registration='+encodeURIComponent(registration);
 	if (externalSignup.length) {
 	    body += '&external='+encodeURIComponent(externalSignup.val())+'&csrf='+encodeURIComponent($('.form-signup input[name="csrf"]').val());
@@ -281,54 +282,47 @@ $(function() {
 	xhttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
 	xhttp.timeout = 5000;
 	xhttp.onreadystatechange = function() {
-	  if (xhttp.readyState == 4)
-	    if (xhttp.status == 200) {
-		var error = xhttp.responseXML.getElementsByTagName('response')[0].getElementsByTagName('error')[0].childNodes[0].nodeValue;
-		var answer= xhttp.responseXML.getElementsByTagName('response')[0].getElementsByTagName('forgotString')[0].childNodes[0].nodeValue;
-		if (error==5) {
-		    $('.form-signup').html('<div class="login-title"></div><div class="login-title">'+answer+'</div>');
-		    lasttimeout = setTimeout(function(){
-			$(".btn-submit").css({'background-color':'#1059FF','color':'#FFFFFF'});
-			$(".nav").removeClass("nav-up");
-			lasttimeout = null;
-		    },4000);
-		    var login = xhttp.responseXML.getElementsByTagName('response')[0].getElementsByTagName('login');
-		    if (login.length) {
-			$('#pr_login').val(login[0].childNodes[0].nodeValue);
-			$('#pr_password').val(xhttp.responseXML.getElementsByTagName('response')[0].getElementsByTagName('pass')[0].childNodes[0].nodeValue);
-		    }
+	    if (xhttp.readyState !== 4) return;
+	    var response = $(xhttp.status === 200 ? xhttp.responseXML : null);
+	    var error = response.find('error').text();
+	    var action = response.find('action').text();
+	    var answer = response.find('forgotString').text();
+	    if (error === '5' || action === 'closed') {
+		registration = null;
+		var result = $('<div class="login-title"></div>').html(answer);
+		$('.form-signup').empty().append(result);
+		$(".btn-submit").css({'background-color':'','color':''});
+		$(".nav").removeClass("nav-up");
+		if (action === 'account') {
+		    location.assign('userinfo');
+		} else if (action === 'signin') {
+		    clearTimeout(warningIDin);
+		    $('#warningsignin').empty().append(result.find('.signup-notice'), '<div class="signin-error"></div>');
+		    $('#pr_login').val(response.find('login').text());
+		    $('#pr_password').val(response.find('pass').text());
+		    $('.btn_in').click();
 		} else {
-		    if (error==6) {
-			button.textContent = button.dataset.resendLabel;
-			if (!externalSignup.length) {
-			    var nextRegistration = new URL(xhttp.responseURL).searchParams.get('registration');
-			    if (nextRegistration) {
-				registration = nextRegistration;
-				button.value = 'resend_activation';
-			    }
-			}
-		    }
-		    warning.html(answer);
-		    lasttimeout = setTimeout(function(){
-			$(".btn-submit").css({'background-color':'#1059FF','color':'#FFFFFF'});
-			$(".nav").removeClass("nav-up");
-			lasttimeout = null;
-			warningIDup = setTimeout(function(){
-			    warning.html('');
-			},4000);
-		    },4000);
+		    $('.btn_up').click();
 		}
-	    } else {
-		warning.html(noservice);
-		lasttimeout = setTimeout(function(){
-		    $(".btn-submit").css({'background-color':'#1059FF','color':'#FFFFFF'});
-		    $(".nav").removeClass("nav-up");
-		    lasttimeout = null;
-		    warningIDup = setTimeout(function(){
-			warning.html('');
-		    },4000);
-		},4000);
+		return;
 	    }
+	    if (error === '6') {
+		button.textContent = button.dataset.resendLabel;
+		if (!externalSignup.length) {
+		    var nextRegistration = new URL(xhttp.responseURL).searchParams.get('registration');
+		    if (nextRegistration) registration = nextRegistration;
+		}
+	    }
+	    warning.html(error ? answer : noservice);
+	    lasttimeout = setTimeout(function(){
+		button.disabled = false;
+		$(".btn-submit").css({'background-color':'','color':''});
+		$(".nav").removeClass("nav-up");
+		lasttimeout = null;
+		warningIDup = setTimeout(function(){
+		    warning.html('');
+		},4000);
+	    },4000);
 	};
 	xhttp.send(body);
 	return false;
@@ -338,7 +332,8 @@ $(function() {
 $('body').on('click', '.btn-resend-welcome', function () {
     var button = $(this).prop('disabled', true);
     $.post('signup_confirmation.php?registration=' + encodeURIComponent(this.value), {form_action: 'resend_welcome'}, function (response) {
-        button.closest('.login-title').html($(response).find('forgotString').text());
+        button.prev().replaceWith($(response).find('forgotString').text());
+        button.remove();
     }, 'xml').fail(function () {
         button.prev().html(noservice);
         button.prop('disabled', false);
@@ -355,6 +350,8 @@ $('#pr_login,#pr_password').keydown(function(e){
 
 $('body').on('click', '.btn-signin', function () {
 	var warning = $("#warningsignin");
+	var signinError = warning.children('.signin-error');
+	if (signinError.length) warning = signinError;
 	if(!pr_password.value.length || (pr_login.value.length<6 && !isCardEmailCandidate(pr_login.value)))
 	{
 	    clearTimeout(warningIDin);

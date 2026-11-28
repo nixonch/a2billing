@@ -4958,6 +4958,10 @@ msgstr "Выберите корректные страну и часовой п�
 msgid "The external account could not be linked. Use your login and password, then link it in account settings."
 msgstr "Не удалось привязать внешний аккаунт. Войдите с логином и паролем, затем привяжите его в настройках аккаунта."
 
+#: userinfo.php
+msgid "The external account could not be linked. Link it in My Profile."
+msgstr "Не удалось привязать внешний аккаунт. Привяжите его в разделе «Мой профиль»."
+
 #: signup.php
 msgid "Registration could not continue. Choose a valid country and timezone. If you already have an account, sign in with your login and password and link the external account in settings."
 msgstr "Не удалось продолжить регистрацию. Выберите корректные страну и часовой пояс. Если у вас уже есть аккаунт, войдите с логином и паролем и привяжите внешний аккаунт в настройках."

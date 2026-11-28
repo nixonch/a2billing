@@ -441,14 +441,20 @@ function a2b_getpost_scalar($name, &$is_set, $max_length = null, $trim = true) {
  * @param string $forgotString Message rendered as HTML by the form, sent as CDATA in the forgotString element.
  * @param string|null $login Optional card alias. When truthy, the response includes both login and pass elements.
  * @param string|null $pass Password used with the card alias to prefill the sign-in form.
+ * @param string|null $action Optional signup form action (closed, signin or account).
  * @return never
  */
-function sendForgot($error,$forgotString,$login=null,$pass=null) {
+function sendForgot($error,$forgotString,$login=null,$pass=null,$action=null) {
     header("Content-type: text/xml");
     echo "<response><error>$error</error><forgotString><![CDATA[$forgotString]]></forgotString>";
     if ($login) echo "<login>".$login,"</login><pass>".$pass."</pass>";
+    if ($action !== null) echo "<action>$action</action>";
     echo "</response>";
     die();
+}
+
+function sendExpiredActivation() {
+    sendForgot(7, gettext('This activation email request has already been processed or has expired. Please check your inbox.'), null, null, 'closed');
 }
 
 // cc_card.email holds 70 characters. The mail transport splits recipients at commas.

@@ -135,17 +135,16 @@ function transferPendingSignup($db, $source, $previous_email, $profile, $passwor
 // Dealer-created customers always use the original registration flow.
 $dealer_signup = has_rights(ACX_DISTRIBUTION);
 $ordinary_resend = isset($_POST['form_action']) && $_POST['form_action'] === 'resend_activation';
-$expired_activation = gettext('This activation email request has already been processed or has expired. Please check your inbox.');
 if ($ordinary_resend) {
     $registration = isset($_POST['registration']) && is_string($_POST['registration']) ? $_POST['registration'] : '';
     $pending = isset($_SESSION['signup_results'][$registration]) ? $_SESSION['signup_results'][$registration] : null;
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || $dealer_signup || has_rights(ACX_ACCESS) || isset($_POST['external'])
         || !isset($pending['activation_form']) || empty($pending['retry'])) {
-        sendForgot(7, $expired_activation);
+        sendExpiredActivation();
     }
 }
 if (!$dealer_signup) {
-    if (isset($_POST['registration']) && !$ordinary_resend && !isset($_POST['external'])) sendForgot(7, $expired_activation);
+    if (isset($_POST['registration']) && !$ordinary_resend && !isset($_POST['external'])) sendExpiredActivation();
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['form_action']) || ($_POST['form_action'] !== 'add' && !$ordinary_resend)) {
         header('Location: index', true, 303);
         exit;
@@ -231,7 +230,7 @@ if (!$dealer_signup) {
             $card = pendingSignupCard($db, $previous_email, $ordinary_resend ? $pending['card_id'] : null);
             if ($ordinary_resend && (!$card || $card[1] !== $pending['cardnumber'] || $card[2] !== $pending['password'])) {
                 unset($_SESSION['signup_results'][$registration]);
-                sendForgot(7, $expired_activation);
+                sendExpiredActivation();
             }
             if ($ordinary_resend && isset($_SESSION['date_mail']) && time() - $_SESSION['date_mail'] < 20) {
                 sendForgot(6, gettext('Please wait 1 minute before making any other request!'));
@@ -287,10 +286,11 @@ if (!$dealer_signup) {
                         $card = transferPendingSignup($db, $card, $previous_email, $profile, $password, $_SESSION['signup_results'][$registration]);
                         if (!$card) {
                             unset($_SESSION['signup_results'][$registration]);
-                            sendForgot(7, $expired_activation);
+                            sendExpiredActivation();
                         }
                     } elseif (!updatePendingSignupCard($db, $card, $previous_email, $profile, $password)) {
-                        sendForgot(7, $expired_activation);
+                        if ($ordinary_resend) unset($_SESSION['signup_results'][$registration]);
+                        sendExpiredActivation();
                     }
                     if ($new_receipt) {
                         $pending = array('card_id' => (int)$card[0], 'cardnumber' => $card[1], 'dealer_id' => 0, 'password' => $password);

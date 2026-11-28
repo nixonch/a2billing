@@ -4043,6 +4043,10 @@ msgstr "Вкажіть своє ім’я та прізвище"
 msgid "The external account could not be linked. Use your login and password, then link it in account settings."
 msgstr "Не вдалося прив’язати зовнішній обліковий запис. Увійдіть за логіном і паролем, а потім прив’яжіть його в налаштуваннях облікового запису."
 
+#: userinfo.php
+msgid "The external account could not be linked. Link it in My Profile."
+msgstr "Не вдалося прив’язати зовнішній обліковий запис. Прив’яжіть його в розділі «Мій профіль»."
+
 #: signup.php
 msgid "Registration could not continue. Choose a valid country and timezone. If you already have an account, sign in with your login and password and link the external account in settings."
 msgstr "Не вдалося продовжити реєстрацію. Виберіть коректні країну та часовий пояс. Якщо у вас уже є обліковий запис, увійдіть за логіном і паролем та прив’яжіть зовнішній обліковий запис у налаштуваннях."
