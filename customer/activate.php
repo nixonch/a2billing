@@ -39,54 +39,78 @@ include ("./lib/Form/Class.FormHandler.inc.php");
 include ("./lib/customer.smarty.php");
 require_once __DIR__ . '/lib/customer.oidc.php';
 
-// check if the script has been already called in the previous minute, no multiple signup
-if (!isset ($_SESSION["date_activation"]) || (time() - $_SESSION["date_activation"]) > 0) {
-	$_SESSION["date_activation"] = time();
-} else {
-	sleep(3);
-	echo gettext("Sorry the activation has been sent already, please wait 1 minute before making any other try !");
-	exit ();
-}
-
 $key = a2b_getpost_scalar('key', $has_key, 4096);
+$oidc_activation = isset($key) && strpos($key, 'oidc.') === 0;
+if ($oidc_activation) {
+	if (isset($_SESSION["date_activation"]) && time() <= $_SESSION["date_activation"]) {
+		sleep(3);
+		echo gettext("Sorry the activation has been sent already, please wait 1 minute before making any other try !");
+		exit ();
+	}
+	$_SESSION["date_activation"] = time();
+}
 
 $HD_Form = new FormHandler("cc_card", "User");
 $HD_Form->setDBHandler(DbConnect());
 $HD_Form->init();
 
-if (empty ($key))
-	$key = null;
+/**
+ * Confirm an ordinary signup using the key from its activation link.
+ *
+ * The update applies only to the card read by this request, while it still has status 3
+ * and the same key, email, login alias and password. A pending card can be retried with
+ * its current key after a failed read or a concurrent edit.
+ *
+ * @param ADOConnection $db Customer database connection.
+ * @param string $key Ordinary activation key, matched byte for byte against cc_card.loginkey.
+ * @param int $confirmed_status Target status, 1 for active or 2 for pending administrator approval.
+ * @param int|null $status Output by reference. A unique match sets the observed status. After a zero-row
+ *                         update it is read again by card ID and key (0 if unavailable). A failed,
+ *                         empty or ambiguous initial lookup preserves the caller's value.
+ * @return array|false Row containing id, email, useralias, uipass and the original status (3) if this
+ *                     request confirmed the card. Returns false for an unsuccessful or repeated confirmation.
+ * @throws ADODB_Exception If a query fails with ADOdb exception handling enabled.
+ */
+function confirmOrdinarySignup($db, $key, $confirmed_status, &$status) {
+	$rows = $db->GetAll('SELECT id, email, useralias, uipass, status FROM cc_card WHERE loginkey=BINARY ? LIMIT 2', array($key));
+	if (!$rows || count($rows) !== 1) return false;
+	$card = $rows[0];
+	$status = (int)$card['status'];
+	if ($status !== 3) return false;
 
-$result = null;
-$instance_sub_table = new Table('cc_card', "username, lastname, firstname, email, uipass, credit, useralias, loginkey, status, id");
-$oidc_activation = isset($key) && strpos($key, 'oidc.') === 0;
-if (isset ($key)) {
+	// A correction can change the credentials while retaining the same activation key.
+	if (!$db->Execute('UPDATE cc_card SET status=? WHERE id=? AND status=3 AND loginkey=BINARY ?
+		AND email=BINARY ? AND useralias=BINARY ? AND uipass=BINARY ?',
+		array($confirmed_status, $card['id'], $key, $card['email'], $card['useralias'], $card['uipass']))) return false;
+	if ($db->Affected_Rows() == 1) return $card;
+
+	// Another request may already have confirmed this card.
+	$status = (int)$db->GetOne('SELECT status FROM cc_card WHERE id=? AND loginkey=BINARY ?', array($card['id'], $key));
+	return false;
+}
+
+$card = false;
+$status = null;
+if (!empty($key)) {
 	$confirmed_status = $A2B->config["signup"]['activated'] ? 1 : 2;
-	if ($oidc_activation) {
-		try {
-			$result = CustomerOidc::confirmSignup($HD_Form->DBHandle, $key, $A2B->config);
-		} catch (Exception $error) {
-			error_log('Cannot confirm OIDC registration (' . get_class($error) . ')');
+	try {
+		if ($oidc_activation) {
+			$card = CustomerOidc::confirmSignup($HD_Form->DBHandle, $key, $A2B->config, true);
+		} else {
+			$card = confirmOrdinarySignup($HD_Form->DBHandle, $key, $confirmed_status, $status);
 		}
-	} else {
-		$QUERY = "UPDATE cc_card SET status = ? WHERE status = 3 AND loginkey = ?";
-		$result = $instance_sub_table->SQLExec($HD_Form->DBHandle, $QUERY, 0, 0, array($confirmed_status, $key))
-			&& $HD_Form->DBHandle->Affected_Rows() == 1;
+	} catch (Exception $error) {
+		error_log('Cannot confirm registration (' . get_class($error) . ')');
 	}
 }
 
-// A signup on another device may have updated this card until the moment of activation.
-$list = $instance_sub_table->Get_list($HD_Form->DBHandle, $oidc_activation ? "id = ?" : "loginkey = ?",
-	null, null, null, null, null, null, null, 0, array($oidc_activation ? $result : $key));
-if ($result && !empty($list)) {
-
-	list ($username, $lastname, $firstname, $email, $uipass, $credit, $cardalias, $loginkey, $status, $idcard) = $list[0];
+if ($card) {
 	$message = $confirmed_status === 1 ? gettext("Welcome! Your account has been successfully activated. Thank you!")
 		: gettext('Your account is awaiting administrator approval.');
 
 	try {
-		$mail = new Mail(Mail :: $TYPE_SIGNUPCONFIRM, $idcard);
-		$mail->send($email);
+		$mail = new Mail(Mail :: $TYPE_SIGNUPCONFIRM, $card['id']);
+		$mail->send($card['email']);
 
 //		$mail->setTitle("NEW ACCOUNT CREATED : " . $mail->getTitle());
 //		$mail->send(ADMIN_EMAIL);
@@ -96,8 +120,8 @@ if ($result && !empty($list)) {
 	}
 	$_SESSION['signup_confirmed'] = array(
 		'message' => $message,
-		'login' => $cardalias,
-		'password' => $uipass
+		'login' => $card['useralias'],
+		'password' => $card['uipass']
 	);
 	header('Cache-Control: no-store');
 	header('Location: index', true, 303);
@@ -118,9 +142,9 @@ if ($result && !empty($list)) {
 <td bgcolor="#EEEEEE">
 <b>
 <?php
-if (!empty($list) && $list[0][8] == "1") {
+if ($status === 1) {
 	echo gettext("Your account is already activated.")." <br/>";
-} elseif (!empty($list) && $list[0][8] == "2") {
+} elseif ($status === 2) {
 	echo gettext('Your account is awaiting administrator approval.')." <br/>";
 } else {
 	echo gettext("Your account cannot be activated please contact <br/> the website administrator or retry later.")." <br/>";

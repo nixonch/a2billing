@@ -366,7 +366,27 @@ class CustomerOidc
         return $token;
     }
 
-    public static function confirmSignup($db, $proof, $config)
+    /**
+     * Confirm a pending OIDC signup for the card and mailbox bound to its activation proof.
+     *
+     * Rechecks the card under write locks and reads any requested credentials before linking the
+     * identity and changing status. A retry can reuse a matching link left by an interrupted
+     * MyISAM write. Successful confirmation rotates the key and clears the pending signup data.
+     *
+     * @param ADOConnection $db Customer database connection.
+     * @param string $proof Opaque OIDC activation token or a legacy proof containing the card ID and encoded claims.
+     * @param array $config OIDC and provider settings plus signup.activated, which selects status 1
+     *                      (active) when enabled or status 2 (pending administrator approval) when disabled.
+     * @param bool $withCredentials Whether to return the card's login details on success.
+     * @return int|array|false Card ID by default, or a row with id, email, useralias and uipass when
+     *                         credentials are requested. Returns false if the proof, provider or card fails
+     *                         validation, the requested credentials are unavailable, or the update matches no row.
+     * @throws CustomerOidcLinkConflict If creating the link finds that another card owns the provider identity.
+     * @throws RuntimeException If the mailbox match is ambiguous or the registration cannot be looked up,
+     *                          locked, linked or updated.
+     * @throws ADODB_Exception If a query fails with ADOdb exception handling enabled.
+     */
+    public static function confirmSignup($db, $proof, $config, $withCredentials = false)
     {
         if (preg_match('/\Aoidc\.[a-f0-9]{64}\z/', $proof)) {
             $result = $db->Execute('SELECT id, email, loginkey, oidc_signup FROM cc_card WHERE status=3 AND loginkey=? LIMIT 2',
@@ -395,12 +415,17 @@ class CustomerOidc
             $card = self::cardByEmail($db, $identity);
             if (!$card || (int)$card['id'] !== $id || (int)$card['status'] !== 3 || $card['id_diller']
                 || $card['loginkey'] !== $pending['loginkey'] || $card['mailbox'] !== $identity['email']) return false;
+            $confirmed = $id;
+            if ($withCredentials) {
+                $confirmed = $db->GetRow('SELECT id, email, useralias, uipass FROM cc_card WHERE id=?', array($id));
+                if (!$confirmed) return false;
+            }
             if (!$card['linked']) {
                 self::link($db, $identity, $id);
             } elseif (self::findCard($db, $identity) !== $id) {
                 return false;
             }
-            return self::activateLinkedSignup($db, $id, $config) ? $id : false;
+            return self::activateLinkedSignup($db, $id, $config) ? $confirmed : false;
         } finally {
             $db->Execute('UNLOCK TABLES');
         }
