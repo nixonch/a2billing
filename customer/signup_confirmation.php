@@ -106,7 +106,7 @@ $res = $DBHandle->Execute('SELECT firstname, lastname, status, uipass, email FRO
     array($signup['card_id'], $signup['cardnumber'], $dealer_id));
 $card = $res ? $res->fetchRow() : false;
 if (!empty($signup['welcome_retry'])) {
-    if (!$res) sendForgot(7, gettext('Registration could not be completed. Please check your details and try again.'));
+    if (!$res) sendForgot($welcome_resend ? 6 : 5, welcomeMailRetryPrompt($registration));
     if (!$card || !in_array((int)$card[2], array(1, 2), true) || $card[4] !== $signup['email']
         || !isset($signup['password_hash']) || !password_verify($card[3], $signup['password_hash'])) {
         unset($_SESSION['signup_results'][$registration]);
