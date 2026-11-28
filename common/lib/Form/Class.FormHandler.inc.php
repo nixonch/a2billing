@@ -488,6 +488,7 @@ class FormHandler
 	var $FG_ADDITIONAL_FUNCTION_AFTER_DELETE = '';
 	var $FG_ADDITIONAL_FUNCTION_BEFORE_EDITION = '';
 	var $FG_ADDITIONAL_FUNCTION_AFTER_EDITION = '';
+	var $FG_LOG_CARD_STATUS = false;
 	
 	var $FG_TABLE_ALTERNATE_ROW_COLOR = array();
 	
@@ -2160,8 +2161,12 @@ class FormHandler
 				echo "<br><hr> PARAM_UPDATE: $param_update<br>".$this->FG_EDITION_CLAUSE;
 			}
 			if ($this->VALID_SQL_REG_EXP) {
-				$this -> RESULT_QUERY = $instance_table -> Update_table ($this->DBHandle, $param_update, $this->FG_EDITION_CLAUSE, null,
-					$edition_parameters ? $edition_parameters : false);
+				if ($this->FG_LOG_CARD_STATUS) {
+					$this->RESULT_QUERY = FormBO::update_card_with_status_log($this, $instance_table, $id, $param_update, $edition_parameters);
+				} else {
+					$this->RESULT_QUERY = $instance_table->Update_table($this->DBHandle, $param_update, $this->FG_EDITION_CLAUSE, null,
+						$edition_parameters ? $edition_parameters : false);
+				}
 				for($i=0;$i<$this->FG_NB_TABLE_EDITION;$i++) {
 					if (stripos($this->FG_TABLE_EDITION[$i][3],"POPUPDAYTIME")===0) {
 						$instance_sub_table = new Table($this->FG_TABLE_EDITION[$i][8], $this->FG_TABLE_EDITION[$i][9]);

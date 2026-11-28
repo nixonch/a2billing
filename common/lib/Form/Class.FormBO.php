@@ -57,28 +57,37 @@ class FormBO {
 	}
 	
 	
-	/**
-     * Function create_status_log
-     * @public
-     */
-	static public function create_status_log()
+	static public function update_card_with_status_log($form, $table, $id, $param_update, $parameters)
 	{
-		$FormHandler = FormHandler::GetInstance();
-		$processed = $FormHandler->getProcessed();
-		$status = $processed['status'];
-		$oldstatus = $processed['oldstatus'];
-		if($oldstatus != $status){
-			if ($FormHandler -> RESULT_QUERY && !(is_object($FormHandler -> RESULT_QUERY)) )
-				$id = $FormHandler -> RESULT_QUERY; // DEFINED BEFORE FG_ADDITIONAL_FUNCTION_AFTER_ADD		
-			else
-				$id = $processed['id']; // DEFINED BEFORE FG_ADDITIONAL_FUNCTION_AFTER_ADD		
-			
-			$value = "'$status','$id'";
-			$func_fields = "status,id_cc_card";
-			$func_table = 'cc_status_log';
-			$id_name = "";
-			$instance_table = new Table();
-			$inserted_id = $instance_table -> Add_table ($FormHandler->DBHandle, $value, $func_fields, $func_table, $id_name);
+		$db = $form->DBHandle;
+		// Keep the previous status and the journal entry consistent with this MyISAM update.
+		if (!$db->Execute('LOCK TABLES cc_card WRITE, cc_status_log WRITE')) {
+			throw new RuntimeException('Cannot lock card and status log');
+		}
+		try {
+			$old_status = $db->GetOne('SELECT status FROM cc_card WHERE id = ?', array($id));
+			if ($old_status === false) throw new RuntimeException('Cannot read card status');
+			if ($old_status === null) return false;
+
+			$parameters[] = $id;
+			$result = $table->Update_table($db, $param_update, '(' . $form->FG_EDITION_CLAUSE . ') AND id = ?', null, $parameters);
+			if (!$result || $db->Affected_Rows() != 1) return $result;
+
+			try {
+				if (!$db->Execute('INSERT INTO cc_status_log (status, id_cc_card)
+					SELECT status, id FROM cc_card WHERE id = ? AND status <> ?', array($id, $old_status))) {
+					throw new RuntimeException('Cannot record card status change');
+				}
+			} catch (Exception $error) {
+				// MyISAM cannot roll back a status change when the journal write fails.
+				if (!$db->Execute('UPDATE cc_card SET status = ? WHERE id = ?', array($old_status, $id))) {
+					throw new RuntimeException('Cannot restore card status after status log failure', 0, $error);
+				}
+				throw $error;
+			}
+			return $result;
+		} finally {
+			$db->Execute('UNLOCK TABLES');
 		}
 	}
 	

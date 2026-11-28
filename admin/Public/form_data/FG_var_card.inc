@@ -1188,13 +1188,6 @@ if (has_rights (ACX_MODIFY_CUSTOMERS) && (!($popup_select>=1) || $popup_select==
 	if(!isset($myusername)) 
 		$myusername='';
 
-	if (in_array($form_action, array('ask-edit', 'add-content', 'del-content'), true)) {
-		$oldstatus = DbConnect()->GetOne('SELECT status FROM cc_card WHERE id = ?', array($id));
-		$HD_Form -> FG_EDITION_HIDDEN_PARAM .= ",oldstatus";
-		$HD_Form -> FG_EDITION_HIDDEN_PARAM_VALUE .= ",".$oldstatus;
-	}
-
-
 	$HD_Form -> FG_INTRO_TEXT_EDITION= gettext("You can modify, through the following form, the different properties of your")." ".$HD_Form->FG_INSTANCE_NAME;
 	$HD_Form -> FG_INTRO_TEXT_ASK_DELETION = gettext("If you really want remove this")." ".$HD_Form->FG_INSTANCE_NAME.", ".gettext("click on the delete button.");
 	$HD_Form -> FG_INTRO_TEXT_ADD = gettext("you can add easily a new")." ".$HD_Form->FG_INSTANCE_NAME.".<br>".gettext("Fill the following fields and confirm by clicking on the button add.");
@@ -1210,7 +1203,7 @@ if (has_rights (ACX_MODIFY_CUSTOMERS) && (!($popup_select>=1) || $popup_select==
 	$HD_Form -> FG_ADDITIONAL_FUNCTION_BEFORE_EDITION = 'change_card_lock';
 	
 	$HD_Form -> FG_ADDITIONAL_FUNCTION_AFTER_ADD = 'processing_card_add';
-	$HD_Form -> FG_ADDITIONAL_FUNCTION_AFTER_EDITION = 'create_status_log';
+	$HD_Form -> FG_LOG_CARD_STATUS = true;
 	
 	if (isset($form_action) && $form_action=='delete' && USE_REALTIME) {
 		$card_table = new Table('cc_card','sip_buddy,iax_buddy');
