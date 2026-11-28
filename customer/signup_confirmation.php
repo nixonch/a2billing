@@ -36,6 +36,19 @@ include ("./lib/customer.module.access.php");
 include ("./lib/customer.smarty.php");
 require_once __DIR__ . '/lib/customer.oidc.php';
 
+/**
+ * Build the prompt for resending an ordinary signup's final email.
+ *
+ * @param string $registration Token identifying the signup result in the current session.
+ * @param string|null $message HTML-safe status message. Null uses the localized delivery failure message.
+ * @return string HTML containing the status message and the resend button.
+ */
+function welcomeMailRetryPrompt($registration, $message = null) {
+    if ($message === null) $message = gettext('Your account has been created, but the registration email could not be sent.');
+    return '<span role="status">' . $message . '</span><button type="button" class="btn-submit btn-resend-welcome" value="'
+        . htmlspecialchars($registration, ENT_QUOTES, 'UTF-8') . '">' . gettext('Resend registration email') . '</button>';
+}
+
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
 $dealer_signup = has_rights(ACX_DISTRIBUTION);
@@ -49,6 +62,11 @@ $dealer_id = $dealer_signup ? (int)$_SESSION['card_id'] : 0;
 $oidc_resend = isset($_GET['resend']);
 $ordinary_activation = isset($signup['activation_form']);
 $ordinary_resend = $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['form_action']) && $_POST['form_action'] === 'resend_activation';
+$welcome_resend = $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['form_action']) && $_POST['form_action'] === 'resend_welcome';
+$expired_welcome = gettext('This registration email request has already been processed or has expired. Please check your inbox.');
+if ($welcome_resend && empty($signup['welcome_retry'])) {
+    sendForgot(7, $expired_welcome);
+}
 if ($ordinary_resend && (!$ordinary_activation || empty($signup['retry']))) {
     sendForgot(7, gettext('This activation email request has already been processed or has expired. Please check your inbox.'));
 }
@@ -87,6 +105,15 @@ $DBHandle = DbConnect();
 $res = $DBHandle->Execute('SELECT firstname, lastname, status, uipass FROM cc_card WHERE id=? AND username=? AND id_diller=?',
     array($signup['card_id'], $signup['cardnumber'], $dealer_id));
 $card = $res ? $res->fetchRow() : false;
+if (!empty($signup['welcome_retry'])) {
+    if ($res && (!$card || !in_array((int)$card[2], array(1, 2), true))) {
+        unset($_SESSION['signup_results'][$registration]);
+        sendForgot(7, $expired_welcome);
+    }
+    if (!$welcome_resend) {
+        sendForgot(5, welcomeMailRetryPrompt($registration));
+    }
+}
 if ($ordinary_activation && $res && !$card) {
     unset($_SESSION['signup_results'][$registration]);
     sendForgot(7, gettext('This activation email request has already been processed or has expired. Please check your inbox.'));
@@ -96,9 +123,15 @@ if (!empty($signup['transfer_pending']) || ($ordinary_activation && !empty($sign
 }
 
 $mail_timer = $external_signup ? 'date_oidc_mail' : 'date_mail';
-if (!isset($_SESSION[$mail_timer]) || time() - $_SESSION[$mail_timer] >= 20) {
+$wait = isset($_SESSION[$mail_timer]) ? $_SESSION[$mail_timer] + 20 - time() : 0;
+if ($wait <= 0) {
 	$_SESSION[$mail_timer] = time();
 } else {
+    if ($welcome_resend) {
+        $message = sprintf(ngettext('Request not completed: too many attempts in a short time. Try again in %d second.',
+            'Request not completed: too many attempts in a short time. Try again in %d seconds.', $wait), $wait);
+        sendForgot(6, welcomeMailRetryPrompt($registration, $message));
+    }
 	if ($ordinary_activation || isset($signup['submitted'])) $_SESSION['signup_results'][$registration]['retry'] = true;
 	if ($external_signup || $ordinary_activation) sendForgot($oidc_resend || $ordinary_activation ? 6 : 9, gettext('Please wait 1 minute before making any other request!'));
 	sleep(3);
@@ -145,7 +178,7 @@ try {
 	exit ();
 }
 
-// Consume the result before sending mail or rendering credentials.
+// Consume the credentials even if delivery has to be retried.
 unset($_SESSION['signup_results'][$registration]);
 if ($external_signup && (int)$status === 1) {
     // Save the consumed result under the old session ID before automatic sign-in rotates it.
@@ -206,15 +239,23 @@ if (!$dealer_signup) {
         $message = $firstname . ', ' . gettext('thank you for registering with us!') . '<br>'
             . gettext('An activation email has been sent to') . ' <b>' . $email_html . '</b>';
         sendForgot(5, $message . '<br><br>' . gettext('You can now close this tab.'));
-    } else {
-        $message = $firstname . ', ' . gettext('Thank you for registering with us !') . ' '
-            . gettext('An email confirming your information has been sent to') . ' <b>' . $email_html . '</b><br><br>'
-            . gettext('Your cardnumber is ') . '<b><font color="#00AA00">' . $signup['cardnumber'] . '</font></b><br><br><u>'
-            . gettext('To login to your account :') . '</u><br>'
-            . gettext('Your card alias (login) is ') . ' <b><font color="#00AA00">' . $signup['login'] . '</font></b><br>'
-            . gettext('Your password is ') . '<b><font color="#00AA00">' . $signup['password'] . '</font></b>';
     }
-    sendForgot(5, $message . '<br><br>' . gettext('You can now close this tab.'), $signup['login'], $signup['password']);
+    if ($mail_error !== null) {
+        $_SESSION['signup_results'][$registration] = array('welcome_retry' => true, 'dealer_id' => 0,
+            'card_id' => $signup['card_id'], 'cardnumber' => $signup['cardnumber'],
+            'email' => $signup['email'], 'language' => $signup['language']);
+        $delivery = welcomeMailRetryPrompt($registration);
+    } else {
+        $delivery = gettext('An email confirming your information has been sent to') . ' <b>' . $email_html . '</b>';
+    }
+    if ($welcome_resend) sendForgot($mail_error === null ? 5 : 6, $delivery);
+    $message = $firstname . ', ' . gettext('Thank you for registering with us !') . ' ' . $delivery . '<br><br>'
+        . gettext('Your cardnumber is ') . '<b><font color="#00AA00">' . $signup['cardnumber'] . '</font></b><br><br><u>'
+        . gettext('To login to your account :') . '</u><br>'
+        . gettext('Your card alias (login) is ') . ' <b><font color="#00AA00">' . $signup['login'] . '</font></b><br>'
+        . gettext('Your password is ') . '<b><font color="#00AA00">' . $signup['password'] . '</font></b>';
+    if ($mail_error === null) $message .= '<br><br>' . gettext('You can now close this tab.');
+    sendForgot(5, $message, $signup['login'], $signup['password']);
 }
 $dealer_signup_popup = $signup['popup'];
 if ($dealer_signup_popup) {

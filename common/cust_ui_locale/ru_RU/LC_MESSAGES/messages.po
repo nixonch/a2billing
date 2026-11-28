@@ -5044,6 +5044,18 @@ msgstr "Отправить письмо активации ещё раз"
 msgid "This activation email request has already been processed or has expired. Please check your inbox."
 msgstr "Запрос на отправку письма активации уже обработан или срок его действия истёк. Проверьте почту."
 
+#: signup_confirmation.php
+msgid "Your account has been created, but the registration email could not be sent."
+msgstr "Ваша учётная запись создана, но отправить письмо с данными регистрации не удалось."
+
+#: signup_confirmation.php
+msgid "Resend registration email"
+msgstr "Отправить письмо с данными регистрации ещё раз"
+
+#: signup_confirmation.php
+msgid "This registration email request has already been processed or has expired. Please check your inbox."
+msgstr "Запрос на отправку письма с данными регистрации уже обработан или срок его действия истёк. Проверьте почту."
+
 #: form_data/FG_var_card.inc
 msgid "External account settings are unavailable. Please try again later."
 msgstr "Настройки внешних аккаунтов недоступны. Повторите попытку позже."

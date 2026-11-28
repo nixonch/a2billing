@@ -335,6 +335,16 @@ $(function() {
     });
 });
 
+$('body').on('click', '.btn-resend-welcome', function () {
+    var button = $(this).prop('disabled', true);
+    $.post('signup_confirmation.php?registration=' + encodeURIComponent(this.value), {form_action: 'resend_welcome'}, function (response) {
+        button.closest('.login-title').html($(response).find('forgotString').text());
+    }, 'xml').fail(function () {
+        button.prev().html(noservice);
+        button.prop('disabled', false);
+    });
+});
+
 $('#pr_login,#pr_password').keydown(function(e){
     if(e.keyCode == 13) {
             $('.btn-signin').click();
