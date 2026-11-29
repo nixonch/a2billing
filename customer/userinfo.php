@@ -104,6 +104,10 @@ $smarty->display('main.tpl');
 <?php if (!empty($_SESSION['oidc_signup_link_failed'])) {
     unset($_SESSION['oidc_signup_link_failed']);
     echo '<p role="status">' . gettext('The external account could not be linked. Link it in My Profile.') . '</p>';
+}
+if (!empty($_SESSION['oidc_signup_mail_failed'])) {
+    unset($_SESSION['oidc_signup_mail_failed']);
+    echo '<p role="status">' . gettext('The registration email could not be sent.') . '</p>';
 } ?>
 
 

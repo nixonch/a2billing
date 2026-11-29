@@ -3,11 +3,6 @@ var warningIDup = null;
 var warningIDin = null;
 var warningIDot = null;
 
-$('.form-signup .textinframe a').each(function () {
-    this.href = $('.form-signup').attr('data-portal') + this.getAttribute('href');
-    this.target = '_top';
-});
-
 $("#ui_language").change(function () {
     self.location.href= "?ui_language="+$("#ui_language option:selected").val();
 });

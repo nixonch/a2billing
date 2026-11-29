@@ -197,7 +197,7 @@ try {
 //		$mail->send(ADMIN_EMAIL);
 //	}
 } catch (A2bMailException $e) {
-    error_log('A2Billing registration email failed: ' . $e->getMessage());
+    error_log('A2Billing registration email failed: ' . $e->getLogReason());
     $mail_error = gettext('The registration email could not be sent.');
 }
 $firstname = htmlspecialchars($firstname, ENT_QUOTES, 'UTF-8');
@@ -219,12 +219,15 @@ if (!$dealer_signup) {
             sendForgot(5, gettext('An activation email has been sent to') . ' <b>' . $email_html . '</b>' . $external_warning);
         }
         if ((int)$status === 2) {
-            sendForgot(5, gettext('Your account is awaiting administrator approval.') . $external_warning);
+            $message = gettext('Your account is awaiting administrator approval.');
+            if ($mail_error !== null) $message .= '<br>' . $mail_error;
+            sendForgot(5, $message . $external_warning);
         }
         if (!CustomerOidc::enabled($A2B->config, $signup['provider']) || !customer_external_login($signup['card_id'])) {
             sendForgot(7, gettext('Your account has been created. Please sign in to continue.'), null, null, 'closed');
         }
         if (!empty($signup['link_failed'])) $_SESSION['oidc_signup_link_failed'] = true;
+        if ($mail_error !== null) $_SESSION['oidc_signup_mail_failed'] = true;
         sendForgot(5, gettext('Thank you for registering with us !'), null, null, 'account');
     }
     if ($needs_email_activation) {

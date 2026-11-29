@@ -154,7 +154,7 @@ function customer_start_login_session($return, $password)
     session_regenerate_id(true);
     unset($_SESSION['password_reset'], $_SESSION['password_reset_csrf']);
     if (!isset($_SESSION['card_id']) || (int)$_SESSION['card_id'] !== (int)$return[3]) {
-        unset($_SESSION['signup_results'], $_SESSION['signup_confirmed'], $_SESSION['oidc_pending']);
+        unset($_SESSION['signup_results'], $_SESSION['signup_confirmed'], $_SESSION['oidc_pending'], $_SESSION['oidc_signup_mail_failed']);
         // Discard pending registrations from sessions started before the one-time result was introduced.
         unset($_SESSION['id_signup'], $_SESSION['cardnumber_signup'], $_SESSION['signup_activation_form'],
             $_SESSION['dealer_signup_popup'], $_SESSION['oidc_signup_card'], $_SESSION['oidc_signup_provider'],

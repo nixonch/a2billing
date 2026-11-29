@@ -34,6 +34,25 @@
 //include (dirname(__FILE__)."/Class.Connection.php");
 
 class A2bMailException extends Exception {
+	const TEMPLATE_UNAVAILABLE = 1;
+	const INVALID_ACTIVATION_URL = 2;
+
+	public function getLogReason()
+	{
+		if ($this->getCode() === self::TEMPLATE_UNAVAILABLE) return 'mail template unavailable';
+		if ($this->getCode() === self::INVALID_ACTIVATION_URL) return 'invalid signup.urlcustomerinterface';
+		$cause = $this->getPrevious();
+		if ($cause instanceof \PHPMailer\PHPMailer\Exception) {
+			// Only log the catalog key. PHPMailer may append addresses and server replies to the prefix.
+			$mailer = new \PHPMailer\PHPMailer\PHPMailer();
+			foreach ($mailer->getTranslations() as $key => $prefix) {
+				if (strpos($cause->getMessage(), $prefix) === 0) return 'PHPMailer ' . $key;
+			}
+			return 'mail transport failed';
+		}
+		if ($cause instanceof RuntimeException) return 'could not create a one-time sign-in link';
+		return 'mail preparation failed';
+	}
 }
 
 class Mail {
@@ -209,7 +228,7 @@ class Mail {
 					require_once __DIR__ . '/customer.email-login.php';
 					$portal = CustomerEmailLogin::portalUrl($A2B->config['signup']['urlcustomerinterface']);
 					if ($portal === false) {
-						throw new A2bMailException('Invalid signup.urlcustomerinterface for the activation email.');
+						throw new A2bMailException('Invalid signup.urlcustomerinterface for the activation email.', A2bMailException::INVALID_ACTIVATION_URL);
 					}
 					$msg = str_replace('$urlcustomerinterface$', htmlspecialchars($portal, ENT_QUOTES, 'UTF-8'), $msg);
 				} elseif ($type === self::$TYPE_SIGNUPCONFIRM) {
@@ -221,7 +240,7 @@ class Mail {
 				$this->from_email = $mail_tmpl['fromemail'];
 				$this->from_name = $mail_tmpl['fromname'];
 			} else {
-				throw new A2bMailException("Template Type '$type' cannot be found into the database!");
+				throw new A2bMailException("Template Type '$type' cannot be found into the database!", A2bMailException::TEMPLATE_UNAVAILABLE);
 			}
 		} elseif (!empty ($msg) || !empty ($title)) {
 			$this->title = $title;

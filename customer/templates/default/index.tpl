@@ -140,7 +140,7 @@ window.addEventListener('message', function (event) {
 {/if}
 	</form>
 {if $smarty.const.SIGNUPENABLE}
-	<form class="form-signup" action="" method="post" name="formsignup" data-portal="{$portal_url|escape:'html'}">
+	<form class="form-signup" action="" method="post" name="formsignup">
           <input type="hidden" name="country" id="country">
           <input type="hidden" name="id_timezone" id="id_timezone">
 {if !empty($external_signup)}
@@ -172,7 +172,8 @@ window.addEventListener('message', function (event) {
 {/foreach}
 	    </ul>
           </div>
-	  <div class="textinframe">{gettext('By creating this account, you agree to our <a href="terms">Terms</a> and <a href="policy">Privacy Policy</a>')}</div>
+{assign var=portal_link value='<a target="_top" href="'|cat:($portal_url|escape:'html')}
+	  <div class="textinframe">{gettext('By creating this account, you agree to our <a href="terms">Terms</a> and <a href="policy">Privacy Policy</a>')|replace:'<a href="':$portal_link}</div>
 	  <button type="button" class="btn-submit btn-signup" value="add" data-resend-label="{gettext('Resend activation email')|escape:'html'}">{gettext("Agree and Create Account")}</button>
 	</form>
 {/if}
@@ -252,7 +253,7 @@ function closeCookieScript() {
 {/if}
 <script src="./javascript/jquery/jquery-1.7.2.min.js"></script>
 {if empty($forms_frame)}
-<script src="./javascript/index.js"></script>
+<script src="./javascript/index.js?v=2"></script>
 {if !empty($restore_index_url)}
 <script>history.replaceState(null,"","index");</script>
 {/if}

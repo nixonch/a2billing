@@ -1527,15 +1527,14 @@ SET messagetext = REPLACE(messagetext, 'http://customer.mydomainname.com/activat
     '$urlcustomerinterface$/activate.php?key=$loginkey$')
 WHERE mailtype = 'signup' AND id_language = 'en';
 
--- Replace the released 64-column card archive after copying its rows by name.
+-- Align the archive with the upgraded card table, allowing legacy zero timestamps.
 DROP PROCEDURE IF EXISTS a2b_upgrade_card_archive;
 DELIMITER //
 CREATE PROCEDURE a2b_upgrade_card_archive()
 BEGIN
+    SET SESSION sql_mode = 'STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO';
     IF EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
                AND TABLE_NAME = 'cc_card_archive' AND COLUMN_NAME = 'activatedbyuser') THEN
-        -- The released archive can contain zero timestamps.
-        SET SESSION sql_mode = 'STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO';
         -- Keep the archive's original keys and MySQL 5.5 timestamp default.
         CREATE TABLE IF NOT EXISTS cc_card_archive_new (
             id BIGINT NOT NULL,
@@ -1577,6 +1576,30 @@ BEGIN
         IF NOT EXISTS (SELECT 1 FROM cc_card_archive_legacy) THEN
             DROP TABLE cc_card_archive_legacy;
         END IF;
+    ELSE
+        IF EXISTS (
+            SELECT 1 FROM information_schema.COLUMNS a
+            JOIN information_schema.COLUMNS c ON c.TABLE_SCHEMA = a.TABLE_SCHEMA AND c.COLUMN_NAME = a.COLUMN_NAME
+            WHERE a.TABLE_SCHEMA = DATABASE() AND a.TABLE_NAME = 'cc_card_archive' AND c.TABLE_NAME = 'cc_card'
+              AND (a.IS_NULLABLE <> c.IS_NULLABLE OR NOT (a.COLUMN_DEFAULT <=> c.COLUMN_DEFAULT))
+        ) THEN
+            ALTER TABLE cc_card_archive
+                MODIFY firstusedate TIMESTAMP NULL DEFAULT NULL,
+                MODIFY expirationdate TIMESTAMP NULL DEFAULT NULL,
+                MODIFY lastuse TIMESTAMP NULL DEFAULT NULL,
+                MODIFY servicelastrun TIMESTAMP NULL DEFAULT NULL,
+                MODIFY last_sms TIMESTAMP NULL DEFAULT NULL,
+                ALTER COLUMN address SET DEFAULT '', ALTER COLUMN city SET DEFAULT '', ALTER COLUMN state SET DEFAULT '',
+                ALTER COLUMN removeaddprefix SET DEFAULT '', ALTER COLUMN addprefixinternational SET DEFAULT '',
+                ALTER COLUMN zipcode SET DEFAULT '', ALTER COLUMN phone SET DEFAULT '', ALTER COLUMN fax SET DEFAULT '',
+                ALTER COLUMN redial SET DEFAULT '', ALTER COLUMN tag SET DEFAULT '', ALTER COLUMN email_notification SET DEFAULT '',
+                ALTER COLUMN speech2mail SET DEFAULT '', ALTER COLUMN company_name SET DEFAULT '',
+                ALTER COLUMN company_website SET DEFAULT '', ALTER COLUMN traffic_target SET DEFAULT '';
+        END IF;
+        UPDATE cc_card_archive
+        SET firstusedate = NULLIF(firstusedate, 0), expirationdate = NULLIF(expirationdate, 0),
+            lastuse = NULLIF(lastuse, 0), servicelastrun = NULLIF(servicelastrun, 0), last_sms = NULLIF(last_sms, 0)
+        WHERE firstusedate = 0 OR expirationdate = 0 OR lastuse = 0 OR servicelastrun = 0 OR last_sms = 0;
     END IF;
 END//
 DELIMITER ;
