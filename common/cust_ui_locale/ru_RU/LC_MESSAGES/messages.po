@@ -5067,3 +5067,15 @@ msgstr "Настройки внешних аккаунтов недоступн�
 #: templates/default/index.tpl
 msgid "Show password"
 msgstr "Показать пароль"
+
+#: signup_confirmation.php
+msgid "Customer card"
+msgstr "Карточка клиента"
+
+#: signup_confirmation.php
+msgid "Print customer card"
+msgstr "Распечатать карточку клиента"
+
+#: signup_confirmation.php
+msgid "Username"
+msgstr "Логин"

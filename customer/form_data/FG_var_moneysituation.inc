@@ -140,24 +140,26 @@ if (has_rights (ACX_DISTRIBUTION) && !($popup_select>=1)) {
 
 	$HD_Form -> FG_OTHER_BUTTON1 = true;
 	$HD_Form -> FG_OTHER_BUTTON2 = true;
-//	$HD_Form -> FG_OTHER_BUTTON3 = true;
+	$HD_Form -> FG_OTHER_BUTTON3 = true;
 	$HD_Form -> FG_OTHER_BUTTON4 = true;
 	$HD_Form -> FG_OTHER_BUTTON5 = true;
 	$HD_Form -> FG_OTHER_BUTTON1_LINK= "javascript:;\" onClick=\"alertBase('url:A2B_entity_moneysituation_details?type=sipiax&form_action=list&atmenu=SIP&displayheader=0&popup_select=4&idcust=|param|','|col0|',true,false,'#445760',event.pageX-20,event.pageY-15,'UR')";
 	$HD_Form -> FG_OTHER_BUTTON2_LINK= "javascript:;\" onClick=\"alertBase('url:A2B_entity_callerid?form_action=list&displayheader=0&popup_select=1&idcust=|param|','|col0|',true,false,'#445760',event.pageX-55,event.pageY-15,'UR')";
-	$HD_Form -> FG_OTHER_BUTTON3_LINK= "javascript:;\" onClick=\"alertBase('url:didivr?popup_select=1&choose_callowner=4&id=|param|','|col0|',true,false,'#445760',event.pageX-78,event.pageY-15,'UR')";
+	$HD_Form -> FG_OTHER_BUTTON3_LINK = 'A2B_entity_moneysituation?form_action=print-card&amp;idcust=|param|" onclick="'
+		. CustomerInput::html("alertBase('url:' + this.href, " . CustomerInput::script(gettext('Customer card')) . ", true, true, 'info'); return false;")
+		. '" style="height:12.8px';
 	$HD_Form -> FG_OTHER_BUTTON4_LINK= "javascript:;\" onClick=\"alertBase('url:call-history?popup_select=1&choose_callowner=4&id=|param|','|col0|',true,false,'#445760',event.pageX-78,event.pageY-15,'UR')";
 	$HD_Form -> FG_OTHER_BUTTON5_LINK= "javascript:;\" onClick=\"alertBase('url:A2B_entity_logrefill?form_action=ask-add&popup_select=1&popup_formname=myForm&card_id=|param|&displayheader=0','|col0|',true,true,'info',event.pageX-100,event.pageY+15,'UR',null,null,null,null,null,refreshInsideCallback"./*,'main-content'*/")\" style=\"height:12.8px";
 	$HD_Form -> FG_OTHER_BUTTON1_ALT = '<font color="red">'.gettext('EXT').'</font>';
 	$HD_Form -> FG_OTHER_BUTTON2_ALT = '<font color="red">'.gettext('CID').'</font>';
-	$HD_Form -> FG_OTHER_BUTTON3_ALT = '<font color="red">'.gettext('DID').'</font>';
+	$HD_Form -> FG_OTHER_BUTTON3_ALT = CustomerInput::html(gettext('Print customer card'));
 	$HD_Form -> FG_OTHER_BUTTON4_ALT = '<font color="red">'.gettext('LOG').'</font>';
 	$HD_Form -> FG_OTHER_BUTTON5_ALT = gettext('Add Refill to this Card');
 	$HD_Form -> FG_OTHER_BUTTON5_CONDITION = 'strpos("|col0|", "<del>") === false';
 
 	$HD_Form -> FG_OTHER_BUTTON1_IMG = '';
 	$HD_Form -> FG_OTHER_BUTTON2_IMG = '';
-	$HD_Form -> FG_OTHER_BUTTON3_IMG = '';
+	$HD_Form -> FG_OTHER_BUTTON3_IMG = Images_Path . "/printer.png";
 	$HD_Form -> FG_OTHER_BUTTON4_IMG = '';
 	$HD_Form -> FG_OTHER_BUTTON5_IMG = Images_Path . "/money.png";
 

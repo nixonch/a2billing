@@ -45,6 +45,30 @@ if (!has_rights(ACX_DISTRIBUTION)) {
 
 $HD_Form->setDBHandler(DbConnect());
 
+if (isset($form_action) && $form_action === 'print-card') {
+    header('Cache-Control: no-store');
+    header('Referrer-Policy: no-referrer');
+    header('X-Frame-Options: SAMEORIGIN');
+    $customer_id = isset($_GET['idcust']) ? $_GET['idcust'] : null;
+    $card = $HD_Form->DBHandle->GetRow("SELECT TRIM(CONCAT_WS(' ', firstname, lastname)) AS name,
+        email, username AS cardnumber, useralias AS login, uipass AS password,
+        address, zipcode, city, state, COALESCE(cc_country.countryname, cc_card.country) AS country, phone
+        FROM cc_card LEFT JOIN cc_country ON cc_country.countrycode=cc_card.country
+        WHERE cc_card.id=? AND id_diller=?", array($customer_id, $_SESSION['card_id']));
+    if ($card === false) {
+        http_response_code(500);
+        exit(gettext('Error loading your account information!'));
+    }
+    if (!$card) {
+        http_response_code(404);
+        exit(gettext('No Such Customer exists.'));
+    }
+    $card['portal'] = CustomerForms::$portal;
+    $smarty->assign('print_customer_card', $card);
+    $smarty->display('customer_card_print.tpl');
+    exit;
+}
+
 $HD_Form->init();
 
 if ($id != '' || !is_null($id)) {

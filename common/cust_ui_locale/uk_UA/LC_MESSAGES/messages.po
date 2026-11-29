@@ -3264,10 +3264,9 @@ msgstr "IAX"
 msgid "SIP"
 msgstr "SIP"
 
-#: A2B_entity_sipiax_info.php:117
-#, fuzzy
+#: A2B_entity_sipiax_info.php:117 signup_confirmation.php
 msgid "Username"
-msgstr "Ім'я"
+msgstr "Логін"
 
 #: A2B_entity_sipiax_info.php:120
 #, fuzzy
@@ -4156,3 +4155,11 @@ msgstr "Налаштування зовнішніх облікових запи�
 #: templates/default/index.tpl
 msgid "Show password"
 msgstr "Показати пароль"
+
+#: signup_confirmation.php
+msgid "Customer card"
+msgstr "Картка клієнта"
+
+#: signup_confirmation.php
+msgid "Print customer card"
+msgstr "Надрукувати картку клієнта"

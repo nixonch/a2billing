@@ -103,7 +103,10 @@ if ($oidc_resend) {
 }
 
 $DBHandle = DbConnect();
-$res = $DBHandle->Execute('SELECT firstname, lastname, status, uipass, email FROM cc_card WHERE id=? AND username=? AND id_diller=?',
+$res = $DBHandle->Execute('SELECT firstname, lastname, status, uipass, email,
+    address, zipcode, city, state, COALESCE(cc_country.countryname, cc_card.country) AS country, phone
+    FROM cc_card LEFT JOIN cc_country ON cc_country.countrycode=cc_card.country
+    WHERE cc_card.id=? AND username=? AND id_diller=?',
     array($signup['card_id'], $signup['cardnumber'], $dealer_id));
 $card = $res ? $res->fetchRow() : false;
 if (!empty($signup['welcome_retry'])) {
@@ -260,12 +263,26 @@ $dealer_signup_popup = $signup['popup'];
 if ($dealer_signup_popup) {
     $smarty->assign('popupwindow', 1);
 }
+if (!$needs_email_activation) {
+    $smarty->assign('print_customer_card', array(
+        'name' => trim($card[0] . ' ' . $card[1]), 'portal' => CustomerForms::$portal
+    ) + $signup + $card);
+    $print_label = CustomerInput::html(gettext('Print customer card'));
+}
 $smarty->display('signup_header.tpl');
+if (!$needs_email_activation) $smarty->display('customer_card.tpl');
 if ($dealer_signup_popup) echo '<div class="msg_success" role="status" style="color:#444;border-color:#aaa;background:#f2f2f2;margin:0 10px 10px;padding:20px;">';
 ?>
 
 <blockquote>
-    <div align="center"><br><br>
+    <div align="center">
+        <?php if (!$needs_email_activation) { ?>
+        <button type="button" class="signup-print" title="<?php echo $print_label; ?>" aria-label="<?php echo $print_label; ?>" onclick="window.print()">
+            <img src="<?php echo CustomerInput::html(Images_Path); ?>/printer.png" width="16" height="16" alt="">
+        </button>
+        <?php } else { ?>
+        <br><br>
+        <?php } ?>
 	<font color="#FF0000"><b><?php echo gettext("SIGNUP CONFIRMATION"); ?></b></font><br>
 	<br/><br/>
 	<?php if ($needs_email_activation) {

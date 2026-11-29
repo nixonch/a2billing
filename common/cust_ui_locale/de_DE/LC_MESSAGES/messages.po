@@ -3354,9 +3354,9 @@ msgstr "LAND"
 msgid "EDIT PERSONAL INFORMATION"
 msgstr "EINGABE DER PERSONALDATEN"
 
-#: userinfo.php:141
+#: userinfo.php:141 signup_confirmation.php
 msgid "CARD NUMBER"
-msgstr "CARD NUMBER"
+msgstr "KARTENNUMMER"
 
 #: userinfo.php:145
 msgid "BALANCE REMAINING"
@@ -4494,3 +4494,11 @@ msgstr "Die Einstellungen für externe Konten sind nicht verfügbar. Bitte versu
 #: templates/default/index.tpl
 msgid "Show password"
 msgstr "Passwort anzeigen"
+
+#: signup_confirmation.php
+msgid "Customer card"
+msgstr "Kundenkarte"
+
+#: signup_confirmation.php
+msgid "Print customer card"
+msgstr "Kundenkarte drucken"
