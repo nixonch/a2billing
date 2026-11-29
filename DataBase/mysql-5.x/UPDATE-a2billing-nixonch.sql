@@ -938,13 +938,6 @@ WHERE NOT EXISTS (
     SELECT 1 FROM cc_config WHERE config_key='enable_forgot_password' AND config_group_title='signup'
 );
 
-INSERT INTO cc_config (config_title, config_key, config_value, config_description, config_valuetype, config_listvalues, config_group_title)
-SELECT 'Customer forms origin', 'forms_origin', '', 'Separate HTTPS origin for the customer forms. Leave empty to serve the forms iframe at the customer interface URL on the same origin.', 0, NULL, 'signup'
-FROM DUAL
-WHERE NOT EXISTS (
-    SELECT 1 FROM cc_config WHERE config_key='forms_origin' AND config_group_title='signup'
-);
-
 DELETE FROM cc_config
 WHERE config_group_title='webui' AND config_key='email_admin';
 

@@ -598,17 +598,22 @@ aside ins.adsbygoogle > :first-child {
   cursor: not-allowed;
 }
 
-label, .textinframe {
+label, .textinframe, .signin-label {
   font-weight: 400;
   font-size: 13px;
   padding-left: 15px;
   color: rgba(255,255,255,.7);
 }
 
-label {
+label, .signin-label {
   text-transform: uppercase;
   padding-bottom: 10px;
   display: block;
+}
+
+.signin-label label {
+  display: inline;
+  padding: 0;
 }
 
 label A:visited {

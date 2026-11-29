@@ -3,8 +3,31 @@ var warningIDup = null;
 var warningIDin = null;
 var warningIDot = null;
 
+function formRequest(url) {
+    var request = new XMLHttpRequest();
+    request.open('POST', url, true);
+    request.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    request.setRequestHeader('X-A2B-Form', document.querySelector('meta[name="a2b-form-session"]').content);
+    request.timeout = 5000;
+    return request;
+}
+
+function postToIndex(query, name, value) {
+    var form = document.createElement('form');
+    form.method = 'post';
+    form.action = 'index' + query;
+    var input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = name;
+    input.value = value;
+    form.appendChild(input);
+    document.body.appendChild(form);
+    form.submit();
+}
+
 $("#ui_language").change(function () {
-    self.location.href= "?ui_language="+$("#ui_language option:selected").val();
+    if (this.form) this.form.submit();
+    else self.location.href = '?ui_language=' + encodeURIComponent(this.value);
 });
 
 $(".password-toggle").click(function () {
@@ -133,10 +156,7 @@ $('body').on('click', '.btn-forgot', function () {
 	warning.html('');
 	var url = 'index';
 	var body = 'action=email&pr_email='+encodeURIComponent(pr_email.value);
-	var xhttp = new XMLHttpRequest();
-	xhttp.open("POST",url,true);
-	xhttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-	xhttp.timeout = 5000;
+	var xhttp = formRequest(url);
 	xhttp.onreadystatechange = function() {
 	    if (xhttp.readyState == 4)
 	    if (xhttp.status == 200) {
@@ -276,10 +296,7 @@ $(function() {
 	if (externalSignup.length) {
 	    body += '&external='+encodeURIComponent(externalSignup.val())+'&csrf='+encodeURIComponent($('.form-signup input[name="csrf"]').val());
 	}
-	var xhttp = new XMLHttpRequest();
-	xhttp.open("POST",url,true);
-	xhttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-	xhttp.timeout = 5000;
+	var xhttp = formRequest(url);
 	xhttp.onreadystatechange = function() {
 	    if (xhttp.readyState !== 4) return;
 	    var response = $(xhttp.status === 200 ? xhttp.responseXML : null);
@@ -293,7 +310,7 @@ $(function() {
 		$(".btn-submit").css({'background-color':'','color':''});
 		$(".nav").removeClass("nav-up");
 		if (action === 'account') {
-		    location.assign('userinfo');
+		    postToIndex('', 'forms_ticket', xhttp.getResponseHeader('X-A2B-Login'));
 		} else if (action === 'signin') {
 		    clearTimeout(warningIDin);
 		    $('#warningsignin').empty().append(result.find('.signup-notice'), '<div class="signin-error"></div>');
@@ -330,10 +347,12 @@ $(function() {
 
 $('body').on('click', '.btn-resend-welcome', function () {
     var button = $(this).prop('disabled', true);
-    $.post('signup_confirmation.php?registration=' + encodeURIComponent(this.value), {form_action: 'resend_welcome'}, function (response) {
+    $.ajax({url: 'signup_confirmation?registration=' + encodeURIComponent(this.value), type: 'POST', crossDomain: true,
+        headers: {'X-A2B-Form': document.querySelector('meta[name="a2b-form-session"]').content},
+        data: {form_action: 'resend_welcome'}, dataType: 'xml'}).done(function (response) {
         button.prev().replaceWith($(response).find('forgotString').text());
         button.remove();
-    }, 'xml').fail(function () {
+    }).fail(function () {
         button.prev().html(noservice);
         button.prop('disabled', false);
     });
@@ -367,17 +386,18 @@ $('body').on('click', '.btn-signin', function () {
 	warning.html('');
 	var url = 'userinfo';
 	var body = 'done=submit_sig&pr_login='+encodeURIComponent(pr_login.value)+'&pr_password='+encodeURIComponent(pr_password.value);
-	var xhttp = new XMLHttpRequest();
-	xhttp.open("POST",url,true);
-	xhttp.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-	xhttp.timeout = 5000;
+	var xhttp = formRequest(url);
 	xhttp.onreadystatechange = function() {
 	  if (xhttp.readyState == 4)
 	    if (xhttp.status == 200) {
 		var errorForgot = xhttp.responseXML.getElementsByTagName('response')[0].getElementsByTagName('error')[0].childNodes[0].nodeValue;
 		var answerForgot = xhttp.responseXML.getElementsByTagName('response')[0].getElementsByTagName('signinString')[0].childNodes[0].nodeValue;
 		if (errorForgot==0) {
-		    location.assign(url);
+		    // Submitting the original form lets the browser remember the login. Only the ticket is posted.
+		    var form = document.forms.formsignin;
+		    form.elements.pr_password.value = '';
+		    form.elements.forms_ticket.value = xhttp.getResponseHeader('X-A2B-Login');
+		    form.submit();
 		    return false;
 		} else {
 		    warning.html(answerForgot);

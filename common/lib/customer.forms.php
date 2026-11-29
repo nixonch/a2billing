@@ -4,59 +4,32 @@ class CustomerForms
 {
     public static $portal;
     public static $portalOrigin;
-    public static $origin;
     public static $here;
-    public static $onForms;
-    private static $sharedPath;
+    public static $onForms = false;
+    public static $handle;
+    private static $browser;
+    private static $documents;
 
     public static function configure($config)
     {
-        $portal = isset($config['signup']['urlcustomerinterface']) ? $config['signup']['urlcustomerinterface'] : '';
-        $forms = isset($config['signup']['forms_origin']) ? $config['signup']['forms_origin'] : '';
-        $usePortal = $forms === '';
-        $scheme = $usePortal ? 'https?' : 'https';
-        self::$portal = self::$portalOrigin = self::$origin = self::$sharedPath = null;
-        if (preg_match('~\A(' . $scheme . '://[a-z0-9.-]+(?::[0-9]+)?)(/[^?#\\\\\s]*)?\z~i', $portal, $match)) {
-            $defaultPort = stripos($match[1], 'https://') === 0 ? '/:443$/' : '/:80$/';
-            self::$portalOrigin = strtolower(preg_replace($defaultPort, '', $match[1]));
-            $path = (isset($match[2]) ? rtrim($match[2], '/') : '') . '/';
-            self::$portal = self::$portalOrigin . $path;
-            self::$sharedPath = $path . 'forms/';
+        $url = isset($config['signup']['urlcustomerinterface']) ? $config['signup']['urlcustomerinterface'] : '';
+        self::$portal = self::$portalOrigin = null;
+        if (preg_match('~\A(https?://[a-z0-9.-]+(?::[0-9]+)?)(/[^?#\\\\\s]*)?\z~i', $url, $match)) {
+            $port = stripos($match[1], 'https://') === 0 ? '/:443$/' : '/:80$/';
+            self::$portalOrigin = strtolower(preg_replace($port, '', $match[1]));
+            self::$portal = self::$portalOrigin . (isset($match[2]) ? rtrim($match[2], '/') : '') . '/';
         }
-        if ($usePortal) {
-            self::$origin = self::$portalOrigin;
-        } elseif (preg_match('~\Ahttps://[a-z0-9.-]+(?::[0-9]+)?/?\z~i', $forms)) {
-            $origin = strtolower(preg_replace('/:443$/', '', rtrim($forms, '/')));
-            if ($origin !== self::$portalOrigin) self::$origin = $origin;
-        }
-        self::$here = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'
-            ? 'https://' . strtolower(preg_replace('/:443$/', '', $_SERVER['HTTP_HOST']))
-            : ($usePortal ? 'http://' . strtolower(preg_replace('/:80$/', '', $_SERVER['HTTP_HOST'])) : '');
+        $secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+        self::$here = ($secure ? 'https://' : 'http://') . strtolower(preg_replace(
+            $secure ? '/:443$/' : '/:80$/', '', $_SERVER['HTTP_HOST']));
     }
 
-    public static function checkRequest()
+    public static function requirePortal()
     {
-        self::$onForms = self::$origin && self::$origin !== self::$portalOrigin && self::$here === self::$origin;
-        if (!empty($_SERVER['A2B_FORMS_ONLY']) !== self::$onForms) self::deny();
-        // On the portal origin, the forms/ path selects the iframe's session.
-        if (self::$sharedPath && strpos($_SERVER['REQUEST_URI'], self::$sharedPath) === 0) {
-            if (self::$origin !== self::$portalOrigin || self::$here !== self::$origin) self::deny();
-            self::$onForms = true;
-        }
-    }
-
-    public static function requireOrigins($message = 'Service Unavailable')
-    {
-        if (!self::$origin || !self::$portal) {
+        if (!self::$portal) {
             http_response_code(503);
-            exit($message);
+            exit('Configure a valid customer portal URL.');
         }
-    }
-
-    public static function url($route)
-    {
-        if (self::$origin === self::$portalOrigin) return self::$origin . self::$sharedPath . $route;
-        return self::$origin . substr(self::$portal, strlen(self::$portalOrigin)) . $route;
     }
 
     public static function deny()
@@ -66,60 +39,186 @@ class CustomerForms
         exit;
     }
 
-    public static function headers()
+    private static function validHandle($id)
     {
-        header('Cache-Control: no-store');
-        header('Referrer-Policy: strict-origin');
-        header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';"
-            . " img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self' " . self::$portalOrigin
-            . "; frame-ancestors " . self::$portalOrigin);
-        header('X-Content-Type-Options: nosniff');
+        return is_string($id) && preg_match('/\A[a-zA-Z0-9,-]{16,128}\z/', $id);
     }
 
-    // A mail fragment or pending OIDC registration follows its tab into the forms iframe.
-    // Only the fixed continuation flag reaches the portal and its analytics.
-    public static function resumeInFrame($route, $fragment = false)
-    {
-        echo '<script>sessionStorage.setItem("a2b-forms-next",' . json_encode($route)
-            . ($fragment ? '+location.hash' : '') . ');location.replace(' . json_encode(self::$portal . 'index?continue=1') . ');</script>';
-    }
-
-    // Move the authenticated session through a single-use, server-side PHP session.
-    // The browser posts its random handle directly to the portal session.
-    public static function finishLogin()
-    {
-        $account = $_SESSION;
-        $_SESSION = array();
-        self::postTicket(array('forms_account' => $account), self::$portal . 'index');
-    }
-
-    public static function postTicket($data, $destination)
+    // An opaque document cannot rely on cookies. Its requests use a private PHP
+    // session handle, supplied only in a request header or the body of a form.
+    private static function detachedSession($id = '', $serverId = false)
     {
         session_write_close();
         ini_set('session.use_cookies', '0');
-        session_id('');
+        ini_set('session.use_only_cookies', '1');
+        ini_set('session.use_trans_sid', '0');
+        ini_set('session.use_strict_mode', $serverId ? '0' : '1');
+        session_id($id);
         if (!session_start()) self::deny();
+    }
+
+    // Bind sign-in tickets to the browser that opened the form. This first-party
+    // HttpOnly cookie is never the handle exposed to an individual document.
+    public static function browserBinding($create)
+    {
+        $secure = strpos(self::$portalOrigin, 'https://') === 0;
+        $name = $secure ? '__Host-A2BForms' : 'A2BForms';
+        if (isset($_COOKIE[$name]) && is_string($_COOKIE[$name]) && preg_match('/\A[a-f0-9]{64}\z/', $_COOKIE[$name])) {
+            return hash('sha256', $_COOKIE[$name]);
+        }
+        if (!$create) self::deny();
+        $value = bin2hex(a2b_random_bytes(32));
+        setcookie($name, $value, 0, '/', '', $secure, true);
+        return hash('sha256', $value);
+    }
+
+    public static function openForm($handle = null)
+    {
+        if ($handle !== null && !self::validHandle($handle)) self::deny();
+        self::detachedSession($handle === null ? '' : $handle);
+        if ($handle === null) {
+            $_SESSION['form_browser'] = self::browserBinding(true);
+        } elseif (empty($_SESSION['form_browser'])) {
+            self::deny();
+        }
+        self::$handle = session_id();
+        self::$browser = $_SESSION['form_browser'];
+        // The public handle identifies one document. The unexposed browser session
+        // serializes submissions and keeps the existing cooldowns across tabs.
+        self::detachedSession('forms-' . self::$browser, true);
+        if ($handle === null) {
+            $cutoff = time() - (int)ini_get('session.gc_maxlifetime');
+            if (isset($_SESSION['documents'])) {
+                foreach ($_SESSION['documents'] as $id => $document) {
+                    if ($document['seen'] < $cutoff) unset($_SESSION['documents'][$id]);
+                }
+            }
+        } elseif (!isset($_SESSION['documents'][$handle]['data'])) {
+            self::deny();
+        }
+        $_SESSION['documents'][self::$handle]['seen'] = time();
+        self::$documents =& $_SESSION['documents'];
+        $data =& $_SESSION['documents'][self::$handle]['data'];
+        $timers =& $_SESSION['timers'];
+        // PHP persists the complete session under its lock. Application handlers
+        // see only this document and the public forms' shared rate limits.
+        $_SESSION =& $data;
+        foreach (array('date_forgot', 'date_signup', 'date_oidc_signup', 'date_mail', 'date_oidc_mail', 'date_activation') as $timer) {
+            $_SESSION[$timer] =& $timers[$timer];
+        }
+        self::$onForms = true;
+        $portal = self::$portalOrigin;
+        header('Cache-Control: no-store');
+        header('Referrer-Policy: no-referrer');
+        header('X-Content-Type-Options: nosniff');
+        header("Content-Security-Policy: sandbox allow-scripts allow-forms allow-top-navigation-by-user-activation;"
+            . " default-src 'none'; script-src $portal 'unsafe-inline'; style-src $portal 'unsafe-inline';"
+            . " img-src $portal data:; connect-src $portal; form-action $portal; frame-ancestors $portal; base-uri 'none'");
+    }
+
+    // The outer page can select an email link result without receiving its contents or the private form handle.
+    public static function holdEmailResult($field, $value)
+    {
+        self::$documents[self::$handle][$field] = $value;
+        return hash('sha256', self::$handle);
+    }
+
+    public static function takeEmailResult($field, $view)
+    {
+        foreach (self::$documents as $id => $document) {
+            if (isset($document[$field]) && hash('sha256', $id) === $view) {
+                unset(self::$documents[$id][$field]);
+                return $document[$field];
+            }
+        }
+        return false;
+    }
+
+    public static function checkRequest($script)
+    {
+        $method = $_SERVER['REQUEST_METHOD'];
+        $formApi = in_array($script, array('index.php', 'userinfo.php', 'signup.php', 'signup_confirmation.php'), true);
+        $origin = isset($_SERVER['HTTP_ORIGIN']) ? $_SERVER['HTTP_ORIGIN'] : '';
+        $header = isset($_SERVER['HTTP_X_A2B_FORM']);
+        $post = isset($_POST['form_session']);
+        if ($formApi || in_array($script, array('activate.php', 'fastsignin.php', 'forgotpassword.php', 'oidc.php'), true)) {
+            self::requirePortal();
+            if (self::$here !== self::$portalOrigin) {
+                if ($script === 'index.php' && !$header && !$post && in_array($method, array('GET', 'HEAD'), true)) return;
+                self::deny();
+            }
+        }
+        if ($formApi && $method === 'OPTIONS') {
+            if ($origin !== 'null') self::deny();
+            header('Access-Control-Allow-Origin: null');
+            header('Access-Control-Allow-Headers: X-A2B-Form');
+            header('Access-Control-Allow-Methods: GET, POST');
+            http_response_code(204);
+            exit;
+        }
+        if ($header || $post) {
+            if ($origin !== 'null' || ($header && $post)
+                || ($header && (!$formApi || !in_array($method, array('GET', 'POST'), true)))
+                || ($post && ($method !== 'POST' || !in_array($script, array('index.php', 'fastsignin.php'), true)))) self::deny();
+            self::openForm($header ? $_SERVER['HTTP_X_A2B_FORM'] : $_POST['form_session']);
+            if ($header) {
+                // Only the holder of this form's handle can read its replies.
+                // Never grant CORS access to the cookie-authenticated portal.
+                header('Access-Control-Allow-Origin: null');
+                header('Access-Control-Expose-Headers: X-A2B-Login');
+            }
+        } elseif (($script === 'index.php' && isset($_GET['form']) && $_GET['form'] === '1')
+            || $script === 'fastsignin.php' || $script === 'activate.php') {
+            if (!in_array($method, array('GET', 'HEAD'), true)) self::deny();
+            self::openForm();
+        }
+        if (self::$onForms && (isset($_GET['cssname']) || isset($_POST['cssname']) || isset($_GET['logout']))) self::deny();
+    }
+
+    private static function newTicket($data)
+    {
+        self::detachedSession();
         $_SESSION = $data;
         $_SESSION['expires'] = time() + 60;
         $ticket = session_id();
         session_write_close();
+        return $ticket;
+    }
+
+    public static function submit($destination, $fields)
+    {
         header('Cache-Control: no-store');
-        header('Referrer-Policy: strict-origin');
         echo '<!doctype html><meta charset="utf-8"><form method="post" action="'
-            . htmlspecialchars($destination, ENT_QUOTES, 'UTF-8') . '"><input type="hidden" name="forms_ticket" value="'
-            . htmlspecialchars($ticket, ENT_QUOTES, 'UTF-8') . '"></form><script>document.forms[0].submit();</script>';
+            . htmlspecialchars($destination, ENT_QUOTES, 'UTF-8') . '">';
+        foreach ($fields as $name => $value) {
+            echo '<input type="hidden" name="' . $name . '" value="' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '">';
+        }
+        echo '</form><script>document.forms[0].submit();</script>';
         exit;
     }
 
-    // Consume under the PHP session lock, before opening a session on the receiving host.
+    public static function postTicket($data, $destination)
+    {
+        header('Referrer-Policy: strict-origin');
+        self::submit($destination, array('forms_ticket' => self::newTicket($data)));
+    }
+
+    public static function loginTicket()
+    {
+        $account = $_SESSION;
+        $_SESSION = array();
+        return self::newTicket(array('forms_account' => $account, 'ticket_browser' => self::$browser));
+    }
+
     public static function takeTicket($ticket, $field)
     {
-        if (!isset($_SERVER['HTTP_ORIGIN']) || ($field === 'forms_account' && $_SERVER['HTTP_ORIGIN'] !== self::$origin) || !is_string($ticket)
-            || !preg_match('/\A[a-zA-Z0-9,-]{16,128}\z/', $ticket)) self::deny();
-        ini_set('session.use_cookies', '0');
-        session_id($ticket);
-        if (!session_start() || empty($_SESSION[$field]) || $_SESSION['expires'] < time()) self::deny();
-        if ($field === 'admin_card_id' && $_SERVER['HTTP_ORIGIN'] !== $_SESSION['admin_origin']) self::deny();
+        if (!self::validHandle($ticket) || !isset($_SERVER['HTTP_ORIGIN'])) self::deny();
+        self::detachedSession($ticket);
+        if (empty($_SESSION[$field]) || $_SESSION['expires'] < time()) self::deny();
+        if ($field === 'admin_card_id') {
+            if ($_SERVER['HTTP_ORIGIN'] !== $_SESSION['admin_origin']) self::deny();
+        } elseif ($_SERVER['HTTP_ORIGIN'] !== self::$portalOrigin || !isset($_SESSION['ticket_browser'])
+            || !hash_equals($_SESSION['ticket_browser'], self::browserBinding(false))) self::deny();
         $value = $_SESSION[$field];
         $_SESSION = array();
         session_write_close();
@@ -128,18 +227,32 @@ class CustomerForms
         return $value;
     }
 
+    public static function portalSession()
+    {
+        session_name('UICSESSION');
+        session_set_cookie_params(0, '/', '', strpos(self::$portalOrigin, 'https://') === 0, true);
+        ini_set('session.use_strict_mode', '1');
+        if (!session_start()) self::deny();
+    }
+
     public static function acceptLogin($ticket)
     {
-        if (self::$here !== self::$portalOrigin) self::deny();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !self::validHandle($ticket)) self::deny();
+        header('Cache-Control: no-store');
+        header("Content-Security-Policy: frame-ancestors 'self'; default-src 'none'; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'");
+        if (!isset($_GET['complete'])) {
+            // Commit a portal document before redeeming the ticket. SameSite
+            // cookies can be absent from the original POST by the opaque form.
+            if (!isset($_SERVER['HTTP_ORIGIN']) || $_SERVER['HTTP_ORIGIN'] !== 'null') self::deny();
+            header('Referrer-Policy: strict-origin');
+            self::submit(self::$portal . 'index?complete=1', array('forms_ticket' => $ticket));
+        }
         $account = self::takeTicket($ticket, 'forms_account');
-        session_name('UICSESSION');
-        session_set_cookie_params(0, '/', '', stripos(self::$portalOrigin, 'https://') === 0, true);
-        if (!session_start() || !session_regenerate_id(true)) self::deny();
+        self::portalSession();
+        if (!session_regenerate_id(true)) self::deny();
         $_SESSION = $account;
         session_write_close();
-        header('Cache-Control: no-store');
         header('Referrer-Policy: no-referrer');
-        header("Content-Security-Policy: frame-ancestors 'self'; default-src 'none'; script-src 'unsafe-inline'");
         echo '<!doctype html><meta charset="utf-8"><script>if(parent===self){location.replace("userinfo");}'
             . 'else{parent.postMessage("customer-signed-in",' . json_encode(self::$portalOrigin) . ');}</script>';
         exit;

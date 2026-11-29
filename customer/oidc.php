@@ -52,19 +52,6 @@ function customer_oidc_profile_action($db, $cardId, $write = null)
 $profileProvider = has_rights(ACX_ACCESS) ? '' : null;
 try {
     $oidc = new CustomerOidc($A2B->config);
-    // Keep the registered redirect URI, including Apple's form_post callback.
-    // Profile linking finishes in the portal session that started that transaction.
-    $starting = isset($oidcInput['provider']);
-    $startOnForms = $starting && !CustomerForms::$onForms && empty($oidcInput['link']) && empty($oidcInput['unlink']);
-    $otherSession = !$starting && !isset($_GET['forwarded'])
-        && (!isset($_SESSION['oidc_transaction']['state'], $oidcInput['state']) || $_SESSION['oidc_transaction']['state'] !== $oidcInput['state']);
-    if ($startOnForms || $otherSession) {
-        $query = array_intersect_key($_GET, array_flip(array('provider', 'code', 'state', 'error', 'resume')));
-        if ($otherSession) $query['forwarded'] = '1';
-        $callback = CustomerForms::$onForms ? CustomerForms::$portal . 'oidc' : CustomerForms::url('oidc');
-        header('Location: ' . $callback . '?' . http_build_query($query), true, 307);
-        exit;
-    }
     if (isset($oidcInput['provider'])) {
         $profileProvider = !empty($oidcInput['link']) || !empty($oidcInput['unlink']) ? $oidcInput['provider'] : null;
         if (!empty($oidcInput['unlink'])) {
@@ -118,9 +105,9 @@ try {
     }
     if (has_rights(ACX_ACCESS) || !SIGNUPENABLE) throw new RuntimeException('Use account settings to link this identity');
     $identity['open_id'] = CustomerOidc::random();
+    CustomerForms::openForm();
     $_SESSION['oidc_pending'] = $identity;
-    CustomerForms::resumeInFrame('index?signup=' . $identity['open_id']);
-    exit;
+    CustomerForms::submit(CustomerForms::$portal . 'index', array('form_session' => CustomerForms::$handle, 'signup' => $identity['open_id']));
 } catch (Exception $error) {
     // HTTP exceptions can contain credentials and authorization codes.
     error_log('Customer external sign-in failed (' . get_class($error) . ')');

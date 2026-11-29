@@ -136,9 +136,12 @@ if (!isset($_SESSION['pr_login']) || !isset($_SESSION['pr_password']) || !isset(
 			
 			customer_start_login_session($return, $pr_password);
 
+			$ticket = CustomerForms::loginTicket();
 			if ($_POST["done"]=="submit_sig") {
+			    header('X-A2B-Login: ' . $ticket);
 			    sendSignin(0,gettext("SUCCESS"));
 			}
+			CustomerForms::submit('index', array('forms_ticket' => $ticket));
 		}
 	} else {
 		$_SESSION["cus_rights"]=0;
@@ -151,7 +154,7 @@ if (!isset($_SESSION['pr_login']) || !isset($_SESSION['pr_password']) || !isset(
 function customer_start_login_session($return, $password)
 {
     global $DBHandle;
-    session_regenerate_id(true);
+    if (!CustomerForms::$onForms) session_regenerate_id(true);
     unset($_SESSION['password_reset'], $_SESSION['password_reset_csrf']);
     if (!isset($_SESSION['card_id']) || (int)$_SESSION['card_id'] !== (int)$return[3]) {
         unset($_SESSION['signup_results'], $_SESSION['signup_confirmed'], $_SESSION['oidc_pending'], $_SESSION['oidc_signup_mail_failed']);

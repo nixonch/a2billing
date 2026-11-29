@@ -168,13 +168,6 @@ if (isset($signup['activation_proof'])) {
 }
 // Consume the credentials even if delivery has to be retried.
 unset($_SESSION['signup_results'][$registration]);
-if ($external_signup && (int)$status === 1) {
-    // Save the consumed result under the old session ID before automatic sign-in rotates it.
-    session_write_close();
-    if (!session_start() || isset($_SESSION['signup_results'][$registration])) {
-        sendForgot(7, gettext('Your account has been created. Please sign in to continue.'), null, null, 'closed');
-    }
-}
 $mail_error = null;
 try {
     $mailtype = $needs_email_activation ? Mail::$TYPE_SIGNUP : Mail::$TYPE_SIGNUPCONFIRM;
@@ -229,6 +222,7 @@ if (!$dealer_signup) {
         }
         if (!empty($signup['link_failed'])) $_SESSION['oidc_signup_link_failed'] = true;
         if ($mail_error !== null) $_SESSION['oidc_signup_mail_failed'] = true;
+        header('X-A2B-Login: ' . CustomerForms::loginTicket());
         sendForgot(5, gettext('Thank you for registering with us !'), null, null, 'account');
     }
     if ($needs_email_activation) {

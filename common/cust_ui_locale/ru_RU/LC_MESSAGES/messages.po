@@ -5079,3 +5079,60 @@ msgstr "Распечатать карточку клиента"
 #: signup_confirmation.php
 msgid "Username"
 msgstr "Логин"
+
+#: index.php
+msgid "Sign in or Register"
+msgstr "Вход или регистрация"
+
+#: templates/default/index.tpl
+msgid "Main"
+msgstr "Главное меню"
+
+#: templates/default/index.tpl
+msgid "Sign-in/up"
+msgstr "Вход и регистрация"
+
+#: templates/default/index.tpl
+msgid "Terms & Conditions"
+msgstr "Условия использования"
+
+#: templates/default/index.tpl
+msgid "Privacy Policy"
+msgstr "Политика конфиденциальности"
+
+#: templates/default/index.tpl
+msgid "Write me"
+msgstr "Написать мне"
+
+#: templates/default/index.tpl
+msgid "Knowledge base"
+msgstr "База знаний"
+
+#: templates/default/index.tpl
+msgid "WebRTC setup in Asterisk"
+msgstr "Настройка WebRTC в Asterisk"
+
+#: templates/default/index.tpl
+msgid "Own Checking Web Service"
+msgstr "Свой веб-сервис проверки баланса и тарифов"
+
+#: templates/default/index.tpl
+msgid "Integration with CRM"
+msgstr "Интеграция с CRM"
+
+#: templates/default/index.tpl
+#, php-format
+msgid "A2Billing is software licensed under the %s."
+msgstr "A2Billing распространяется на условиях лицензии %s."
+
+#: templates/default/index.tpl
+msgid "Copyright"
+msgstr "Авторские права"
+
+#: templates/default/index.tpl
+msgid "Version"
+msgstr "Версия"
+
+#: templates/default/index.tpl
+msgid "No warranty. Redistribution permitted under the license."
+msgstr "Без гарантий. Распространение разрешено на условиях лицензии."

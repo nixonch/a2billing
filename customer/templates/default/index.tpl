@@ -1,10 +1,25 @@
 <!DOCTYPE html>
 {if !empty($forms_frame)}{a2b_frame_options}{/if}
-<html lang="en">
+<html lang="{$smarty.const.LANG|escape:'html'}">
 <head>
     <meta charset="UTF-8" name="viewport" content="width=device-width, initial-scale=1.0">
-{if !empty($external_signup)}
-    <script>history.replaceState(null,"","index?signup=1");</script>
+{if !empty($form_session)}
+    <meta name="a2b-form-session" content="{$form_session|escape:'html'}">
+{/if}
+{if empty($forms_frame) || !empty($restore_index_url) || !empty($email_login_error)}
+    <script>
+    (function () {
+        var url = new URL({if !empty($external_signup)}"index?signup=1"{elseif !empty($restore_index_url)}"index"{else}location.href{/if}, location.href);
+{if !empty($email_login_error)}
+        url.searchParams.delete("email_login_error");
+{/if}
+{if empty($forms_frame)}
+        // A reload of the embedded form must stay in the form document.
+        if (self !== parent) url.searchParams.set("form", "1");
+{/if}
+        if (url.href !== location.href) history.replaceState(null, "", url.href);
+    })();
+    </script>
 {/if}
 {if (!empty($A2Bconfig.global.customer_ui_url))}
     <link rel="canonical" href="{$A2Bconfig.global.customer_ui_url|escape:'html'}"/>
@@ -29,19 +44,19 @@
 <nav class="navi">
 <label for="navi-toggle" class="navi-toggle" onclick=""></label>
 <ul>
-    <li><h4>Main</h4></li>
-    <li><a href="{$CUSTOMER_INTERFACE_URL}">Sign-in/up</a></li>
-    <li><a href="{$CUSTOMER_INTERFACE_URL}terms">Terms & Conditions</a></li>
+    <li><h4>{gettext('Main')|escape:'html'}</h4></li>
+    <li><a href="{$CUSTOMER_INTERFACE_URL}">{gettext('Sign-in/up')|escape:'html'}</a></li>
+    <li><a href="{$CUSTOMER_INTERFACE_URL}terms">{gettext('Terms & Conditions')|escape:'html'}</a></li>
 {if (is_file("{$smarty.current_dir}/policy.tpl"))}
-    <li><a href="{$CUSTOMER_INTERFACE_URL}policy">Privacy Policy</a></li>
+    <li><a href="{$CUSTOMER_INTERFACE_URL}policy">{gettext('Privacy Policy')|escape:'html'}</a></li>
 {/if}
 {if (is_file("{$smarty.current_dir}/review_webrtc.tpl"))}
-    <li><a href="{$CUSTOMER_INTERFACE_URL}review_webrtc">Write me</a></li>
+    <li><a href="{$CUSTOMER_INTERFACE_URL}review_webrtc">{gettext('Write me')|escape:'html'}</a></li>
 {/if}
-    <li><h4>Knowledge base</h4></li>
-    <li><a href="{$CUSTOMER_INTERFACE_URL}AsteriskWebRTC">WebRTC setup in Asterisk</a></li>
-    <li><a href="{$CUSTOMER_INTERFACE_URL}APICheckers"">Own Checking Web Service</a></li>
-    <li><a href="{$CUSTOMER_INTERFACE_URL}how-to-CRM">Integration with CRM</a></li>
+    <li><h4>{gettext('Knowledge base')|escape:'html'}</h4></li>
+    <li><a href="{$CUSTOMER_INTERFACE_URL}AsteriskWebRTC">{gettext('WebRTC setup in Asterisk')|escape:'html'}</a></li>
+    <li><a href="{$CUSTOMER_INTERFACE_URL}APICheckers">{gettext('Own Checking Web Service')|escape:'html'}</a></li>
+    <li><a href="{$CUSTOMER_INTERFACE_URL}how-to-CRM">{gettext('Integration with CRM')|escape:'html'}</a></li>
 </ul>
 </nav>
 <aside class="ads_right">
@@ -63,19 +78,23 @@ window.addEventListener('message', function (event) {
     if (event.origin === '{$portal_origin|escape:'javascript'}' && event.source === document.getElementById('customer-forms').contentWindow
         && event.data === 'customer-signed-in') location.replace('userinfo');
 });
-{if isset($smarty.get.continue)}history.replaceState(null, "", "index");{/if}
 </script>
 {else}
 {assign var=forgot_password_enabled value=!empty($A2Bconfig.signup.enable_forgot_password)}
 <div class="container">
   <div class="frame laud">
     <div class="nav">
-      <select name="ui_language" id="ui_language" style="align-self:flex-end">
+      <form action="index" method="get" target="_top" style="align-self:flex-end">
+{if !empty($email_login_error)}
+        <input type="hidden" name="email_login_error" value="1">
+{/if}
+        <select name="ui_language" id="ui_language">
                         <option value="english" {if $smarty.const.LANGUAGE=="english"}selected{/if} >English</option>
                         <option value="ukrainian" {if $smarty.const.LANGUAGE=="ukrainian"}selected{/if} >Українська</option>
                         <option value="russian" {if $smarty.const.LANGUAGE=="russian"}selected{/if} >Русский</option>
                         <option value="german" {if $smarty.const.LANGUAGE=="german"}selected{/if} >Deutsch</option>
-      </select>
+        </select>
+      </form>
       <div class="links">
         <div class="signin-active"><a class="btn_in">{gettext("Sign in")}</a></div>
 {if $smarty.const.SIGNUPENABLE}
@@ -90,6 +109,7 @@ window.addEventListener('message', function (event) {
 	<form class="form-forgot" method="post" name="formforgot"{if !empty($password_reset)} action="index"{/if}>
 {if !empty($password_reset)}
           <input type="hidden" name="action" value="password_reset">
+          <input type="hidden" name="form_session" value="{$form_session|escape:'html'}">
           <input type="hidden" name="reset_grant" value="{$password_reset_grant|escape:'html'}">
           <input type="hidden" name="csrf" value="{$password_reset_csrf|escape:'html'}">
           <input type="text" name="reset_username" value="{$password_reset_email|escape:'html'}" autocomplete="username" hidden>
@@ -117,16 +137,17 @@ window.addEventListener('message', function (event) {
 	</form>
 {/if}
 {assign var=login_header_height value=(($A2Bconfig.oidc.enabled|default:'0' == '1') ? 88 : 55)}
-	<form class="form-signin" action="userinfo" method="post" name="formsignin">
+	<form class="form-signin" action="index" method="post" name="formsignin">
+          <input type="hidden" name="forms_ticket">
           <div style="min-height:{$login_header_height}px;display:flex;justify-content:center;align-items:center">
             <div class="login-title" id="warningsignin">{if !empty($signin_notice)}{$signin_notice|escape:'html'}{elseif !empty($signup_confirmed)}{$signup_confirmed.message|escape:'html'}{/if}</div>
 {include file="login_providers.tpl" providers_title=gettext("Log in with")}
           </div>
-          <label for="pr_login">{gettext("Login / E-mail")}</label>
-          <input autofocus class="form-styling" type="text" name="pr_login" id="pr_login" autocomplete="username"{if !empty($signup_confirmed)} value="{$signup_confirmed.login|escape:'html'}"{/if}/>
+          <div class="signin-label"><label for="pr_login">{gettext("Username")}</label><span id="signin-email"> / {gettext("E-Mail")}</span></div>
+          <input autofocus class="form-styling" type="text" id="pr_login" aria-describedby="signin-email"{if !empty($signup_confirmed)} value="{$signup_confirmed.login|escape:'html'}"{/if}/>
           <label for="pr_password">{gettext("Password")}</label>
           <div class="password-field">
-            <input class="form-styling" type="password" name="pr_password" id="pr_password"{if !empty($signup_confirmed)} value="{$signup_confirmed.password|escape:'html'}"{/if}
+            <input class="form-styling" type="password" id="pr_password"{if !empty($signup_confirmed)} value="{$signup_confirmed.password|escape:'html'}"{/if}
                    autocomplete="current-password" spellcheck="false" autocapitalize="none" autocorrect="off"/>
             <button type="button" class="password-toggle" aria-controls="pr_password" aria-pressed="false" aria-label="{gettext('Show password')|escape:'html'}"></button>
           </div>
@@ -152,9 +173,9 @@ window.addEventListener('message', function (event) {
 {include file="login_providers.tpl" providers_title=gettext("Sign up with")}
           </div>
           <label for="fullname">{gettext("Full name")}</label>
-          <input class="form-styling" type="text" name="fullname" id="fullname"{if !empty($external_signup)} value="{$external_signup.fullname|default:''|escape:'html'}"{/if}/>
+          <input class="form-styling" type="text" name="fullname" id="fullname" autocomplete="section-signup name"{if !empty($external_signup)} value="{$external_signup.fullname|default:''|escape:'html'}"{/if}/>
           <label for="r_email">{gettext("E-Mail")}</label>
-          <input class="form-styling" type="email" name="r_email" id="r_email"{if !empty($external_signup)} value="{$external_signup.email|default:''|escape:'html'}" readonly{/if}/>
+          <input class="form-styling" type="email" name="r_email" id="r_email" autocomplete="section-signup email"{if !empty($external_signup)} value="{$external_signup.email|default:''|escape:'html'}" readonly{/if}/>
           <label for="pr_country">{gettext("COUNTRY")}</label>
           <div class="select-styling">
 {a2b_countries}
@@ -185,10 +206,10 @@ window.addEventListener('message', function (event) {
 {/if}
 {if !empty($forms_frame)}
 <footer class="login-legal">
-  <div>A2Billing is software licensed under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">AGPL 3</a>.</div>
-  <div>Copyright (C) 2004-2011 - <a href="http://www.star2billing.com/" target="_blank" rel="noopener noreferrer">Star2billing S.L.</a></div>
-  <div>Version <strong>{$smarty.const.A2BILLING_VERSION|escape:'html'}</strong> &middot; <a href="https://github.com/nixonch/a2billing" target="_blank" rel="noopener noreferrer">GitHub</a></div>
-  <div>No warranty. Redistribution permitted under the license.</div>
+  <div>{gettext('A2Billing is software licensed under the %s.')|escape:'html'|replace:'%s':'<a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">AGPL 3</a>'}</div>
+  <div>{gettext('Copyright')|escape:'html'} (C) 2004-2011 - <a href="http://www.star2billing.com/" target="_blank" rel="noopener noreferrer">Star2billing S.L.</a></div>
+  <div>{gettext('Version')|escape:'html'} <strong>{$smarty.const.A2BILLING_VERSION|escape:'html'}</strong> &middot; <a href="https://github.com/nixonch/a2billing" target="_blank" rel="noopener noreferrer">GitHub</a></div>
+  <div>{gettext('No warranty. Redistribution permitted under the license.')|escape:'html'}</div>
 </footer>
 <div class="footer_icons">
 {if (false)}<div style="color: #BD2A15; font-size: 11px; text-align:center;">{$COPYRIGHT}</div>{/if}
@@ -208,7 +229,7 @@ window.addEventListener('message', function (event) {
     </svg>
   </a>
 </div>
-{if !isset($smarty.cookies.cookiescript) && !isset($smarty.cookies.UICSESSION)}
+{if !isset($smarty.cookies.cookiescript) && empty($smarty.session.card_id)}
 <div id="cookiescript_container">
     <div id="cookiescript_wrapper">
 	<span id="cookiescript_header">{gettext("This website uses cookies")}</span>
@@ -253,10 +274,7 @@ function closeCookieScript() {
 {/if}
 <script src="./javascript/jquery/jquery-1.7.2.min.js"></script>
 {if empty($forms_frame)}
-<script src="./javascript/index.js?v=2"></script>
-{if !empty($restore_index_url)}
-<script>history.replaceState(null,"","index");</script>
-{/if}
+<script src="./javascript/index.js?v=5"></script>
 {if !empty($signin_notice)}
 <script>
 $(document).ready(function() {

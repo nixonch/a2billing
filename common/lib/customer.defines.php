@@ -31,8 +31,6 @@
  * 
 **/
 
-// Relative includes and Smarty paths in the customer interface start at customer/.
-if (getcwd() === dirname(dirname(__DIR__)) . '/customer/forms') chdir('..');
 require_once (dirname(__FILE__)."/vendor/autoload.php");
 require_once __DIR__ . '/customer_input.php';
 define('CUSTOMER_INPUT', true);
@@ -87,28 +85,20 @@ if (!$res_load_conf) exit;
 
 require_once __DIR__ . '/customer.forms.php';
 CustomerForms::configure($A2B->config);
-CustomerForms::checkRequest();
 $customer_script = basename($_SERVER['SCRIPT_FILENAME']);
-$public_form = in_array($customer_script, array('index.php', 'activate.php', 'fastsignin.php', 'forgotpassword.php', 'oidc.php', 'signup.php', 'signup_confirmation.php'));
-if ($public_form || CustomerForms::$onForms) CustomerForms::requireOrigins();
-if (CustomerForms::$onForms) {
-    CustomerForms::headers();
-    if ((!$public_form && $customer_script !== 'userinfo.php')
-        || isset($_GET['cssname']) || isset($_POST['cssname'])) CustomerForms::deny();
-    if ($customer_script === 'userinfo.php' && !$_GET && isset($_POST['forms_ticket']) && count($_POST) === 1) {
+CustomerForms::checkRequest($customer_script);
+if (!CustomerForms::$onForms) {
+    if ($customer_script === 'index.php' && isset($_POST['forms_ticket'])) {
+        CustomerForms::acceptLogin($_POST['forms_ticket']);
+    } elseif ($customer_script === 'userinfo.php' && !$_GET && isset($_POST['forms_ticket']) && count($_POST) === 1) {
         $admin_login_card = CustomerForms::takeTicket($_POST['forms_ticket'], 'admin_card_id');
-    } elseif ($customer_script !== 'oidc.php' && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_ORIGIN'])
-        && $_SERVER['HTTP_ORIGIN'] !== CustomerForms::$here) CustomerForms::deny();
-    $secure = stripos(CustomerForms::$here, 'https://') === 0;
-    session_name($secure ? '__Host-A2BForms' : 'A2BForms');
-    session_set_cookie_params(0, '/', '', $secure, true);
-    ini_set('session.use_strict_mode', '1');
-    session_start();
-} elseif ($customer_script === 'index.php' && isset($_POST['forms_ticket'])) {
-    CustomerForms::acceptLogin($_POST['forms_ticket']);
-} elseif (isset($_COOKIE["UICSESSION"]) || !isset($_SERVER['HTTPS'])) {
-    session_name("UICSESSION");
-    session_start();
+        CustomerForms::portalSession();
+    } elseif ($customer_script === 'oidc.php') {
+        CustomerForms::portalSession();
+    } elseif (isset($_COOKIE["UICSESSION"]) || !isset($_SERVER['HTTPS'])) {
+        session_name("UICSESSION");
+        session_start();
+    }
 }
 include (LIBDIR."common.defines.php");
 

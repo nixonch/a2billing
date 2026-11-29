@@ -4502,3 +4502,60 @@ msgstr "Kundenkarte"
 #: signup_confirmation.php
 msgid "Print customer card"
 msgstr "Kundenkarte drucken"
+
+#: index.php
+msgid "Sign in or Register"
+msgstr "Anmelden oder registrieren"
+
+#: templates/default/index.tpl
+msgid "Main"
+msgstr "Hauptmenü"
+
+#: templates/default/index.tpl
+msgid "Sign-in/up"
+msgstr "Anmeldung und Registrierung"
+
+#: templates/default/index.tpl
+msgid "Terms & Conditions"
+msgstr "Nutzungsbedingungen"
+
+#: templates/default/index.tpl
+msgid "Privacy Policy"
+msgstr "Datenschutzerklärung"
+
+#: templates/default/index.tpl
+msgid "Write me"
+msgstr "Nachricht schreiben"
+
+#: templates/default/index.tpl
+msgid "Knowledge base"
+msgstr "Wissensdatenbank"
+
+#: templates/default/index.tpl
+msgid "WebRTC setup in Asterisk"
+msgstr "WebRTC in Asterisk einrichten"
+
+#: templates/default/index.tpl
+msgid "Own Checking Web Service"
+msgstr "Eigener Webdienst für Guthaben- und Tarifabfragen"
+
+#: templates/default/index.tpl
+msgid "Integration with CRM"
+msgstr "CRM-Integration"
+
+#: templates/default/index.tpl
+#, php-format
+msgid "A2Billing is software licensed under the %s."
+msgstr "A2Billing steht unter der Lizenz %s."
+
+#: templates/default/index.tpl
+msgid "Copyright"
+msgstr "Urheberrecht"
+
+#: templates/default/index.tpl
+msgid "Version"
+msgstr "Version"
+
+#: templates/default/index.tpl
+msgid "No warranty. Redistribution permitted under the license."
+msgstr "Keine Gewährleistung. Weitergabe gemäß den Lizenzbedingungen gestattet."

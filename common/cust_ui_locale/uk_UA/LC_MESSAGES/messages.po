@@ -4163,3 +4163,60 @@ msgstr "Картка клієнта"
 #: signup_confirmation.php
 msgid "Print customer card"
 msgstr "Надрукувати картку клієнта"
+
+#: index.php
+msgid "Sign in or Register"
+msgstr "Вхід або реєстрація"
+
+#: templates/default/index.tpl
+msgid "Main"
+msgstr "Головне меню"
+
+#: templates/default/index.tpl
+msgid "Sign-in/up"
+msgstr "Вхід і реєстрація"
+
+#: templates/default/index.tpl
+msgid "Terms & Conditions"
+msgstr "Умови користування"
+
+#: templates/default/index.tpl
+msgid "Privacy Policy"
+msgstr "Політика конфіденційності"
+
+#: templates/default/index.tpl
+msgid "Write me"
+msgstr "Написати мені"
+
+#: templates/default/index.tpl
+msgid "Knowledge base"
+msgstr "База знань"
+
+#: templates/default/index.tpl
+msgid "WebRTC setup in Asterisk"
+msgstr "Налаштування WebRTC в Asterisk"
+
+#: templates/default/index.tpl
+msgid "Own Checking Web Service"
+msgstr "Власний вебсервіс перевірки балансу й тарифів"
+
+#: templates/default/index.tpl
+msgid "Integration with CRM"
+msgstr "Інтеграція з CRM"
+
+#: templates/default/index.tpl
+#, php-format
+msgid "A2Billing is software licensed under the %s."
+msgstr "A2Billing поширюється на умовах ліцензії %s."
+
+#: templates/default/index.tpl
+msgid "Copyright"
+msgstr "Авторські права"
+
+#: templates/default/index.tpl
+msgid "Version"
+msgstr "Версія"
+
+#: templates/default/index.tpl
+msgid "No warranty. Redistribution permitted under the license."
+msgstr "Без гарантій. Поширення дозволено на умовах ліцензії."

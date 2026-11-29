@@ -9,8 +9,21 @@ if (!CustomerForms::$onForms) {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET' && $_SERVER['REQUEST_METHOD'] !== 'HEAD') CustomerForms::deny();
     // Never forward arbitrary query parameters or render session credentials in the outer page.
     $view = array();
-    foreach (array('continue', 'signup', 'forgot', 'oidc_error', 'password_reset_success') as $flag) {
+    foreach (array('signup', 'forgot', 'oidc_error', 'email_login_error', 'password_reset_success') as $flag) {
         if (isset($_GET[$flag]) && $_GET[$flag] === '1') $view[$flag] = '1';
+    }
+    $email_frame = null;
+    foreach (array('reset_view' => 'fastsignin?reset=1&', 'activation_view' => 'index?form=1&') as $name => $route) {
+        if (isset($_GET[$name]) && is_string($_GET[$name]) && preg_match('/\A[a-f0-9]{64}\z/', $_GET[$name])) {
+            $view[$name] = $_GET[$name];
+            $email_frame = $route . $name . '=' . $view[$name];
+            break;
+        }
+    }
+    $email_result = $email_frame !== null || !empty($view['email_login_error']);
+    if ($email_result) {
+        header('Cache-Control: no-store');
+        header('Referrer-Policy: no-referrer');
     }
     if (!empty($_GET['error']) && is_numeric($_GET['error']) && $_GET['error'] >= 5) $view['forgot'] = '1';
     if (isset($_GET['ui_language'])) $view['ui_language'] = LANGUAGE;
@@ -20,25 +33,26 @@ if (!CustomerForms::$onForms) {
         exit;
     }
     include ("lib/customer.module.access.php");
-    if (has_rights(ACX_ACCESS) && empty($view['continue']) && empty($view['oidc_error']) && empty($view['password_reset_success'])) {
+    if (has_rights(ACX_ACCESS) && !$email_result && empty($view['oidc_error']) && empty($view['password_reset_success'])) {
         header('Location: userinfo', true, 303);
         exit;
     }
     include ("lib/customer.smarty.php");
-    $smarty->assign('forms_frame', CustomerForms::url($frame_route));
+    CustomerForms::browserBinding(true);
+    $frame_route = $email_frame ?: 'index?' . http_build_query(array('form' => 1) + $view);
+    $smarty->assign('forms_frame', CustomerForms::$portal . $frame_route);
+    $smarty->assign('restore_index_url', $email_frame !== null);
+    $smarty->assign('email_login_error', !empty($view['email_login_error']));
     $smarty->assign('portal_origin', CustomerForms::$portalOrigin);
     $smarty->assign('CUSTOMER_INTERFACE_URL', CustomerForms::$portal);
     $smarty->assign('SHOW_SLIDEBAR', SHOW_SLIDEBAR);
-    $smarty->assign('SECONDARY_TITLE', SIGNUPENABLE ? 'Sign in or Register' : gettext('Sign in'));
+    $smarty->assign('SECONDARY_TITLE', SIGNUPENABLE ? gettext('Sign in or Register') : gettext('Sign in'));
     $smarty->display('index.tpl');
     exit;
 }
-if (isset($_GET['continue'])) {
-    echo '<!doctype html><meta charset="utf-8"><script>var next=sessionStorage.getItem("a2b-forms-next");'
-        . 'sessionStorage.removeItem("a2b-forms-next");location.replace(next || "index");</script>';
-    exit;
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['activation_view']) && is_string($_GET['activation_view'])) {
+    CustomerForms::submit('index', array('form_session' => CustomerForms::$handle, 'activation_view' => $_GET['activation_view']));
 }
-
 getpost_ifset(array ('error', 'password', 'username', 'action'));
 if (empty($A2B->config['signup']['enable_forgot_password']) && isset($action)
     && in_array($action, array('email', 'password_reset_open', 'password_reset'), true)) CustomerForms::deny();
@@ -193,7 +207,8 @@ if ($has_pr_email && isset ($action)) {
 $password_reset = false;
 $password_reset_email = false;
 $password_reset_error = '';
-$email_login_error = $_SERVER['REQUEST_METHOD'] === 'POST' && isset($action) && $action === 'email_login_error';
+$email_login_error = (isset($_GET['email_login_error']) && $_GET['email_login_error'] === '1')
+    || ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($action) && $action === 'email_login_error');
 $password_reset_success = isset($_GET['password_reset_success']) && $_GET['password_reset_success'] === '1';
 $oidc_error = isset($_GET['oidc_error']) && $_GET['oidc_error'] === '1';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($action)
@@ -212,8 +227,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($action)
             } elseif (!isset($_POST['confirm_password']) || $_POST['new_password'] !== $_POST['confirm_password']) {
                 $password_reset_error = gettext('Value mismatch, New Password should be equal to Confirm New Password');
             } elseif (CustomerEmailLogin::savePassword(DbConnect(), $_POST['reset_grant'], $_POST['new_password'])) {
-                header('Location: index?password_reset_success=1', true, 303);
-                exit;
+                CustomerForms::submit('index?password_reset_success=1', array('form_session' => CustomerForms::$handle));
             } else {
                 $password_reset = false;
                 $email_login_error = true;
@@ -225,8 +239,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($action)
     }
 }
 
-include ("lib/customer.module.access.php");
+include_once ("lib/customer.module.access.php");
 include ("lib/customer.smarty.php");
+$smarty->assign('form_session', CustomerForms::$handle);
+$smarty->assign('email_login_error', $email_login_error);
 $smarty->assign('password_reset', $password_reset);
 $smarty->assign('password_reset_error', $password_reset_error);
 $smarty->assign('restore_index_url', $email_link_response || $password_reset_success || $oidc_error);
@@ -247,6 +263,9 @@ try {
     $smarty->assign('oidc_providers', array());
 }
 
+// Only a native POST from the sandbox can display the one-time activation result.
+$activation = isset($_POST['form_session'], $_POST['activation_view'])
+    ? CustomerForms::takeEmailResult('signup_activation', $_POST['activation_view']) : false;
 $signin_notice = '';
 if ($email_login_error) {
     $signin_notice = gettext('This sign-in link is invalid or has expired. Please use your login and password.');
@@ -254,6 +273,8 @@ if ($email_login_error) {
     $signin_notice = gettext('Your password is updated successfully.');
 } elseif ($oidc_error) {
     $signin_notice = gettext('External sign-in failed. The account may be inactive, blocked or already linked. Use your login and password or try again.');
+} elseif ($activation && !isset($activation['login'])) {
+    $signin_notice = $activation['message'];
 }
 if (has_rights(ACX_ACCESS) && !$password_reset && $signin_notice === '') {
     Header("Location: userinfo");
@@ -262,13 +283,14 @@ if (has_rights(ACX_ACCESS) && !$password_reset && $signin_notice === '') {
 
 $signup_confirmed = isset($_SESSION['signup_confirmed']) ? $_SESSION['signup_confirmed'] : null;
 unset($_SESSION['signup_confirmed']);
+if (isset($activation['login'])) $signup_confirmed = $activation;
 $smarty->assign('signup_confirmed', $signup_confirmed);
 $smarty->assign('signin_notice', $signin_notice);
 if ($signup_confirmed || $signin_notice !== '') {
     header('Cache-Control: no-store');
 }
 
-$signup = isset($_GET['signup']) ? $_GET['signup'] : '';
+$signup = a2b_getpost_scalar('signup', $has_signup);
 $external_signup = SIGNUPENABLE ? CustomerOidc::pending($A2B->config, $signup, true) : null;
 $smarty->assign('show_signup', SIGNUPENABLE && $signup !== '');
 $smarty->assign('external_signup', $external_signup);
@@ -357,6 +379,6 @@ $smarty -> assign("username", $username);
 $smarty -> assign("password", $password);
 
 $smarty -> assign("SHOW_SLIDEBAR", SHOW_SLIDEBAR);
-$smarty -> assign("SECONDARY_TITLE", "Sign in or Register");
+$smarty -> assign("SECONDARY_TITLE", SIGNUPENABLE ? gettext('Sign in or Register') : gettext('Sign in'));
 
 $smarty -> display('index.tpl');

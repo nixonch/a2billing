@@ -317,9 +317,10 @@ A2BILLING INSTALLATION GUIDE
         For a private call centre, the MySQL 8 package defaults to http://192.168.10.1/customer/.
         Operators sign in with cards created in http://192.168.10.1/admin/Public/. If the server has a
         different address, change signup.urlcustomerinterface in the administration interface.
-        The portal always displays the sign-in forms in an iframe. With signup.forms_origin empty,
-        it serves the iframe under forms/ at signup.urlcustomerinterface. Scripts on the portal
-        can then access the form fields. Self-registration and password recovery have independent
+        The portal serves the sign-in, signup and recovery forms at signup.urlcustomerinterface.
+        A Content Security Policy sandbox gives the form document an opaque origin. Scripts on
+        the surrounding page cannot read its fields. Browser password managers may disable
+        saving and autofill inside the sandbox. Self-registration and password recovery have independent
         switches, signup.enable_signup and signup.enable_forgot_password. Both default to off.
         On HTTPS, dealer card printing uses a sandboxed iframe and requires the browser's Fetch
         Metadata headers for iframe navigation. On HTTP, scripts on the portal can read the print
@@ -348,12 +349,8 @@ A2BILLING INSTALLATION GUIDE
 
         Emailed sign-in, activation and password reset links use the HTTP or HTTPS URL in signup.urlcustomerinterface.
         OIDC requires HTTPS.
-        To isolate the forms from scripts on the portal, configure a separate HTTPS origin as follows.
-        Obtain certificates for the hostnames below, including the forms alias on the customer certificate.
-        Set signup.urlcustomerinterface to the HTTPS customer URL. In the customer virtual host, list the
-        same-site hostnames reserved for forms in A2B_FORMS_ALIASES, separated by spaces. This list supplies
-        both ServerAlias and the path restrictions. Set signup.forms_origin to the HTTPS origin of the active
-        alias. Switching between listed names takes effect on the next request.
+        For HTTPS, obtain certificates for the administrator and customer hostnames and set
+        signup.urlcustomerinterface to the HTTPS customer URL.
         Keep private keys readable only by root. Replace the example hostnames with your DNS names.
         On Fedora, create /etc/httpd/conf.d/a2billing.conf. On Debian/Ubuntu, create /etc/apache2/sites-available/a2billing.conf:
 
@@ -367,13 +364,7 @@ A2BILLING INSTALLATION GUIDE
 
             <VirtualHost *:443>
                 ServerName customer.example.com
-                Define A2B_FORMS_ALIASES "login.example.com"
-                ServerAlias ${A2B_FORMS_ALIASES}
                 DocumentRoot /usr/local/src/a2billing/customer
-                UseCanonicalName Off
-                RewriteEngine On
-                RewriteCond expr "' ${A2B_FORMS_ALIASES} ' -strcmatch '* %{SERVER_NAME} *'"
-                RewriteRule ^ - [E=A2B_FORMS_ONLY:1]
                 SSLEngine on
                 SSLCertificateFile /etc/a2billing/tls/customer-fullchain.pem
                 SSLCertificateKeyFile /etc/a2billing/tls/customer-key.pem

@@ -161,7 +161,7 @@ if ($external_signup) {
         $registration = $_POST['external'];
         if (!isset($_SESSION['oidc_pending']) && isset($_SESSION['signup_results'][$registration]['provider'], $_POST['email'])
             && $_POST['email'] === $_SESSION['signup_results'][$registration]['email']) {
-            header('Location: signup_confirmation.php?registration=' . $registration . '&resend=1', true, 307);
+            header('Location: signup_confirmation?registration=' . $registration . '&resend=1', true, 307);
             exit;
         }
         sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
@@ -260,7 +260,7 @@ if (!$dealer_signup) {
                         }
                         if (!$db->GetOne($sql, $params)) continue;
                     }
-                    header('Location: signup_confirmation.php?registration=' . $token, true, 303);
+                    header('Location: signup_confirmation?registration=' . $token, true, 303);
                     exit;
                 }
             }
@@ -305,7 +305,7 @@ if (!$dealer_signup) {
                 $pending['email'] = $email;
                 $pending['language'] = $language;
                 $_SESSION['signup_results'][$registration] = $pending;
-                header('Location: signup_confirmation.php?registration=' . $registration, true, $ordinary_resend ? 307 : 303);
+                header('Location: signup_confirmation?registration=' . $registration, true, $ordinary_resend ? 307 : 303);
                 exit;
             }
         } catch (Exception $error) {
@@ -390,7 +390,7 @@ if ($form_action == "add" && ($signup_card || $HD_Form->is_add_saved())) {
 		if (!$dealer_signup) $signup[$status === 3 ? 'activation_form' : 'welcome_form'] = $signup_form;
 	}
 	$_SESSION['signup_results'][$registration] = $signup;
-	header('Location: signup_confirmation.php?registration=' . $registration, true, 303);
+	header('Location: signup_confirmation?registration=' . $registration, true, 303);
 	exit;
 }
 if (!$dealer_signup) {
