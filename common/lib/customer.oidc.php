@@ -83,11 +83,19 @@ class CustomerOidc
         }
     }
 
+    private static function profileSessionProof()
+    {
+        // A password change in this same session also updates pr_password.
+        $resetMarker = isset($_SESSION['oidc_reset_marker']) ? $_SESSION['oidc_reset_marker'] : '';
+        return hash_hmac('sha256', $resetMarker, $_SESSION['pr_password']);
+    }
+
     public function start($name, $cardId = 0)
     {
         $endpoints = $this->provider($name);
         $transaction = array('provider' => $name, 'state' => self::random(), 'nonce' => self::random(),
             'verifier' => self::random(), 'created' => time(), 'card_id' => (int)$cardId);
+        if ($cardId) $transaction['profile_session'] = self::profileSessionProof();
         $_SESSION['oidc_transaction'] = $transaction;
         unset($_SESSION['oidc_pending']);
         $query = array('client_id' => $this->config[$name]['client_id'],
@@ -113,6 +121,10 @@ class CustomerOidc
         unset($_SESSION['oidc_transaction']); // Consume the matching attempt before exchanging its code.
         // A cancellation or expiry should return to the page that started this request.
         $profileProvider = $transaction['card_id'] ? $transaction['provider'] : null;
+        if ($transaction['card_id'] && (!isset($transaction['profile_session'], $_SESSION['pr_password']) ||
+            !hash_equals($transaction['profile_session'], self::profileSessionProof()))) {
+            throw new RuntimeException('The account session has changed');
+        }
         if (time() - $transaction['created'] > 600 || !isset($input['code']) ||
             !is_string($input['code']) || $input['code'] === '' || isset($input['error'])) {
             throw new RuntimeException('Invalid or expired OIDC callback');

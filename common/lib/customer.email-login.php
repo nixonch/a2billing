@@ -75,10 +75,12 @@ class CustomerEmailLogin
     {
         $card = self::read($db, $grant, true);
         if (!$card) return false;
-        if ($db->Execute('UPDATE cc_card SET uipass=?, password_reset_token=NULL, password_reset_expires=NULL,'
+        // Active cards no longer need pending OIDC signup data. Keep the consumed grant's
+        // digest as a marker for manual OIDC changes, even when the password is reused.
+        if ($db->Execute('UPDATE cc_card SET uipass=?, oidc_signup=?, password_reset_token=NULL, password_reset_expires=NULL,'
             . ' fastsignin_token=NULL, fastsignin_expires=NULL WHERE id=? AND password_reset_token=?'
             . ' AND password_reset_expires>NOW() AND status IN (1,8) AND BINARY uipass=? AND BINARY email=?' . self::RESET_GROUP_CONDITION,
-            array($password, $card[3], $card[2], $card[0], $card[1])) === false) {
+            array($password, 'reset.' . $card[2], $card[3], $card[2], $card[0], $card[1])) === false) {
             throw new RuntimeException('Cannot save the new password');
         }
         return (int)$db->Affected_Rows() === 1;

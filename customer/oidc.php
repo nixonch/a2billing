@@ -23,6 +23,31 @@ include 'lib/customer.defines.php';
 include './lib/customer.module.access.php';
 require_once __DIR__ . '/lib/customer.oidc.php';
 
+class CustomerOidcLoginRequired extends RuntimeException {}
+
+function customer_oidc_profile_action($db, $cardId, $write = null)
+{
+    // Hold the card and group stable through the identity write on MyISAM.
+    if ($write && !$db->Execute('LOCK TABLES cc_card READ, cc_card_group READ, cc_card_identity WRITE')) {
+        throw new RuntimeException('Cannot lock external account settings');
+    }
+    try {
+        $result = $db->Execute('SELECT cc_card.uipass, cc_card.oidc_signup, cc_card_group.users_perms
+            FROM cc_card LEFT JOIN cc_card_group ON cc_card_group.id=cc_card.id_group
+            WHERE cc_card.id=? AND cc_card.username=? AND cc_card.status IN (1,8)', array($cardId, $_SESSION['pr_login']));
+        if (!$result) throw new RuntimeException('Cannot read external account settings');
+        $card = $result->fetchRow();
+        if (!$card || !array_key_exists('oidc_reset_marker', $_SESSION) || $card['oidc_signup'] !== $_SESSION['oidc_reset_marker']
+            || !hash_equals($_SESSION['pr_password'], $db->addQ($card['uipass']))) {
+            throw new CustomerOidcLoginRequired('Sign in again to update external accounts');
+        }
+        if (!($card['users_perms'] & ACX_PERSONALINFO)) throw new RuntimeException('Profile editing is disabled');
+        if ($write) $write($db, $cardId);
+    } finally {
+        if ($write) $db->Execute('UNLOCK TABLES');
+    }
+}
+
 // If the callback cannot be identified, an authenticated customer can still return to their profile.
 $profileProvider = has_rights(ACX_ACCESS) ? '' : null;
 try {
@@ -47,8 +72,10 @@ try {
             CustomerOidc::checkCsrf(isset($oidcInput['csrf']) ? $oidcInput['csrf'] : null);
             $providers = $oidc->providers();
             if (!is_string($oidcInput['provider']) || !isset($providers[$oidcInput['provider']])) throw new RuntimeException('Invalid provider');
-            if (DbConnect()->Execute('DELETE FROM cc_card_identity WHERE card_id=? AND provider=?',
-                array($_SESSION['card_id'], $oidcInput['provider'])) === false) throw new RuntimeException('Cannot unlink identity');
+            customer_oidc_profile_action(DbConnect(), $_SESSION['card_id'], function ($db, $cardId) use ($oidcInput) {
+                if ($db->Execute('DELETE FROM cc_card_identity WHERE card_id=? AND provider=?',
+                    array($cardId, $oidcInput['provider'])) === false) throw new RuntimeException('Cannot unlink identity');
+            });
             header('Location: ' . CustomerOidc::PROFILE_URL, true, 303);
             exit;
         }
@@ -57,6 +84,7 @@ try {
             if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !has_rights(ACX_ACCESS)) throw new RuntimeException('Sign in before linking');
             CustomerOidc::checkCsrf(isset($oidcInput['csrf']) ? $oidcInput['csrf'] : null);
             $cardId = $_SESSION['card_id'];
+            customer_oidc_profile_action(DbConnect(), $cardId);
         }
         header('Location: ' . $oidc->start($oidcInput['provider'], $cardId), true, 303);
         exit;
@@ -67,7 +95,9 @@ try {
         if (!has_rights(ACX_ACCESS) || (int)$_SESSION['card_id'] !== $identity['card_id']) {
             throw new RuntimeException('The account session has changed');
         }
-        CustomerOidc::link($db, $identity, $identity['card_id']);
+        customer_oidc_profile_action($db, $identity['card_id'], function ($db, $cardId) use ($identity) {
+            CustomerOidc::link($db, $identity, $cardId);
+        });
         header('Location: ' . CustomerOidc::PROFILE_URL, true, 303);
         exit;
     }
@@ -94,7 +124,7 @@ try {
 } catch (Exception $error) {
     // HTTP exceptions can contain credentials and authorization codes.
     error_log('Customer external sign-in failed (' . get_class($error) . ')');
-    if ($profileProvider === null) {
+    if ($profileProvider === null || $error instanceof CustomerOidcLoginRequired) {
         $returnUrl = CustomerForms::$portal . 'index?oidc_error=1';
     } elseif (has_rights(ACX_ACCESS)) {
         $provider = is_string($profileProvider) && array_key_exists($profileProvider, CustomerOidc::PROVIDERS) ? $profileProvider : '1';

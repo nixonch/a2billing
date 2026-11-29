@@ -48,6 +48,7 @@ if (!has_rights (ACX_PASSWORD)) {
 
 $password_message = '';
 $password_updated = false;
+$db = DbConnect();
 if ($form_action === 'ask-update' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $password_message = gettext('Your password could not be saved. Please try again.');
     if (isset($_POST['OldPassword'], $_POST['NewPassword'], $_POST['CNewPassword'])) {
@@ -56,7 +57,6 @@ if ($form_action === 'ask-update' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($new !== $_POST['CNewPassword']) {
             $password_message = gettext('Value mismatch, New Password should be equal to Confirm New Password');
         } elseif (is_string($old) && $old !== '' && is_string($new) && strlen($new) >= 5 && strlen($new) < 50) {
-            $db = DbConnect();
             if ($old === $new) {
                 $result = $db->Execute('SELECT id FROM cc_card WHERE id=? AND BINARY uipass=?', array($_SESSION['card_id'], $old));
                 $password_updated = $result && $result->fetchRow();
@@ -75,6 +75,7 @@ if ($form_action === 'ask-update' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+$password_username = $db->GetOne("SELECT COALESCE(NULLIF(email, ''), useralias) FROM cc_card WHERE id=?", array($_SESSION['card_id']));
 // #### HEADER SECTION
 $smarty->display( 'main.tpl');
 
@@ -123,6 +124,7 @@ if ($password_message !== '') {
 ?>
 
 <form method="post" action="<?php  echo $_SERVER["PHP_SELF"]."?form_action=ask-update"?>" name="frmPass">
+<input type="text" name="password_username" value="<?php echo CustomerInput::html($password_username); ?>" autocomplete="username" hidden>
 <table class="changepassword_maintable" align=center>
 <tr class="bgcolor_009">
     <td align="center" colspan=2><b><font color="#ffffff">- <?php echo gettext("Change Password")?>&nbsp; -</b></td>
