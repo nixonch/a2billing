@@ -1,9 +1,11 @@
 .signup-print {
+    position: absolute;
+    top: -5px;
+    right: -5px;
     display: grid;
     place-items: center;
     width: 32px;
     height: 32px;
-    margin: 0 0 5px auto;
     background: #fff;
     border: 1px solid #b9bec7;
     border-radius: 5px;
@@ -31,6 +33,7 @@
 }
 
 .card-preview {
+    position: relative;
     max-width: 105mm;
 }
 
@@ -89,11 +92,28 @@
     font-size: 16pt;
 }
 
-.signup-card footer a {
+.signup-card footer span {
     display: block;
     color: #202428;
-    font: inherit;
-    text-decoration: none;
+}
+
+@media screen {
+    .signup-card-embedded {
+        margin-inline: 0;
+    }
+
+    .signup-card-embedded .card-preview {
+        max-width: none;
+    }
+
+    .signup-card-embedded .signup-card {
+        width: 100%;
+        background-color: #f2f2f2;
+    }
+
+    .signup-card-embedded .signup-print {
+        right: 0;
+    }
 }
 
 @media print {

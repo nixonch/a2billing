@@ -367,7 +367,7 @@ $HD_Form -> FG_GO_LINK_AFTER_ACTION_EDIT = $PHP_SELF."?idcust=$idcust";
 	$HD_Form->FG_TABLE_CLAUSE = "t2.card_id = $idcust AND cc_card.id_diller = {$_SESSION['card_id']}";
 	$HD_Form->FG_TABLE_ID = 't2.id';
 	$HD_Form->FG_TABLE_DEFAULT_SENS = "DESC";
-	$HD_Form->AddViewElement(gettext("DATE"), "date", "30%", "center", "sort", "30", "", "", "", "", "", "display_dateformat");
+	$HD_Form->AddViewElement(gettext("DATE"), "date", "30%", "center\" nowrap \"", "sort", "30", "", "", "", "", "", "display_dateformat");
 	$HD_Form->AddViewElement(gettext("PAYMENT INCL FEE"), "payment", "40%", "center", "sort", "", "", "", "", "", "", "display_2bill");
 	$HD_Form->AddViewElement(gettext("DESCRIPTION"), "description", "30%", "center", "sort");
 
@@ -384,7 +384,7 @@ $HD_Form -> FG_GO_LINK_AFTER_ACTION_EDIT = $PHP_SELF."?idcust=$idcust";
 	$HD_Form->FG_TABLE_ID = 'cc_invoice.id';
 	$HD_Form->FG_TABLE_DEFAULT_SENS = "DESC";
 	$HD_Form->FG_TABLE_CLAUSE = "cc_invoice.id_card = $idcust AND cc_card.id_diller = {$_SESSION['card_id']} ";
-	$HD_Form->AddViewElement(gettext("DATE"), "date", "50%", "center", "sort", "30", "", "", "", "", "", "display_dateformat");
+	$HD_Form->AddViewElement(gettext("DATE"), "date", "50%", "center\" nowrap \"", "sort", "30", "", "", "", "", "", "display_dateformat");
 	$HD_Form->AddViewElement(gettext("AMOUNT INCL VAT"), "total_price", "50%", "center", "sort", "", "", "", "", "", "", "display_2bill");
 
 	$HD_Form->FieldViewElement("cc_invoice.date, total_price");

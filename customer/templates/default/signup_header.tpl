@@ -15,9 +15,6 @@
 		<link href="templates/{$SKIN_NAME}/css/popup.css" rel="stylesheet" type="text/css">
  	{/if}
 	<link href="./javascript/popupButtons.css" rel="stylesheet" type="text/css">
-	{if !empty($print_customer_card)}
-		<link href="templates/{$SKIN_NAME}/css/signup-card.css" rel="stylesheet" type="text/css">
-	{/if}
 	<script type="text/javascript" src="./javascript/popupButtons.js"></script>
 	<script type="text/javascript">	
 		var IMAGE_PATH = "templates/{$SKIN_NAME}/images/";

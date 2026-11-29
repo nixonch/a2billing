@@ -103,10 +103,8 @@ if ($oidc_resend) {
 }
 
 $DBHandle = DbConnect();
-$res = $DBHandle->Execute('SELECT firstname, lastname, status, uipass, email,
-    address, zipcode, city, state, COALESCE(cc_country.countryname, cc_card.country) AS country, phone
-    FROM cc_card LEFT JOIN cc_country ON cc_country.countrycode=cc_card.country
-    WHERE cc_card.id=? AND username=? AND id_diller=?',
+$res = $DBHandle->Execute('SELECT firstname, lastname, status, uipass, email
+    FROM cc_card WHERE id=? AND username=? AND id_diller=?',
     array($signup['card_id'], $signup['cardnumber'], $dealer_id));
 $card = $res ? $res->fetchRow() : false;
 if (!empty($signup['welcome_retry'])) {
@@ -263,26 +261,12 @@ $dealer_signup_popup = $signup['popup'];
 if ($dealer_signup_popup) {
     $smarty->assign('popupwindow', 1);
 }
-if (!$needs_email_activation) {
-    $smarty->assign('print_customer_card', array(
-        'name' => trim($card[0] . ' ' . $card[1]), 'portal' => CustomerForms::$portal
-    ) + $signup + $card);
-    $print_label = CustomerInput::html(gettext('Print customer card'));
-}
 $smarty->display('signup_header.tpl');
-if (!$needs_email_activation) $smarty->display('customer_card.tpl');
-if ($dealer_signup_popup) echo '<div class="msg_success" role="status" style="color:#444;border-color:#aaa;background:#f2f2f2;margin:0 10px 10px;padding:20px;">';
+if ($dealer_signup_popup) echo '<div class="msg_success signup-confirmation" role="status">';
 ?>
 
 <blockquote>
     <div align="center">
-        <?php if (!$needs_email_activation) { ?>
-        <button type="button" class="signup-print" title="<?php echo $print_label; ?>" aria-label="<?php echo $print_label; ?>" onclick="window.print()">
-            <img src="<?php echo CustomerInput::html(Images_Path); ?>/printer.png" width="16" height="16" alt="">
-        </button>
-        <?php } else { ?>
-        <br><br>
-        <?php } ?>
 	<font color="#FF0000"><b><?php echo gettext("SIGNUP CONFIRMATION"); ?></b></font><br>
 	<br/><br/>
 	<?php if ($needs_email_activation) {
@@ -297,12 +281,38 @@ if ($dealer_signup_popup) echo '<div class="msg_success" role="status" style="co
 		echo $mail_error;
 	} ?><br><br>
 	<?php if (!$needs_email_activation) { ?>
-			<h3>
-			  <?php echo gettext("Cardnumber of ").$firstname; ?> <?php echo $lastname . gettext(" is "); ?> <b><font color="#00AA00"><?php echo $signup['cardnumber']; ?></font></b><br><br><br><u>
-			  <?php echo gettext("To login to account :"); ?></u><br>
-			  <?php echo gettext("Card alias (login) is "); ?> <b><font color="#00AA00"><?php echo $signup['login']; ?></font></b><br>
-			  <?php echo gettext("Password is "); ?> <b><font color="#00AA00"><?php echo $signup['password']; ?></font></b><br>
-			</h3>
+            <script>
+            (function () {
+                var popup = window.frameElement;
+                var origin = location.protocol === 'https:' ? 'null' : location.origin;
+                function fitSignupConfirmation() {
+                    if (!popup || popup.id !== 'alert-iframe') return;
+                    var box = popup.closest('#inline-alert');
+                    var heading = box.querySelector('#inline-alert-headerbar');
+                    var viewportHeight = window.parent.document.documentElement.clientHeight;
+                    var headerAndBorders = heading.offsetHeight + box.offsetHeight - box.clientHeight;
+                    var height = Math.ceil(document.body.getBoundingClientRect().height);
+                    popup.style.height = 'min(' + height + 'px, calc(100vh - ' + headerAndBorders + 'px))';
+                    var bounds = box.getBoundingClientRect();
+                    if (bounds.bottom > viewportHeight && bounds.top > 0) {
+                        var top = Math.max(0, viewportHeight - bounds.height);
+                        box.style.top = top + 'px';
+                        // Keep the popup's drag and scroll anchor at its new position.
+                        window.parent.alertAnchorPageTop = top + window.parent.pageYOffset;
+                    }
+                }
+                window.addEventListener('message', function (event) {
+                    var card = document.querySelector('.customer-card-frame');
+                    if (!card || event.source !== card.contentWindow || event.origin !== origin
+                        || event.data?.action !== 'customerCardHeight' || !Number.isSafeInteger(event.data.height) || event.data.height <= 0) return;
+                    card.height = event.data.height;
+                    fitSignupConfirmation();
+                });
+                window.addEventListener('resize', fitSignupConfirmation);
+            }());
+            </script>
+            <iframe class="customer-card-frame" title="<?php echo CustomerInput::html(gettext('Customer card')); ?>"
+                src="customer_card?idcust=<?php echo CustomerInput::html($signup['card_id']); ?>&amp;preview=1"></iframe>
 			<?php if (!$dealer_signup_popup) { ?><script type="text/javascript">window.opener.location.reload();</script><?php } ?>
 	<?php } ?>
 		

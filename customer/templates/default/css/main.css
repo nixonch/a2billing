@@ -1708,3 +1708,26 @@ input:focus{
     border: 0;
     display: block;
 }
+.customer-card-frame,
+#alert-iframe[src*="/customer_card?"] {
+    width: min(110mm, 90vw);
+    max-width: 100%;
+    border: 0;
+}
+#alert-iframe[src*="/customer_card?"] {
+    height: min(25rem, calc(100vh - 50px));
+}
+.msg_success.signup-confirmation {
+    margin: 0 10px 10px;
+    padding: 20px 0;
+    border: 0;
+    background: transparent;
+    color: #444;
+}
+.signup-confirmation .customer-card-frame {
+    display: block;
+    width: 100%;
+}
+#signup-result-close {
+    margin-bottom: 12px;
+}

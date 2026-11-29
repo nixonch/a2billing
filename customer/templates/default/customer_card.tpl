@@ -29,10 +29,12 @@
             <dt>{gettext('Username')}</dt>
             <dd>{$print_customer_card.login|escape:'html'}</dd>
         </div>
+        {if isset($print_customer_card.password)}
         <div>
             <dt>{gettext('Password')}</dt>
             <dd>{$print_customer_card.password|escape:'html'}</dd>
         </div>
+        {/if}
     </dl>
-    <footer>{gettext('Sign in')} <a href="{$print_customer_card.portal|escape:'html'}">{$print_customer_card.portal|escape:'html'}</a></footer>
+    <footer>{gettext('Sign in')} <span>{$print_customer_card.portal|escape:'html'}</span></footer>
 </article>

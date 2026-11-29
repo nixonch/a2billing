@@ -321,6 +321,10 @@ A2BILLING INSTALLATION GUIDE
         it serves the iframe under forms/ at signup.urlcustomerinterface. Scripts on the portal
         can then access the form fields. Self-registration and password recovery have independent
         switches, signup.enable_signup and signup.enable_forgot_password. Both default to off.
+        On HTTPS, dealer card printing uses a sandboxed iframe and requires the browser's Fetch
+        Metadata headers for iframe navigation. On HTTP, scripts on the portal can read the print
+        frame. HTTP printouts include the customer's password only when webcustomerui.google_ga4_id
+        is empty.
         HTTP transmits passwords, session cookies and email link tokens in clear text. Limit access to the operator networks.
         This example serves two routed subnets from a checkout at /var/www/billing.
 
