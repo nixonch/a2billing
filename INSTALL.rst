@@ -317,8 +317,11 @@ A2BILLING INSTALLATION GUIDE
         For a private call centre, the MySQL 8 package defaults to http://192.168.10.1/customer/.
         Operators sign in with cards created in http://192.168.10.1/admin/Public/. If the server has a
         different address, change signup.urlcustomerinterface in the administration interface.
-        Leave signup.forms_origin and the Google integration IDs empty. Disable signup.enable_signup and OIDC.
-        HTTP transmits passwords and session cookies in clear text. Limit access to the operator networks.
+        The portal always displays the sign-in forms in an iframe. With signup.forms_origin empty,
+        it serves the iframe under forms/ at signup.urlcustomerinterface. Scripts on the portal
+        can then access the form fields. Self-registration and password recovery have independent
+        switches, signup.enable_signup and signup.enable_forgot_password. Both default to off.
+        HTTP transmits passwords, session cookies and email link tokens in clear text. Limit access to the operator networks.
         This example serves two routed subnets from a checkout at /var/www/billing.
 
         .. code-block:: apache
@@ -339,7 +342,9 @@ A2BILLING INSTALLATION GUIDE
                 </DirectoryMatch>
             </VirtualHost>
 
-        For self-registration, email recovery, external sign-in or Google integrations, use isolated forms.
+        Emailed sign-in, activation and password reset links use the HTTP or HTTPS URL in signup.urlcustomerinterface.
+        OIDC requires HTTPS.
+        To isolate the forms from scripts on the portal, configure a separate HTTPS origin as follows.
         Obtain certificates for the hostnames below, including the forms alias on the customer certificate.
         Set signup.urlcustomerinterface to the HTTPS customer URL. In the customer virtual host, list the
         same-site hostnames reserved for forms in A2B_FORMS_ALIASES, separated by spaces. This list supplies

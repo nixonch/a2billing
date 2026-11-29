@@ -46,3 +46,12 @@ msgstr "ANMELDEN"
 #: Public/templates/default/index.tpl:63
 msgid "You must enter an user and a password!"
 msgstr "Bitte geben Sie einen Benutzernamen und ein Passwort ein!"
+
+#: ../DataBase/mysql-5.x/UPDATE-a2billing-nixonch.sql:917
+msgid ""
+"Customer portal URL used in emails and after activation. An HTTP URL disables OIDC "
+"even when enabled = 1 in the [oidc] section of /etc/a2billing.conf. Use HTTPS for OIDC."
+msgstr ""
+"Die Adresse des Kundenportals wird in E-Mails und nach der Aktivierung verwendet. "
+"Eine HTTP-Adresse deaktiviert OIDC, auch wenn im Abschnitt [oidc] der Datei "
+"/etc/a2billing.conf der Wert enabled = 1 gesetzt ist. Verwenden Sie für OIDC HTTPS."

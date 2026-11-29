@@ -31,7 +31,7 @@
  * 
 **/
 
-include ("./lib/customer.defines.php");
+include ("lib/customer.defines.php");
 include ("./lib/customer.module.access.php");
 include ("./lib/customer.smarty.php");
 require_once __DIR__ . '/lib/customer.oidc.php';
@@ -165,18 +165,6 @@ if (isset($signup['activation_proof'])) {
     $signup['activation_token'] = $token;
     $_SESSION['signup_results'][$registration] = $signup;
 }
-$mailtype = $needs_email_activation ? Mail::$TYPE_SIGNUP : Mail::$TYPE_SIGNUPCONFIRM;
-$mail_error = null;
-try {
-	$mail = new Mail($mailtype, $signup['card_id'], $signup['language']);
-} catch (A2bMailConfigurationException $e) {
-    $mail_error = $e->getMessage();
-    if (!$external_signup && !$ordinary_activation) sendForgot(7, $mail_error);
-} catch (A2bMailException $e) {
-	echo "<br>" . gettext("Error : No email Template Found");
-	exit ();
-}
-
 // Consume the credentials even if delivery has to be retried.
 unset($_SESSION['signup_results'][$registration]);
 if ($external_signup && (int)$status === 1) {
@@ -186,7 +174,10 @@ if ($external_signup && (int)$status === 1) {
         sendForgot(7, gettext('Your account has been created. Please sign in to continue.'), null, null, 'closed');
     }
 }
-if ($mail_error === null) {
+$mail_error = null;
+try {
+    $mailtype = $needs_email_activation ? Mail::$TYPE_SIGNUP : Mail::$TYPE_SIGNUPCONFIRM;
+    $mail = new Mail($mailtype, $signup['card_id'], $signup['language']);
     // Mail reads the card again when it fills the template.
     if ($welcome_resend && !$mail->hasCardPassword($card[3])) sendForgot(7, $expired_welcome);
     if ($mail->getToEmail() !== $signup['email']) {
@@ -200,15 +191,14 @@ if ($mail_error === null) {
         }
         $mail->replaceInEmail($key, $signup['activation_token']);
     }
-    try {
-        $mail->send();
+    $mail->send();
 //	if ($external_signup) {
 //		$mail->setTitle("NEW ACCOUNT CREATED : " . $mail->getTitle());
 //		$mail->send(ADMIN_EMAIL);
 //	}
-    } catch (A2bMailException $e) {
-        $mail_error = gettext('Mail sender error.<br>Try again please.');
-    }
+} catch (A2bMailException $e) {
+    error_log('A2Billing registration email failed: ' . $e->getMessage());
+    $mail_error = gettext('The registration email could not be sent.');
 }
 $firstname = htmlspecialchars($firstname, ENT_QUOTES, 'UTF-8');
 $lastname = htmlspecialchars($lastname, ENT_QUOTES, 'UTF-8');
@@ -275,12 +265,18 @@ if ($dealer_signup_popup) echo '<div class="msg_success" role="status" style="co
     <div align="center"><br><br>
 	<font color="#FF0000"><b><?php echo gettext("SIGNUP CONFIRMATION"); ?></b></font><br>
 	<br/><br/>
-	<?php if ($needs_email_activation){
-			echo $firstname; ?> <?php echo $lastname; ?>, <?php echo gettext("thank you for registering with us!");?><br>
-		  <?php echo gettext("An activation email has been sent to"); ?> <b><?php echo $email_html; ?></b><br><br>
-	<?php }else {
-			echo gettext("Your new customer was registered successfully");?><br>
-		  <?php echo gettext("An email confirming registration information has been sent to customer to"); ?>&nbsp;<b><?php echo $email_html; ?></b><br><br>
+	<?php if ($needs_email_activation) {
+		echo $firstname . ' ' . $lastname . ', ' . gettext("thank you for registering with us!");
+	} else {
+		echo gettext("Your new customer was registered successfully");
+	} ?><br>
+	<?php if ($mail_error === null) {
+		echo ($needs_email_activation ? gettext("An activation email has been sent to")
+			: gettext("An email confirming registration information has been sent to customer to")) . ' <b>' . $email_html . '</b>';
+	} else {
+		echo $mail_error;
+	} ?><br><br>
+	<?php if (!$needs_email_activation) { ?>
 			<h3>
 			  <?php echo gettext("Cardnumber of ").$firstname; ?> <?php echo $lastname . gettext(" is "); ?> <b><font color="#00AA00"><?php echo $signup['cardnumber']; ?></font></b><br><br><br><u>
 			  <?php echo gettext("To login to account :"); ?></u><br>

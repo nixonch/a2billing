@@ -65,9 +65,9 @@ msgstr "На Ваш номер отправлено SMS c информацией
 msgid "Mail sender error.<br>Try again please."
 msgstr "Email не был отправлен по неизвестной причине.<br>Попробуйте еще раз."
 
-#: lib/Class.Mail.php
-msgid "The customer portal URL must use HTTPS to send an activation email."
-msgstr "Для отправки письма активации укажите HTTPS-адрес клиентского портала."
+#: signup_confirmation.php
+msgid "The registration email could not be sent."
+msgstr "Не удалось отправить письмо о регистрации."
 
 #: index.php
 msgid "Your login information email<br>has been sent to you."

@@ -24,7 +24,7 @@ The database must be empty.
    URL is http://192.168.10.1/admin/Public/ and the customer URL is
    http://192.168.10.1/customer/. For another server address, change
    signup.urlcustomerinterface in the administration interface after installation.
-   Self-registration, external sign-in and Google integrations are disabled.
+   Self-registration, password recovery, external sign-in and Google integrations are disabled.
 
 3. Copy a2billing.conf to /etc/a2billing.conf. In the [database] section,
    use the database name and application credentials from step 1.

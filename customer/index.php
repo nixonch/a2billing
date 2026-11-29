@@ -20,20 +20,16 @@ if (!CustomerForms::$onForms) {
         exit;
     }
     include ("lib/customer.module.access.php");
-    if (has_rights(ACX_ACCESS) && (CustomerForms::$localLogin || (empty($view['continue']) && empty($view['oidc_error']) && empty($view['password_reset_success'])))) {
+    if (has_rights(ACX_ACCESS) && empty($view['continue']) && empty($view['oidc_error']) && empty($view['password_reset_success'])) {
         header('Location: userinfo', true, 303);
         exit;
     }
     include ("lib/customer.smarty.php");
-    if (CustomerForms::$localLogin) {
-        $smarty->assign('local_login', true);
-    } else {
-        $smarty->assign('forms_frame', CustomerForms::url($frame_route));
-        $smarty->assign('portal_origin', CustomerForms::$portalOrigin);
-    }
+    $smarty->assign('forms_frame', CustomerForms::url($frame_route));
+    $smarty->assign('portal_origin', CustomerForms::$portalOrigin);
     $smarty->assign('CUSTOMER_INTERFACE_URL', CustomerForms::$portal);
     $smarty->assign('SHOW_SLIDEBAR', SHOW_SLIDEBAR);
-    $smarty->assign('SECONDARY_TITLE', CustomerForms::$localLogin ? gettext('Sign in') : 'Sign in or Register');
+    $smarty->assign('SECONDARY_TITLE', SIGNUPENABLE ? 'Sign in or Register' : gettext('Sign in'));
     $smarty->display('index.tpl');
     exit;
 }
@@ -44,6 +40,8 @@ if (isset($_GET['continue'])) {
 }
 
 getpost_ifset(array ('error', 'password', 'username', 'action'));
+if (empty($A2B->config['signup']['enable_forgot_password']) && isset($action)
+    && in_array($action, array('email', 'password_reset_open', 'password_reset'), true)) CustomerForms::deny();
 $pr_email = a2b_getpost_scalar('pr_email', $has_pr_email);
 
 if ($has_pr_email && isset ($action)) {

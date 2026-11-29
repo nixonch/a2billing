@@ -58,11 +58,22 @@ ALTER TABLE cc_voucher ADD callplan INT(11) NOT NULL;
 -- Build one card ALTER for the installed schema, allowing legacy zero dates.
 SET @a2b_card_sql_mode = @@SESSION.sql_mode;
 SET @a2b_card_concat_limit = @@SESSION.group_concat_max_len;
+-- Preserve distinct TIMESTAMP values during the repeated hour at the end of daylight saving time.
+SET @a2b_card_time_zone = @@SESSION.time_zone;
+SET SESSION time_zone = '+00:00';
 SET SESSION sql_mode = 'STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO';
 SET SESSION group_concat_max_len = 4096;
 SELECT CONCAT_WS(', ',
     GROUP_CONCAT(CONCAT(IF(c.COLUMN_NAME IS NULL, 'ADD ', 'MODIFY '),
                         d.column_name, ' ', d.definition) ORDER BY d.seq SEPARATOR ', '),
+    (SELECT GROUP_CONCAT(CONCAT('ALTER COLUMN `', COLUMN_NAME, '` SET DEFAULT ', QUOTE(''))
+                         ORDER BY ORDINAL_POSITION SEPARATOR ', ')
+     FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cc_card'
+       AND COLUMN_NAME IN ('address', 'city', 'state', 'removeaddprefix', 'addprefixinternational',
+                           'zipcode', 'phone', 'fax', 'redial', 'tag', 'email_notification', 'speech2mail',
+                           'company_name', 'company_website', 'traffic_target')
+       AND (COLUMN_DEFAULT IS NULL OR LENGTH(COLUMN_DEFAULT) > 0)),
     IF(EXISTS (
         SELECT 1 FROM information_schema.STATISTICS
         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cc_card' AND INDEX_NAME = 'loginkey'
@@ -91,16 +102,16 @@ FROM (
     UNION ALL SELECT 18, 'commission', 'decimal(15,5) NOT NULL DEFAULT 0 AFTER `margin_diller`'
     UNION ALL SELECT 19, 'areaprefix', 'smallint(6) NULL DEFAULT NULL AFTER `country`'
     UNION ALL SELECT 20, 'citylength', 'smallint(6) NULL DEFAULT NULL AFTER `areaprefix`'
-    UNION ALL SELECT 21, 'removeaddprefix', 'char(30) COLLATE utf8_bin NOT NULL AFTER `citylength`'
-    UNION ALL SELECT 22, 'addprefixinternational', 'char(30) COLLATE utf8_bin NOT NULL AFTER `removeaddprefix`'
+    UNION ALL SELECT 21, 'removeaddprefix', 'char(30) COLLATE utf8_bin NOT NULL DEFAULT '''' AFTER `citylength`'
+    UNION ALL SELECT 22, 'addprefixinternational', 'char(30) COLLATE utf8_bin NOT NULL DEFAULT '''' AFTER `removeaddprefix`'
     UNION ALL SELECT 23, 'showcallstypedefault', 'int(11) NOT NULL DEFAULT 0'
     UNION ALL SELECT 24, 'dillertariffs', 'varchar(60) COLLATE utf8_bin NOT NULL AFTER `tariff`'
     UNION ALL SELECT 25, 'dillergroups', 'varchar(60) COLLATE utf8_bin NOT NULL AFTER `id_group`'
     UNION ALL SELECT 26, 'max_concurrent', 'int(11) NOT NULL DEFAULT 10'
-    UNION ALL SELECT 27, 'speech2mail', 'varchar(70) COLLATE utf8_bin NOT NULL AFTER `notify_email`'
+    UNION ALL SELECT 27, 'speech2mail', 'varchar(70) COLLATE utf8_bin NOT NULL DEFAULT '''' AFTER `notify_email`'
     UNION ALL SELECT 28, 'send_text', 'int(11) DEFAULT 0 AFTER `speech2mail`'
     UNION ALL SELECT 29, 'send_sound', 'int(11) DEFAULT 0 AFTER `send_text`'
-    UNION ALL SELECT 30, 'last_sms', 'timestamp NOT NULL DEFAULT ''0000-00-00 00:00:00'' AFTER `last_notification`'
+    UNION ALL SELECT 30, 'last_sms', 'timestamp NULL DEFAULT NULL AFTER `last_notification`'
     UNION ALL SELECT 31, 'id_campaign', 'int(11) NULL DEFAULT -1'
     UNION ALL SELECT 32, 'id_timezone', 'char(40) NULL DEFAULT ''0'''
     -- Changes after 59d182f for email sign-in, password reset and OIDC.
@@ -109,10 +120,16 @@ FROM (
     UNION ALL SELECT 35, 'password_reset_token', 'char(64) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL'
     UNION ALL SELECT 36, 'password_reset_expires', 'datetime DEFAULT NULL'
     UNION ALL SELECT 37, 'oidc_signup', 'BLOB'
+    UNION ALL SELECT 38, 'firstusedate', 'timestamp NULL DEFAULT NULL'
+    UNION ALL SELECT 39, 'expirationdate', 'timestamp NULL DEFAULT NULL'
+    UNION ALL SELECT 40, 'lastuse', 'timestamp NULL DEFAULT NULL'
+    UNION ALL SELECT 41, 'servicelastrun', 'timestamp NULL DEFAULT NULL'
 ) AS d
 LEFT JOIN information_schema.COLUMNS AS c
     ON c.TABLE_SCHEMA = DATABASE() AND c.TABLE_NAME = 'cc_card' AND c.COLUMN_NAME = d.column_name
 WHERE c.COLUMN_NAME IS NULL
+    OR (d.column_name IN ('firstusedate', 'expirationdate', 'lastuse', 'servicelastrun', 'last_sms')
+        AND (c.IS_NULLABLE = 'NO' OR c.COLUMN_DEFAULT IS NOT NULL))
     OR (d.column_name = 'id_campaign' AND (c.COLUMN_TYPE NOT IN ('int', 'int(11)')
         OR c.IS_NULLABLE = 'NO' OR NOT (c.COLUMN_DEFAULT <=> '-1')))
     OR (d.column_name = 'id_timezone' AND (c.COLUMN_TYPE <> 'char(40)'
@@ -125,6 +142,11 @@ SET @a2b_card_ddl = IF(@a2b_card_clauses = '', 'DO 0', CONCAT('ALTER TABLE cc_ca
 PREPARE a2b_card_ddl FROM @a2b_card_ddl;
 EXECUTE a2b_card_ddl;
 DEALLOCATE PREPARE a2b_card_ddl;
+UPDATE cc_card
+SET firstusedate = NULLIF(firstusedate, 0), expirationdate = NULLIF(expirationdate, 0),
+    lastuse = NULLIF(lastuse, 0), servicelastrun = NULLIF(servicelastrun, 0), last_sms = NULLIF(last_sms, 0)
+WHERE firstusedate = 0 OR expirationdate = 0 OR lastuse = 0 OR servicelastrun = 0 OR last_sms = 0;
+SET SESSION time_zone = @a2b_card_time_zone;
 SET SESSION sql_mode = @a2b_card_sql_mode;
 
 ALTER TABLE cc_timezone ADD countrycode CHAR(80) COLLATE utf8_bin NOT NULL;
@@ -905,8 +927,19 @@ SET config_title='Activate without admin approval',
     config_description='Yes (1) activates the card automatically (ACTIVE, status 1) and allows the customer to sign in. No (0) leaves the card pending administrator approval (NEW, status 2). This takes effect after any required email confirmation, or immediately at signup if confirmation is skipped.'
 WHERE config_group_title='signup' AND config_key='activated';
 
+UPDATE cc_config
+SET config_description='Customer portal URL used in emails and after activation. An HTTP URL disables OIDC even when enabled = 1 in the [oidc] section of /etc/a2billing.conf. Use HTTPS for OIDC.'
+WHERE config_group_title='signup' AND config_key='urlcustomerinterface';
+
 INSERT INTO cc_config (config_title, config_key, config_value, config_description, config_valuetype, config_listvalues, config_group_title)
-SELECT 'Customer forms origin', 'forms_origin', '', 'HTTPS origin of the forms ServerAlias. Leave empty for local operator sign-in without self-registration, OIDC or Google integrations.', 0, NULL, 'signup'
+SELECT 'Enable password recovery', 'enable_forgot_password', '0', 'Allow customers to recover a forgotten password by email or phone.', 1, 'yes,no', 'signup'
+FROM DUAL
+WHERE NOT EXISTS (
+    SELECT 1 FROM cc_config WHERE config_key='enable_forgot_password' AND config_group_title='signup'
+);
+
+INSERT INTO cc_config (config_title, config_key, config_value, config_description, config_valuetype, config_listvalues, config_group_title)
+SELECT 'Customer forms origin', 'forms_origin', '', 'Separate HTTPS origin for the customer forms. Leave empty to serve the forms iframe at the customer interface URL on the same origin.', 0, NULL, 'signup'
 FROM DUAL
 WHERE NOT EXISTS (
     SELECT 1 FROM cc_config WHERE config_key='forms_origin' AND config_group_title='signup'
@@ -1501,7 +1534,7 @@ CREATE PROCEDURE a2b_upgrade_card_archive()
 BEGIN
     IF EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
                AND TABLE_NAME = 'cc_card_archive' AND COLUMN_NAME = 'activatedbyuser') THEN
-        -- The card schema and historical rows contain zero dates.
+        -- The released archive can contain zero timestamps.
         SET SESSION sql_mode = 'STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO';
         -- Keep the archive's original keys and MySQL 5.5 timestamp default.
         CREATE TABLE IF NOT EXISTS cc_card_archive_new (
@@ -1524,14 +1557,14 @@ BEGIN
             discount, restriction, mac_addr,
             dillertariffs, removeaddprefix, addprefixinternational, speech2mail, dillergroups
         ) SELECT
-            id, creationdate, firstusedate, expirationdate, enableexpire, expiredays,
+            id, creationdate, NULLIF(firstusedate, 0), NULLIF(expirationdate, 0), enableexpire, expiredays,
             username, useralias, COALESCE(uipass, ''), credit, tariff, id_didgroup, activated, COALESCE(status, 1),
             COALESCE(lastname, ''), COALESCE(firstname, ''), COALESCE(address, ''), COALESCE(city, ''),
             COALESCE(state, ''), COALESCE(country, ''), COALESCE(zipcode, ''), COALESCE(phone, ''),
             COALESCE(email, ''), COALESCE(fax, ''),
-            inuse, simultaccess, currency, lastuse, nbused, typepaid, creditlimit, voipcall,
+            inuse, simultaccess, currency, NULLIF(lastuse, 0), nbused, typepaid, creditlimit, voipcall,
             sip_buddy, iax_buddy, language, COALESCE(redial, ''), runservice, nbservice, id_campaign,
-            num_trials_done, vat, servicelastrun, initialbalance, invoiceday, autorefill,
+            num_trials_done, vat, NULLIF(servicelastrun, 0), initialbalance, invoiceday, autorefill,
             COALESCE(loginkey, ''), id_timezone, COALESCE(tag, ''), voicemail_permitted, voicemail_activated,
             last_notification, COALESCE(email_notification, ''), notify_email, credit_notification,
             id_group, COALESCE(company_name, ''), COALESCE(company_website, ''), vat_rn, traffic,
@@ -1547,5 +1580,8 @@ BEGIN
     END IF;
 END//
 DELIMITER ;
+SET @a2b_archive_time_zone = @@SESSION.time_zone;
+SET SESSION time_zone = '+00:00';
 CALL a2b_upgrade_card_archive();
+SET SESSION time_zone = @a2b_archive_time_zone;
 DROP PROCEDURE a2b_upgrade_card_archive;

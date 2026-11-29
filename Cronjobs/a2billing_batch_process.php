@@ -144,11 +144,11 @@ foreach ($result as $myservice) {
 	// RULES  
 	if ($rule == 3) {
 		$filter .= " -- card last run date <= period
-		 		AND UNIX_TIMESTAMP(servicelastrun) <= UNIX_TIMESTAMP(CURRENT_TIMESTAMP) - $oneday * $period \n";
+				AND (servicelastrun IS NULL OR UNIX_TIMESTAMP(servicelastrun) <= UNIX_TIMESTAMP(CURRENT_TIMESTAMP) - $oneday * $period) \n";
 	}
 	if (($rule == 1) && ($rule_day > 0)) {
 		$filter .= " -- Apply service if card NO used in last y days
-				AND UNIX_TIMESTAMP(lastuse) < UNIX_TIMESTAMP(CURRENT_TIMESTAMP) - $oneday \n";
+				AND (lastuse IS NULL OR UNIX_TIMESTAMP(lastuse) < UNIX_TIMESTAMP(CURRENT_TIMESTAMP) - $oneday) \n";
 	}
 	if (($rule == 2) && ($rule_day > 0)) {
 		$filter .= " -- Apply service if card used in last y days

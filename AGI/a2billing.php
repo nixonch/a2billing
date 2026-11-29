@@ -686,8 +686,12 @@ if ($mode == 'standard') {
 
                                     case 3 :
 					$A2B -> let_stream_listening($agi);
-                                        $agi -> stream_file('prepaid-account-firstused', '#'); //Your Account has been used for the first time the
-                                        $agi -> exec("SayUnixTime {$card_info['firstuse']}");
+                                        if ($card_info['firstuse']) {
+                                            $agi -> stream_file('prepaid-account-firstused', '#');
+                                            $agi -> exec("SayUnixTime {$card_info['firstuse']}");
+                                        } else {
+                                            $agi -> stream_file('prepaid-no-call', '#');
+                                        }
                                         $return = TRUE;
                                     break;
 

@@ -4269,12 +4269,12 @@ $this -> debug( ERROR, $agi, __FILE__, __LINE__, "FAXRESOLUTION: ".$faxresolutio
 				
 				// CHECK FOR EXPIRATION  -  enableexpire ( 0 : none, 1 : expire date, 2 : expire days since first use, 3 : expire days since creation)
 				if ($this->enableexpire>0) {
-					if ($this->enableexpire==1  && $this->expirationdate!='00000000000000' && strlen($this->expirationdate)>5) {
+					if ($this->enableexpire==1 && $this->expirationdate && strlen($this->expirationdate)>5) {
 						// expire date
 						if (intval($this->expirationdate-time())<0) // CARD EXPIRED :(
 						    $prompt = "prepaid-card-expired";
 
-					} elseif ($this->enableexpire==2  && $this->firstusedate!='00000000000000' && strlen($this->firstusedate)>5 && ($this->expiredays>0)) {
+					} elseif ($this->enableexpire==2 && $this->firstusedate && strlen($this->firstusedate)>5 && ($this->expiredays>0)) {
 						// expire days since first use
 						$date_will_expire = $this->firstusedate+(60*60*24*$this->expiredays);
 						if (intval($date_will_expire-time())<0) // CARD EXPIRED :(
@@ -4451,11 +4451,11 @@ $this -> debug( ERROR, $agi, __FILE__, __LINE__, "FAXRESOLUTION: ".$faxresolutio
 					$prompt="prepaid-card-in-use";
 				// CHECK FOR EXPIRATION  -  enableexpire ( 0 : none, 1 : expire date, 2 : expire days since first use, 3 : expire days since creation)
 				if ($this->enableexpire>0) {
-					if ($this->enableexpire==1  && $this->expirationdate!='00000000000000' && strlen($this->expirationdate)>5) {
+					if ($this->enableexpire==1 && $this->expirationdate && strlen($this->expirationdate)>5) {
 						// expire date
 						if (intval($this->expirationdate-time())<0) // CARD EXPIRED :(
 						$prompt = "prepaid-card-expired";
-					} elseif ($this->enableexpire==2  && $this->firstusedate!='00000000000000' && strlen($this->firstusedate)>5 && ($this->expiredays>0)) {
+					} elseif ($this->enableexpire==2 && $this->firstusedate && strlen($this->firstusedate)>5 && ($this->expiredays>0)) {
 					// expire days since first use
 						$date_will_expire = $this->firstusedate+(60*60*24*$this->expiredays);
 						if (intval($date_will_expire-time())<0) // CARD EXPIRED :(
@@ -4691,12 +4691,12 @@ $this -> debug( ERROR, $agi, __FILE__, __LINE__, "FAXRESOLUTION: ".$faxresolutio
 				// CHECK FOR EXPIRATION  -  enableexpire ( 0 : none, 1 : expire date, 2 : expire days since first use, 3 : expire days since creation)
 				if ($this->enableexpire>0) {
 					
-					if ($this->enableexpire==1  && $this->expirationdate!='00000000000000' && strlen($this->expirationdate)>5) {
+					if ($this->enableexpire==1 && $this->expirationdate && strlen($this->expirationdate)>5) {
 						// expire date
 						if (intval($this->expirationdate-time())<0) // CARD EXPIRED :(
 						$prompt = "prepaid-card-expired";
 
-					} elseif ($this->enableexpire==2  && $this->firstusedate!='00000000000000' && strlen($this->firstusedate)>5 && ($this->expiredays>0)) {
+					} elseif ($this->enableexpire==2 && $this->firstusedate && strlen($this->firstusedate)>5 && ($this->expiredays>0)) {
 						// expire days since first use
 						$date_will_expire = $this->firstusedate+(60*60*24*$this->expiredays);
 						if (intval($date_will_expire-time())<0) // CARD EXPIRED :(
@@ -4864,14 +4864,14 @@ $this -> debug( ERROR, $agi, __FILE__, __LINE__, "FAXRESOLUTION: ".$faxresolutio
 
 		// CHECK FOR EXPIRATION  -  enableexpire ( 0 : none, 1 : expire date, 2 : expire days since first use, 3 : expire days since creation)
 		if ($this->enableexpire>0) {
-			if ($this->enableexpire==1  && $this->expirationdate!='00000000000000' && strlen($this->expirationdate)>5) {
+			if ($this->enableexpire==1 && $this->expirationdate && strlen($this->expirationdate)>5) {
 				// expire date
 				if (intval($this->expirationdate-time())<0) { // CARD EXPIRED :(
 					$error_msg = '<font face="Arial, Helvetica, sans-serif" size="2" color="red"><b>'.gettext("Error : Card have expired!!!").'</b></font><br>';
 					return 0;
 				}
 
-			} elseif ($this->enableexpire==2  && $this->firstusedate!='00000000000000' && strlen($this->firstusedate)>5 && ($this->expiredays>0)) {
+			} elseif ($this->enableexpire==2 && $this->firstusedate && strlen($this->firstusedate)>5 && ($this->expiredays>0)) {
 				// expire days since first use
 				$date_will_expire = $this->firstusedate+(60*60*24*$this->expiredays);
 				if (intval($date_will_expire-time())<0) { // CARD EXPIRED :(

@@ -66,6 +66,7 @@ window.addEventListener('message', function (event) {
 {if isset($smarty.get.continue)}history.replaceState(null, "", "index");{/if}
 </script>
 {else}
+{assign var=forgot_password_enabled value=!empty($A2Bconfig.signup.enable_forgot_password)}
 <div class="container">
   <div class="frame laud">
     <div class="nav">
@@ -85,7 +86,7 @@ window.addEventListener('message', function (event) {
     <div ontouchstart="turn_start(event);" ontouchmove="turn_page(event);">
 
       <div class="forms">
-{if empty($local_login)}
+{if $forgot_password_enabled}
 	<form class="form-forgot" method="post" name="formforgot"{if !empty($password_reset)} action="index"{/if}>
 {if !empty($password_reset)}
           <input type="hidden" name="action" value="password_reset">
@@ -132,7 +133,7 @@ window.addEventListener('message', function (event) {
           <input type="checkbox" id="checkbox" class="checkbox"/>
           <label for="checkbox"><span class="ui"></span>{gettext("Keep me signed in")}</label>
           <a class="btn-submit btn-signin">{gettext("Login")}</a>
-{if empty($local_login)}
+{if $forgot_password_enabled}
           <div class="forgot">
             <a>{gettext("Forgot your password?")}</a>
           </div>
@@ -229,7 +230,7 @@ function closeCookieScript() {
     $("#cookiescript_container").remove();
 {if empty($smarty.session.card_id) && empty($smarty.session.oidc_pending) && empty($password_reset) && empty($smarty.session.email_login_csrf)}
     document.cookie = "PHPSESSID=;max-age=-1;path=/";
-    document.cookie = "UICSESSION="+self.crypto.randomUUID()+";path=/";
+    if (self.crypto && self.crypto.randomUUID) document.cookie = "UICSESSION="+self.crypto.randomUUID()+";path=/";
 {/if}
     var expiryDate = new Date();
     expiryDate.setMonth(expiryDate.getMonth() + 12);
@@ -282,7 +283,7 @@ $(document).ready(function() {
 $(".btn_up").click();
 });
 </script>
-{elseif ($error >= 5) || isset($smarty.get.forgot)}
+{elseif $forgot_password_enabled && (($error >= 5) || isset($smarty.get.forgot))}
 <script language="JavaScript">
 $(document).ready(function() {
 $(".forgot a").click();

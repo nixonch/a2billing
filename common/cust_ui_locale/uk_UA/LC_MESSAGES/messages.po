@@ -24,9 +24,9 @@ msgstr ""
 msgid "Mail sender error.<br>Try again please."
 msgstr "Email не був надісланий з невідомої причини.<br>Спробуйте ще раз."
 
-#: lib/Class.Mail.php
-msgid "The customer portal URL must use HTTPS to send an activation email."
-msgstr "Щоб надіслати лист активації, укажіть HTTPS-адресу клієнтського порталу."
+#: signup_confirmation.php
+msgid "The registration email could not be sent."
+msgstr "Не вдалося надіслати лист про реєстрацію."
 
 #: templates/default/index.tpl
 msgid "Your login information email<br>has been sent to you."

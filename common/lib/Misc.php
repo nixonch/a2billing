@@ -672,6 +672,7 @@ function display_dateonly($mydate) {
  * function res_display_dateformat
  */
 function res_display_dateformat($mydate) {
+	if ($mydate === null) return '';
 	if (DB_TYPE == "mysql") {
 		if (strlen($mydate) == 14) {
 			// YYYY-MM-DD HH:MM:SS 20300331225242

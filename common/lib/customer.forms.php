@@ -7,43 +7,55 @@ class CustomerForms
     public static $origin;
     public static $here;
     public static $onForms;
-    public static $localLogin;
+    private static $sharedPath;
 
     public static function configure($config)
     {
         $portal = isset($config['signup']['urlcustomerinterface']) ? $config['signup']['urlcustomerinterface'] : '';
         $forms = isset($config['signup']['forms_origin']) ? $config['signup']['forms_origin'] : '';
-        $local = $forms === ''
-            && empty($config['signup']['enable_signup']) && empty($config['oidc']['enabled'])
-            && empty($config['webcustomerui']['google_ga4_id']) && empty($config['webcustomerui']['google_cse_id'])
-            && empty($config['webcustomerui']['google_adsense_client_id']);
-        $scheme = $local ? 'https?' : 'https';
+        $usePortal = $forms === '';
+        $scheme = $usePortal ? 'https?' : 'https';
+        self::$portal = self::$portalOrigin = self::$origin = self::$sharedPath = null;
         if (preg_match('~\A(' . $scheme . '://[a-z0-9.-]+(?::[0-9]+)?)(/[^?#\\\\\s]*)?\z~i', $portal, $match)) {
             $defaultPort = stripos($match[1], 'https://') === 0 ? '/:443$/' : '/:80$/';
             self::$portalOrigin = strtolower(preg_replace($defaultPort, '', $match[1]));
-            self::$portal = self::$portalOrigin . (isset($match[2]) ? rtrim($match[2], '/') : '') . '/';
+            $path = (isset($match[2]) ? rtrim($match[2], '/') : '') . '/';
+            self::$portal = self::$portalOrigin . $path;
+            self::$sharedPath = $path . 'forms/';
         }
-        self::$localLogin = $local && self::$portal;
-        if (preg_match('~\Ahttps://[a-z0-9.-]+(?::[0-9]+)?/?\z~i', $forms)) {
-            self::$origin = strtolower(preg_replace('/:443$/', '', rtrim($forms, '/')));
+        if ($usePortal) {
+            self::$origin = self::$portalOrigin;
+        } elseif (preg_match('~\Ahttps://[a-z0-9.-]+(?::[0-9]+)?/?\z~i', $forms)) {
+            $origin = strtolower(preg_replace('/:443$/', '', rtrim($forms, '/')));
+            if ($origin !== self::$portalOrigin) self::$origin = $origin;
         }
         self::$here = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'
             ? 'https://' . strtolower(preg_replace('/:443$/', '', $_SERVER['HTTP_HOST']))
-            : (self::$localLogin ? 'http://' . strtolower(preg_replace('/:80$/', '', $_SERVER['HTTP_HOST'])) : '');
-        self::$onForms = self::$origin && self::$here === self::$origin;
+            : ($usePortal ? 'http://' . strtolower(preg_replace('/:80$/', '', $_SERVER['HTTP_HOST'])) : '');
     }
 
-    public static function requireOrigins()
+    public static function checkRequest()
     {
-        if (!self::$origin || !self::$portal || self::$origin === self::$portalOrigin) {
+        self::$onForms = self::$origin && self::$origin !== self::$portalOrigin && self::$here === self::$origin;
+        if (!empty($_SERVER['A2B_FORMS_ONLY']) !== self::$onForms) self::deny();
+        // On the portal origin, the forms/ path selects the iframe's session.
+        if (self::$sharedPath && strpos($_SERVER['REQUEST_URI'], self::$sharedPath) === 0) {
+            if (self::$origin !== self::$portalOrigin || self::$here !== self::$origin) self::deny();
+            self::$onForms = true;
+        }
+    }
+
+    public static function requireOrigins($message = 'Service Unavailable')
+    {
+        if (!self::$origin || !self::$portal) {
             http_response_code(503);
-            exit('Configure separate HTTPS addresses for the customer portal and its forms.');
+            exit($message);
         }
     }
 
     public static function url($route)
     {
-        if (self::$localLogin) return self::$portal . $route;
+        if (self::$origin === self::$portalOrigin) return self::$origin . self::$sharedPath . $route;
         return self::$origin . substr(self::$portal, strlen(self::$portalOrigin)) . $route;
     }
 
@@ -56,12 +68,11 @@ class CustomerForms
 
     public static function headers()
     {
-        $parent = self::$localLogin ? "'self'" : self::$portalOrigin;
         header('Cache-Control: no-store');
         header('Referrer-Policy: strict-origin');
         header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';"
-            . " img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'"
-            . (self::$localLogin ? '' : ' ' . self::$portalOrigin) . "; frame-ancestors " . $parent);
+            . " img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self' " . self::$portalOrigin
+            . "; frame-ancestors " . self::$portalOrigin);
         header('X-Content-Type-Options: nosniff');
     }
 
@@ -74,7 +85,7 @@ class CustomerForms
     }
 
     // Move the authenticated session through a single-use, server-side PHP session.
-    // The browser posts its random handle directly to the portal. Neither host shares a cookie.
+    // The browser posts its random handle directly to the portal session.
     public static function finishLogin()
     {
         $account = $_SESSION;
@@ -122,7 +133,7 @@ class CustomerForms
         if (self::$here !== self::$portalOrigin) self::deny();
         $account = self::takeTicket($ticket, 'forms_account');
         session_name('UICSESSION');
-        session_set_cookie_params(0, '/', '', true, true);
+        session_set_cookie_params(0, '/', '', stripos(self::$portalOrigin, 'https://') === 0, true);
         if (!session_start() || !session_regenerate_id(true)) self::deny();
         $_SESSION = $account;
         session_write_close();

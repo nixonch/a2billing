@@ -423,16 +423,9 @@ function turn_page(event) {
     touch_position = null;
     // Сдвиг достаточный?
     if (Math.abs(tmp_move)<10) { return false; }
-    if (tmp_move<0) {
-        // Листаем вправо
-	scrnum--;
-    }
-    else {
-        // Листаем влево
-	scrnum++;
-    }
-    if (scrnum<=1) $(".forgot a").click();
-    else if (scrnum==2) $(".btn_in").click();
-    else if (scrnum>=3) $(".btn_up").click();
+    var next = scrnum + (tmp_move < 0 ? -1 : 1);
+    if (next === 1) $(".forgot a").click();
+    else if (next === 2) $(".btn_in").click();
+    else if (next === 3) $(".btn_up").click();
     return false;
 }

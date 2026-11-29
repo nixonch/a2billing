@@ -9,7 +9,8 @@ class CustomerEmailLogin
     public static function portalUrl($baseUrl)
     {
         $url = parse_url($baseUrl);
-        if (!$url || !isset($url['scheme'], $url['host']) || $url['scheme'] !== 'https'
+        if (!$url || !isset($url['scheme'], $url['host'])
+            || !in_array(strtolower($url['scheme']), array('http', 'https'), true)
             || isset($url['user']) || isset($url['pass']) || isset($url['query']) || isset($url['fragment'])) {
             return false;
         }
@@ -19,7 +20,7 @@ class CustomerEmailLogin
     public static function issue($db, $card, $baseUrl, $reset = false)
     {
         $baseUrl = self::portalUrl($baseUrl);
-        if ($baseUrl === false) throw new RuntimeException('The customer interface URL must use HTTPS');
+        if ($baseUrl === false) throw new RuntimeException('Invalid customer interface URL');
         $baseUrl .= '/';
         if (!$card || !in_array($card['status'], array(1, 8))) return $baseUrl;
 

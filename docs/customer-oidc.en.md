@@ -61,7 +61,7 @@ The standard database update adds `oidc_signup` to the card. While email confirm
    client_secret = "MICROSOFT_SECRET_VALUE"
    ```
 
-5. Set `enabled = 1` in `[oidc]` to enable external sign-in. In each provider section, `enabled` defaults to `1` when omitted. To disable an individual provider, set `enabled = 0` in its section. The sign-in and registration tabs show icons for all three providers. An icon becomes a link when the provider is enabled and its required parameters and callback URL are set. The page displays the icons without contacting the providers to check availability.
+5. In the admin interface, set `signup.urlcustomerinterface` to the HTTPS URL of the customer portal, then set `enabled = 1` in `[oidc]`. An HTTP portal URL disables OIDC even when `redirect_uri` uses HTTPS. In each provider section, `enabled` defaults to `1` when omitted. To disable an individual provider, set `enabled = 0` in its section. The sign-in and registration tabs show icons for all three providers. An icon becomes a link when the provider is enabled and its required parameters and callback URL are set. The page displays the icons without contacting the providers to check availability.
 
 If `enabled` is missing from `[oidc]` or is set to `0`, the portal hides the entire set of icons and disables external sign-in, provider registration, account linking and unlinking for all providers. Customers can still sign in with their username or email address and password.
 

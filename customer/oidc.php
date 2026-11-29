@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_GET['resume']) && isset($_
 }
 
 $oidcInput = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : $_GET;
-include './lib/customer.defines.php';
+include 'lib/customer.defines.php';
 include './lib/customer.module.access.php';
 require_once __DIR__ . '/lib/customer.oidc.php';
 

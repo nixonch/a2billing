@@ -45,7 +45,7 @@ if (! has_rights (ACX_CUSTOMER)) {
 if (isset($_POST['customer_login'])) {
     require_once __DIR__ . '/../lib/customer.forms.php';
     CustomerForms::configure($A2B->config);
-    if (!CustomerForms::$localLogin) CustomerForms::requireOrigins();
+    CustomerForms::requireOrigins('Configure a valid customer portal URL and, if specified, a separate HTTPS forms origin.');
     $card_id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
     if (!$card_id || !CustomerForms::$here || !isset($_SERVER['HTTP_ORIGIN']) || $_SERVER['HTTP_ORIGIN'] !== CustomerForms::$here) {
         CustomerForms::deny();

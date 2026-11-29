@@ -44,9 +44,9 @@ msgstr "Ein neuer Versuch ist nach einer Minute möglich."
 msgid "Mail sender error.<br>Try again please."
 msgstr "Die E-Mail konnte nicht gesendet werden.<br>Bitte versuchen Sie es erneut."
 
-#: lib/Class.Mail.php
-msgid "The customer portal URL must use HTTPS to send an activation email."
-msgstr "Die Aktivierungs-E-Mail kann nur gesendet werden, wenn die Adresse des Kundenportals HTTPS verwendet."
+#: signup_confirmation.php
+msgid "The registration email could not be sent."
+msgstr "Die Registrierungs-E-Mail konnte nicht gesendet werden."
 
 #: index.php
 msgid "Your login information email<br>has been sent to you."

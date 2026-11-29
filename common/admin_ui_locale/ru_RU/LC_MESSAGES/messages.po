@@ -9347,6 +9347,15 @@ msgstr ""
 msgid "Insert the Description"
 msgstr "Введите описание"
 
+#: ../DataBase/mysql-5.x/UPDATE-a2billing-nixonch.sql:917
+msgid ""
+"Customer portal URL used in emails and after activation. An HTTP URL disables OIDC "
+"even when enabled = 1 in the [oidc] section of /etc/a2billing.conf. Use HTTPS for OIDC."
+msgstr ""
+"Адрес клиентского кабинета используется в письмах и после активации. При HTTP-адресе "
+"OIDC отключён, даже если в секции [oidc] файла /etc/a2billing.conf указано enabled = 1. "
+"Для OIDC укажите HTTPS-адрес."
+
 #: ../DataBase/mysql-5.x/UPDATE-a2billing-nixonch.sql:861
 msgid "Skip email confirmation"
 msgstr "Пропускать подтверждение почты"

@@ -47,6 +47,15 @@ msgstr "УВІЙТИ"
 msgid "You must enter an user and a password!"
 msgstr "Введіть логін і пароль!"
 
+#: ../DataBase/mysql-5.x/UPDATE-a2billing-nixonch.sql:917
+msgid ""
+"Customer portal URL used in emails and after activation. An HTTP URL disables OIDC "
+"even when enabled = 1 in the [oidc] section of /etc/a2billing.conf. Use HTTPS for OIDC."
+msgstr ""
+"Адреса клієнтського кабінету використовується в листах і після активації. Якщо вказано "
+"HTTP-адресу, OIDC вимкнено, навіть якщо в секції [oidc] файлу /etc/a2billing.conf "
+"задано enabled = 1. Для OIDC вкажіть HTTPS-адресу."
+
 #: ../DataBase/mysql-5.x/UPDATE-a2billing-nixonch.sql:861
 msgid "Skip email confirmation"
 msgstr "Пропускати підтвердження пошти"

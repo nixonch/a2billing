@@ -54,7 +54,7 @@ class CustomerOidc
         $available = $this->providers();
         if (!is_string($name) || !isset($available[$name])) throw new RuntimeException('Provider is not configured');
         $redirect = $this->config['oidc']['redirect_uri'];
-        if (strpos($redirect, 'https://') !== 0) throw new RuntimeException('OIDC requires HTTPS');
+        if (stripos($redirect, 'https://') !== 0) throw new RuntimeException('OIDC requires HTTPS');
         $endpoints = array(
             'google' => array('https://accounts.google.com/o/oauth2/v2/auth', 'https://oauth2.googleapis.com/token', 'https://www.googleapis.com/oauth2/v3/certs'),
             'apple' => array('https://appleid.apple.com/auth/authorize', 'https://appleid.apple.com/auth/token', 'https://appleid.apple.com/auth/keys'),

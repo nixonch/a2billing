@@ -32,7 +32,7 @@
 **/
 
 
-include ("./lib/customer.defines.php");
+include ("lib/customer.defines.php");
 include ("./lib/customer.module.access.php");
 include ("./lib/Form/Class.FormHandler.inc.php");
 require_once __DIR__ . '/lib/customer.oidc.php';
