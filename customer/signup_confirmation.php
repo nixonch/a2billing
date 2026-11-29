@@ -303,10 +303,13 @@ if ($dealer_signup_popup) echo '<div class="msg_success signup-confirmation" rol
                 }
                 window.addEventListener('message', function (event) {
                     var card = document.querySelector('.customer-card-frame');
-                    if (!card || event.source !== card.contentWindow || event.origin !== origin
-                        || event.data?.action !== 'customerCardHeight' || !Number.isSafeInteger(event.data.height) || event.data.height <= 0) return;
-                    card.height = event.data.height;
-                    fitSignupConfirmation();
+                    if (!card || event.source !== card.contentWindow || event.origin !== origin) return;
+                    if (event.data?.action === 'closeAlert') {
+                        document.getElementById('signup-result-close')?.click();
+                    } else if (event.data?.action === 'customerCardHeight' && Number.isSafeInteger(event.data.height) && event.data.height > 0) {
+                        card.height = event.data.height;
+                        fitSignupConfirmation();
+                    }
                 });
                 window.addEventListener('resize', fitSignupConfirmation);
             }());
@@ -327,7 +330,7 @@ if ($dealer_signup_popup) echo '<div class="msg_success signup-confirmation" rol
 <script type="text/javascript">
 (function () {
     var button = document.getElementById('signup-result-close');
-    button.onclick = function () { window.parent.postMessage({action:'closeAlert'}, '*'); };
+    button.onclick = function () { window.parent.postMessage({action:'closeAlert'}, location.origin); };
     button.focus();
     window.parent.postMessage({action:'popupResult',payload:{type:'refreshInside'}}, '*');
 }());

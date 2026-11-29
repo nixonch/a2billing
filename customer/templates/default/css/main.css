@@ -1724,6 +1724,9 @@ input:focus{
     background: transparent;
     color: #444;
 }
+.signup-confirmation > blockquote {
+    margin-inline: 0;
+}
 .signup-confirmation .customer-card-frame {
     display: block;
     width: 100%;

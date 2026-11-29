@@ -21,6 +21,12 @@
     </script>
     {else}
     <script>
+        window.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' || event.key === 'Esc') {
+                event.preventDefault();
+                window.parent.postMessage({ action: 'closeAlert' }, window.location.origin);
+            }
+        });
         new ResizeObserver(function () {
             var height = Math.ceil(document.documentElement.getBoundingClientRect().height);
             window.parent.postMessage({ action: 'customerCardHeight', height: height }, window.location.origin);
