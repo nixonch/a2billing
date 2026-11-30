@@ -106,6 +106,7 @@ try {
     if (has_rights(ACX_ACCESS) || !SIGNUPENABLE) throw new RuntimeException('Use account settings to link this identity');
     $identity['open_id'] = CustomerOidc::random();
     CustomerForms::openForm();
+    $_SESSION['ui_language'] = LANGUAGE;
     $_SESSION['oidc_pending'] = $identity;
     CustomerForms::submit(CustomerForms::$portal . 'index', array('form_session' => CustomerForms::$handle, 'signup' => $identity['open_id']));
 } catch (Exception $error) {

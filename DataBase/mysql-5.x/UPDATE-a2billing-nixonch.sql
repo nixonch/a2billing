@@ -1302,7 +1302,6 @@ INSERT IGNORE INTO cc_templatemail (`id_language`, `mailtype`, `fromemail`, `fro
 ('ru', 'fax_success', 'fax_robot@my.domain', 'Fax Robot', 'Факс от $cid_number$', 'Получен факс из $count$ страниц/ы от $cid_number$ $cid_name$, на номер $dest_exten$.\r\n Время получения $datetime$.\r\nФакс в формате $format$ прикреплен к этому письму как обычный файл.\r\n\r\nВы так же можете загрузить копию этого факса с вашей персональной страницы <a href="$urlcustomerinterface$/fax-history">кликнув на эту ссылку</a>.\r\n\r\nСпасибо за Ваш интерес к сервису <a href="http://www.my.domain/">TEAM.LTD</a> !', NULL),
 ('ru', 'fax_failed', 'fax_robot@my.domain', 'Fax Robot', 'Попытка получения факса от $cid_number$', 'Факс от $cid_number$ $cid_name$ для $dest_exten$ не был получен по причине: $fax_result$.\r\n\r\nВы можете загружать копии полученных факсов с вашей персональной страницы <a href="$urlcustomerinterface$/fax-history">кликнув на эту ссылку</a>.\r\nНастроить получение факсов можно в разделе МОЯ АТС => ФАКС МАШИНА.\r\n\r\nСпасибо за Ваш интерес к сервису <a href="http://www.my.domain/">TEAM.LTD</a> !', NULL),
 ('ru', 'signup', 'info@my.domain', 'No Reply', 'АКТИВАЦИЯ УЧЁТНОЙ ЗАПИСИ', 'Спасибо за регистрацию в сервисе TEAM.LTD\r\n\r\nЧтобы активировать Вашу учётную запись кликните по ссылке:\r\n<a href="$urlcustomerinterface$/activate.php?key=$loginkey$">$urlcustomerinterface$/activate.php?key=$loginkey$</a>\r\n\r\nЧтобы начать пользоваться сервисами пополните после активации балланс Вашего аккаунта с помощью кредитной карты, систем PayPal или WebMoney со <a href="https://customer.my.domain/checkout_payment.php?ui_language=russian">страницы управления</a> Вашим аккаунтом.\r\n\r\n--\r\nС уважением.\r\nКоманда <a href="http://www.my.domain/">TEAM.LTD</a>', NULL),
-('ru', 'signupconfirmed', 'info@my.domain', 'No Reply', 'ПОДТВЕРЖДЕНИЕ РЕГИСТРАЦИИ', 'Благодарим за регистрацию!\r\n\r\nНачинайте экономить на связи уже сейчас и упрощайте свою жизнь с помощью нашего сервиса. Ведь теперь, Вы сам себе оператор!\r\n\r\nИнформация для доступа к управлению <u>Вашей учётной записью</u>:\r\nНомер учётной записи: $cardnumber$\r\nЛогин для входа: $login$\r\nПароль: $password$\r\nСсылка для входа: <a href="$urlcustomerinterface$/?ui_language=russian">$urlcustomerinterface$</a>\r\n\r\nРекомендуется удалить данное письмо после прочтения.\r\n\r\n--\r\nСпасибо за ваш интерес к сервису <a href="http://www.my.domain/">TEAM.LTD</a> !', NULL),
 ('ru', 'did_paid', 'info@my.domain', 'TEAM.LTD', 'DID уведомление - ($did$)', '\r\nОСТАТОК НА БАЛАНСЕ ПОСЛЕ ОПЛАТЫ: $balance_remaining$ $base_currency$\r\n\r\nАвтоматически списано $did_cost$ $base_currency$ с Вашего счёта чтобы оплатить ежемесячный взнос за Ваш DID номер ($did$).\r\n\r\nЕжемесячный взнос за DID номер : $did_cost$ $base_currency$\r\n\r\n--\r\n<a href="http://www.my.domain/">TEAM.LTD</a>', NULL),
 ('ru', 'did_unpaid', 'info@my.domain', 'TEAM.LTD', 'DID уведомление - ($did$)', '\r\nОСТАТОК НА БАЛАНСЕ: $balance_remaining$ $base_currency$\r\n\r\nУ Вас не хватает средств чтобы оплатить Ваш DID номер ($did$), ежемесячный платёж составляет: $did_cost$ $base_currency$\r\n\r\nПроизведено резервирование номера на дополнительные $days_remaining$ дней чтобы Вы могли оплатить выставленный счёт (REF: $invoice_ref$). После истечения этого срока DID номер станет свободен для заказа в обычном порядке.\r\n\r\n--\r\n<a href="http://www.my.domain/">TEAM.LTD</a>', NULL),
 ('ru', 'did_released', 'info@my.domain', 'TEAM.LTD', 'DID уведомление - ($did$)', '\r\nУ Вас не хватило средств чтобы оплатить Ваш DID номер ($did$), ежемесячный платёж составлял: $did_cost$ $base_currency$\r\n\r\nDID номер $did$ был автоматически отключен и переведен в свободную продажу!\r\nВы можете заказать его вновь в обычном порядке.\r\n\r\n--\r\n<a href="http://www.my.domain/">TEAM.LTD</a>', NULL);
@@ -1313,6 +1312,78 @@ INSERT IGNORE INTO cc_templatemail (`id_language`, `mailtype`, `fromemail`, `fro
 ('ru', 'forgetpassword', 'info@my.domain', 'No Reply', 'Информация для входа', '<font face="Verdana">Это напоминание о персональной информации было отправлено\r\nавтоматически в ответ на Ваш запрос со страницы входа.\r\nРекомендуем хранить данное письмо в надёжном месте.\r\n\r\n<u>Информация для доступа к управлению Вашей учётной записью</u>:\r\n<i>Номер учётной записи</i>: $cardnumber$\r\n\r\n<i>Ссылка для входа</i>: <a href="$customerinterface$">$customerinterface$</a>\r\n<i>Логин</i>: $login$\r\n<i>Пароль</i>: $password$\r\n<form name="form1" method="post" action="$customerinterface$userinfo.php"><input type="hidden" name="done" value="submit_log"><input type="hidden" name="pr_login" value="$login$"><input type="hidden" name="pr_password" value="$password$"><input name="" type="submit" value="ВОЙТИ"/></form>\r\n\r\n--\r\nСпасибо за ваш интерес к сервису <a href="http://www.my.domain/">TEAM.LTD</a> !</font>', NULL);
 INSERT IGNORE INTO cc_templatemail (`id_language`, `mailtype`, `fromemail`, `fromname`, `subject`, `messagetext`, `messagehtml`) VALUES
 ('en', 'smserror', 'info@my.domain', 'No Reply', 'SMS NOT SENT', '<font face="Verdana">SMS to $phoneto$ have not been sent.\r\n\r\n<b>ERROR DETAILS</b>\r\n\r\n$errors$\r\n\r\n--\r\nKind regards, Robot of <a href="http://www.my.domain/">TEAM.LTD</a></font>', NULL);
+INSERT IGNORE INTO cc_templatemail (`id_language`, `mailtype`, `fromemail`, `fromname`, `subject`, `messagetext`, `messagehtml`) VALUES
+('ru', 'signupconfirmed', 'info@my.domain', 'No Reply', 'ПОДТВЕРЖДЕНИЕ РЕГИСТРАЦИИ', 'Благодарим за регистрацию!\r\n\r\nНачинайте экономить на связи уже сейчас и упрощайте свою жизнь с помощью нашего сервиса. Ведь теперь, Вы сам себе оператор!\r\n\r\nИнформация для доступа к управлению <u>Вашей учётной записью</u>:\r\nНомер учётной записи: $cardnumber$\r\nЛогин для входа: $login$\r\nПароль: $password$\r\nСсылка для входа: <a href="$urlcustomerinterface$/?ui_language=russian">$urlcustomerinterface$</a>\r\n\r\nРекомендуется удалить данное письмо после прочтения.\r\n\r\n--\r\nСпасибо за ваш интерес к сервису <a href="http://www.my.domain/">TEAM.LTD</a> !\r\n\r\n<p class="fastsignin-expiry" style="margin-bottom:0">Быстрый вход доступен в течение 15 минут после отправки этого письма. Ссылку можно использовать только один раз.</p><a href="$fastsignin$" style="display:inline-block;padding:10px 24px;background-color:#1059FF;color:#FFFFFF;text-decoration:none;border-radius:4px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">LOGIN</a>\r\n\r\n', NULL);
+INSERT IGNORE INTO cc_templatemail (`id_language`, `mailtype`, `fromemail`, `fromname`, `subject`, `messagetext`, `messagehtml`) VALUES
+('en', 'signup', 'info@mydomainname.com', 'COMPANY NAME', 'SIGNUP CONFIRMATION', '\nThank you for registering with us\n\nPlease click on below link to activate your account.\n\n$urlcustomerinterface$/activate.php?key=$loginkey$\n\nPlease make sure you active your account by making payment to us either by\ncredit card, wire transfer, money order, cheque, and western union money\ntransfer, money Gram, and Pay pal.\n\n\nKind regards,\nCall Labs\n', ''),
+('en', 'signupconfirmed', 'info@mydomainname.com', 'COMPANY NAME', 'SIGNUP CONFIRMATION', 'Thank you for registering with us\n\nPlease make sure you active your account by making payment to us either by\ncredit card, wire transfer, money order, cheque, and western union money\ntransfer, money Gram, and Pay pal.\n\nYour account is $cardnumber$\n\nYour password is $password$\n\nTo go to your account :\nhttp://mydomainname.com/customer/\n\nKind regards,\nCall Labs\n\r\n\r\n<p class="fastsignin-expiry" style="margin-bottom:0">Fast sign in is available for 15 minutes after this email was sent. The link can only be used once.</p><a href="$fastsignin$" style="display:inline-block;padding:10px 24px;background-color:#1059FF;color:#FFFFFF;text-decoration:none;border-radius:4px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">LOGIN</a>\r\n\r\n', '');
+
+-- Preserve the sender previously used by the English fallback for each new German template.
+INSERT IGNORE INTO cc_templatemail (`id_language`, `mailtype`, `fromemail`, `fromname`, `subject`, `messagetext`, `messagehtml`)
+SELECT 'de', mailtype, fromemail, fromname, 'E-Mail-Adresse bestätigen',
+    'Vielen Dank für Ihre Registrierung. Bitte bestätigen Sie Ihre E-Mail-Adresse, um die Registrierung abzuschließen.\r\n\r\n<a href="$urlcustomerinterface$/activate.php?key=$loginkey$">E-Mail-Adresse bestätigen</a>', NULL
+FROM cc_templatemail WHERE id_language = 'en' AND mailtype = 'signup';
+INSERT IGNORE INTO cc_templatemail (`id_language`, `mailtype`, `fromemail`, `fromname`, `subject`, `messagetext`, `messagehtml`)
+SELECT 'de', mailtype, fromemail, fromname, 'Registrierungsbestätigung',
+    CONCAT('Ihr Konto wurde erstellt.\r\n\r\nKontonummer: $cardnumber$\r\nBenutzername: $login$',
+        IF(LOCATE('$password$', messagetext) > 0 OR LOCATE('$password$', subject) > 0,
+            '\r\nPasswort: $password$', ''),
+        '\r\n\r\n<p class="fastsignin-expiry" style="margin-bottom:0">Die Schnellanmeldung ist nach dem Versand dieser E-Mail 15 Minuten lang gültig. Der Link kann nur einmal verwendet werden.</p><a href="$fastsignin$" style="display:inline-block;padding:10px 24px;background-color:#1059FF;color:#FFFFFF;text-decoration:none;border-radius:4px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">LOGIN</a>\r\n\r\n'), NULL
+FROM cc_templatemail WHERE id_language = 'en' AND mailtype = 'signupconfirmed';
+
+-- Use the configured portal in the original English activation link.
+UPDATE cc_templatemail
+SET messagetext = REPLACE(messagetext, 'http://customer.mydomainname.com/activate.php?key=$loginkey$',
+    '$urlcustomerinterface$/activate.php?key=$loginkey$')
+WHERE mailtype = 'signup' AND id_language = 'en';
+
+-- Place the sign-in block at the old login form, or at the end of the email.
+SET @a2b_fastsignin_button = '<a href="$fastsignin$" style="display:inline-block;padding:10px 24px;background-color:#1059FF;color:#FFFFFF;text-decoration:none;border-radius:4px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">LOGIN</a>';
+UPDATE cc_templatemail
+SET messagetext = REPLACE(
+    CASE WHEN LOCATE('<form', LOWER(messagetext)) > 0
+        AND LOCATE('</form>', LOWER(messagetext), LOCATE('<form', LOWER(messagetext))) > 0
+        AND LOCATE('submit_log', SUBSTRING_INDEX(SUBSTRING(LOWER(messagetext),
+            LOCATE('<form', LOWER(messagetext))), '</form>', 1)) > 0
+    THEN CONCAT(LEFT(messagetext, LOCATE('<form', LOWER(messagetext)) - 1), '$fastsignin$',
+        SUBSTRING(messagetext, LOCATE('</form>', LOWER(messagetext), LOCATE('<form', LOWER(messagetext))) + 7))
+    ELSE CONCAT(COALESCE(messagetext, ''), '\r\n\r\n$fastsignin$\r\n\r\n')
+    END,
+    '$fastsignin$', CONCAT('<p class="fastsignin-expiry" style="margin-bottom:0">', CASE id_language
+        WHEN 'ru' THEN 'Быстрый вход доступен в течение 15 минут после отправки этого письма. Ссылку можно использовать только один раз.'
+        WHEN 'uk' THEN 'Швидкий вхід доступний протягом 15 хвилин після надсилання цього листа. Посилання можна використати лише один раз.'
+        WHEN 'de' THEN 'Die Schnellanmeldung ist nach dem Versand dieser E-Mail 15 Minuten lang gültig. Der Link kann nur einmal verwendet werden.'
+        ELSE 'Fast sign in is available for 15 minutes after this email was sent. The link can only be used once.'
+    END, '</p>', @a2b_fastsignin_button))
+WHERE mailtype = 'signupconfirmed' AND LOCATE('$fastsignin$', COALESCE(messagetext, '')) = 0;
+
+-- Recovery emails must not contain the existing password or a full sign-in link.
+SET @a2b_passwordreset_button = '<a href="$passwordreset$" style="display:inline-block;padding:10px 24px;background-color:#1059FF;color:#FFFFFF;text-decoration:none;border-radius:4px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">$buttonlabel$</a>';
+UPDATE cc_templatemail
+SET subject = CASE id_language
+        WHEN 'ru' THEN 'Восстановление пароля'
+        WHEN 'uk' THEN 'Відновлення пароля'
+        WHEN 'de' THEN 'Passwort zurücksetzen'
+        ELSE 'Password reset'
+    END,
+    messagetext = CONCAT(CASE id_language
+        WHEN 'ru' THEN 'Вы запросили восстановление пароля для своей учётной записи.\r\n\r\nНажмите кнопку ниже, чтобы задать новый пароль. Ссылка действительна 15 минут после отправки письма и может быть использована только один раз.'
+        WHEN 'uk' THEN 'Ви надіслали запит на відновлення пароля для свого облікового запису.\r\n\r\nНатисніть кнопку нижче, щоб задати новий пароль. Посилання дійсне протягом 15 хвилин після надсилання листа і може бути використане лише один раз.'
+        WHEN 'de' THEN 'Sie haben das Zurücksetzen Ihres Passworts angefordert.\r\n\r\nKlicken Sie auf die Schaltfläche unten, um ein neues Passwort festzulegen. Der Link ist nach dem Versand dieser E-Mail 15 Minuten lang gültig und kann nur einmal verwendet werden.'
+        ELSE 'You requested a password reset for your account.\r\n\r\nClick the button below to set a new password. The link is valid for 15 minutes after this email was sent and can only be used once.'
+    END, '\r\n',
+    REPLACE(@a2b_passwordreset_button, '$buttonlabel$', CASE id_language
+        WHEN 'ru' THEN 'ИЗМЕНИТЬ ПАРОЛЬ'
+        WHEN 'uk' THEN 'ЗМІНИТИ ПАРОЛЬ'
+        WHEN 'de' THEN 'PASSWORT ÄNDERN'
+        ELSE 'CHANGE PASSWORD'
+    END), '\r\n\r\n', CASE id_language
+        WHEN 'ru' THEN 'Если вы не запрашивали восстановление пароля, проигнорируйте это письмо. Ваш текущий пароль продолжает действовать до сохранения нового.'
+        WHEN 'uk' THEN 'Якщо ви не надсилали запит на відновлення пароля, проігноруйте цей лист. Ваш поточний пароль залишається чинним до збереження нового.'
+        WHEN 'de' THEN 'Wenn Sie diese Anfrage nicht gestellt haben, ignorieren Sie diese E-Mail. Ihr bisheriges Passwort bleibt gültig, bis Sie ein neues speichern.'
+        ELSE 'If you did not request a password reset, ignore this email. Your current password remains valid until a new one is saved.'
+    END)
+WHERE mailtype = 'forgetpassword' AND LOCATE('$passwordreset$', messagetext) = 0;
 
 CREATE TABLE IF NOT EXISTS `cc_trunk_credit` (
   `trunk_id` int(11) NOT NULL,
@@ -1464,61 +1535,6 @@ CREATE TABLE IF NOT EXISTS cc_card_identity (
     UNIQUE KEY identity (provider, issuer, subject),
     UNIQUE KEY customer_provider (card_id, provider)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_bin;
-
--- Place the sign-in block at the old login form, or at the end of the email.
-SET @a2b_fastsignin_button = '<a href="$fastsignin$" style="display:inline-block;padding:10px 24px;background-color:#1059FF;color:#FFFFFF;text-decoration:none;border-radius:4px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">LOGIN</a>';
-UPDATE cc_templatemail
-SET messagetext = REPLACE(
-    CASE WHEN LOCATE('<form', LOWER(messagetext)) > 0
-        AND LOCATE('</form>', LOWER(messagetext), LOCATE('<form', LOWER(messagetext))) > 0
-        AND LOCATE('submit_log', SUBSTRING_INDEX(SUBSTRING(LOWER(messagetext),
-            LOCATE('<form', LOWER(messagetext))), '</form>', 1)) > 0
-    THEN CONCAT(LEFT(messagetext, LOCATE('<form', LOWER(messagetext)) - 1), '$fastsignin$',
-        TRIM(LEADING '\n' FROM TRIM(LEADING '\r\n' FROM
-            SUBSTRING(messagetext, LOCATE('</form>', LOWER(messagetext), LOCATE('<form', LOWER(messagetext))) + 7))))
-    ELSE CONCAT(messagetext, '\r\n\r\n$fastsignin$')
-    END,
-    '$fastsignin$', CONCAT('<p class="fastsignin-expiry" style="margin-bottom:0">', CASE id_language
-        WHEN 'ru' THEN 'Быстрый вход доступен в течение 15 минут после отправки этого письма. Ссылку можно использовать только один раз.'
-        WHEN 'uk' THEN 'Швидкий вхід доступний протягом 15 хвилин після надсилання цього листа. Посилання можна використати лише один раз.'
-        WHEN 'de' THEN 'Die Schnellanmeldung ist nach dem Versand dieser E-Mail 15 Minuten lang gültig. Der Link kann nur einmal verwendet werden.'
-        ELSE 'Fast sign in is available for 15 minutes after this email was sent. The link can only be used once.'
-    END, '</p>', @a2b_fastsignin_button, '\r\n\r\n'))
-WHERE mailtype = 'signupconfirmed' AND LOCATE('$fastsignin$', messagetext) = 0;
-
--- Recovery emails must not contain the existing password or a full sign-in link.
-SET @a2b_passwordreset_button = '<a href="$passwordreset$" style="display:inline-block;padding:10px 24px;background-color:#1059FF;color:#FFFFFF;text-decoration:none;border-radius:4px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">$buttonlabel$</a>';
-UPDATE cc_templatemail
-SET subject = CASE id_language
-        WHEN 'ru' THEN 'Восстановление пароля'
-        WHEN 'uk' THEN 'Відновлення пароля'
-        WHEN 'de' THEN 'Passwort zurücksetzen'
-        ELSE 'Password reset'
-    END,
-    messagetext = CONCAT(CASE id_language
-        WHEN 'ru' THEN 'Вы запросили восстановление пароля для своей учётной записи.\r\n\r\nНажмите кнопку ниже, чтобы задать новый пароль. Ссылка действительна 15 минут после отправки письма и может быть использована только один раз.'
-        WHEN 'uk' THEN 'Ви надіслали запит на відновлення пароля для свого облікового запису.\r\n\r\nНатисніть кнопку нижче, щоб задати новий пароль. Посилання дійсне протягом 15 хвилин після надсилання листа і може бути використане лише один раз.'
-        WHEN 'de' THEN 'Sie haben das Zurücksetzen Ihres Passworts angefordert.\r\n\r\nKlicken Sie auf die Schaltfläche unten, um ein neues Passwort festzulegen. Der Link ist nach dem Versand dieser E-Mail 15 Minuten lang gültig und kann nur einmal verwendet werden.'
-        ELSE 'You requested a password reset for your account.\r\n\r\nClick the button below to set a new password. The link is valid for 15 minutes after this email was sent and can only be used once.'
-    END, '\r\n',
-    REPLACE(@a2b_passwordreset_button, '$buttonlabel$', CASE id_language
-        WHEN 'ru' THEN 'ИЗМЕНИТЬ ПАРОЛЬ'
-        WHEN 'uk' THEN 'ЗМІНИТИ ПАРОЛЬ'
-        WHEN 'de' THEN 'PASSWORT ÄNDERN'
-        ELSE 'CHANGE PASSWORD'
-    END), '\r\n\r\n', CASE id_language
-        WHEN 'ru' THEN 'Если вы не запрашивали восстановление пароля, проигнорируйте это письмо. Ваш текущий пароль продолжает действовать до сохранения нового.'
-        WHEN 'uk' THEN 'Якщо ви не надсилали запит на відновлення пароля, проігноруйте цей лист. Ваш поточний пароль залишається чинним до збереження нового.'
-        WHEN 'de' THEN 'Wenn Sie diese Anfrage nicht gestellt haben, ignorieren Sie diese E-Mail. Ihr bisheriges Passwort bleibt gültig, bis Sie ein neues speichern.'
-        ELSE 'If you did not request a password reset, ignore this email. Your current password remains valid until a new one is saved.'
-    END)
-WHERE mailtype = 'forgetpassword' AND LOCATE('$passwordreset$', messagetext) = 0;
-
--- Use the configured portal in the original English activation link.
-UPDATE cc_templatemail
-SET messagetext = REPLACE(messagetext, 'http://customer.mydomainname.com/activate.php?key=$loginkey$',
-    '$urlcustomerinterface$/activate.php?key=$loginkey$')
-WHERE mailtype = 'signup' AND id_language = 'en';
 
 -- Align the archive with the upgraded card table, allowing legacy zero timestamps.
 DROP PROCEDURE IF EXISTS a2b_upgrade_card_archive;

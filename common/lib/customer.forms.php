@@ -156,6 +156,18 @@ class CustomerForms
             http_response_code(204);
             exit;
         }
+        $emailNavigation = $script === 'activate.php'
+            || ($script === 'fastsignin.php' && isset($_GET['reset']) && $_GET['reset'] === '1')
+            || ($script === 'index.php' && (isset($_GET['activation_view']) || isset($_POST['activation_view'])
+                || isset($_POST['reset_grant'])));
+        // Check before consuming a mail link or opening its result. Origin: null alone also occurs on fetches.
+        if ($emailNavigation) {
+            $mode = isset($_SERVER['HTTP_SEC_FETCH_MODE']) ? $_SERVER['HTTP_SEC_FETCH_MODE'] : null;
+            $dest = isset($_SERVER['HTTP_SEC_FETCH_DEST']) ? $_SERVER['HTTP_SEC_FETCH_DEST'] : null;
+            if ((strpos(self::$portalOrigin, 'https://') === 0 && ($mode === null || $dest === null))
+                || ($mode !== null && $mode !== 'navigate')
+                || ($dest !== null && !in_array($dest, array('document', 'iframe'), true))) self::deny();
+        }
         if ($header || $post) {
             if ($origin !== 'null' || ($header && $post)
                 || ($header && (!$formApi || !in_array($method, array('GET', 'POST'), true)))

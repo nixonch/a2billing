@@ -319,9 +319,13 @@ A2BILLING INSTALLATION GUIDE
         different address, change signup.urlcustomerinterface in the administration interface.
         The portal serves the sign-in, signup and recovery forms at signup.urlcustomerinterface.
         A Content Security Policy sandbox gives the form document an opaque origin. Scripts on
-        the surrounding page cannot read its fields. Browser password managers may disable
+        the surrounding page cannot read its fields through the DOM. Browser password managers may disable
         saving and autofill inside the sandbox. Self-registration and password recovery have independent
         switches, signup.enable_signup and signup.enable_forgot_password. Both default to off.
+        On HTTPS, activation and password reset links require Sec-Fetch-Mode and Sec-Fetch-Dest
+        to identify a document or iframe navigation. On HTTP, both flows also work when the browser
+        omits these headers. In that case, a script on the surrounding portal page may read the
+        response containing the account login and password or the password reset grant.
         On HTTPS, dealer card printing uses a sandboxed iframe and requires the browser's Fetch
         Metadata headers for iframe navigation. On HTTP, scripts on the portal can read the print
         frame. HTTP printouts include the customer's password only when webcustomerui.google_ga4_id
