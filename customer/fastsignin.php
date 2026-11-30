@@ -17,9 +17,8 @@ if ($reset && empty($A2B->config['signup']['enable_forgot_password'])) CustomerF
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (empty($_SESSION['email_login_csrf'])) $_SESSION['email_login_csrf'] = bin2hex(a2b_random_bytes(32));
     if ($reset && isset($_GET['reset_view']) && is_string($_GET['reset_view'])) {
-        // Redeem the view only by a native POST from this sandbox, under its own form session.
-        CustomerForms::submit('fastsignin?reset=1', array('reset_view' => $_GET['reset_view'],
-            'form_session' => CustomerForms::$handle, 'csrf' => $_SESSION['email_login_csrf']));
+        header('Location: ' . CustomerForms::$portal . 'index?' . http_build_query(array('form' => 1) + CustomerForms::indexQuery($_GET)), true, 303);
+        exit;
     }
     header('Content-Type: text/html; charset=UTF-8');
     // The email contains only an ordinary link. Submit its fragment from our own
@@ -44,7 +43,7 @@ try {
         throw new RuntimeException('Invalid form token');
     }
     if ($reset) {
-        $grant = isset($_POST['reset_view']) ? CustomerForms::takeEmailResult('reset_grant', $_POST['reset_view'])
+        $grant = isset($_POST['reset_view']) ? CustomerForms::takeIndexView('reset_view', $_POST['reset_view'])
             : CustomerEmailLogin::beginReset(DbConnect(), isset($_POST['token']) ? $_POST['token'] : null);
         if ($grant) {
             $indexInput = array('action' => 'password_reset_open', 'reset_grant' => $grant,
@@ -68,8 +67,7 @@ if (!$reset) {
     exit;
 }
 if (!isset($_POST['reset_view'])) {
-    $view = CustomerForms::holdEmailResult('reset_grant', isset($indexInput['reset_grant']) ? $indexInput['reset_grant'] : false);
-    header('Location: ' . CustomerForms::$portal . 'index?reset_view=' . $view, true, 303);
+    header('Location: ' . CustomerForms::indexViewUrl('reset_view', isset($indexInput['reset_grant']) ? $indexInput['reset_grant'] : false), true, 303);
     exit;
 }
 // Render the result in this response; another tab must not inherit its state.

@@ -44,8 +44,7 @@ function showActivationResult($message, $card = null) {
 		$result['login'] = $card['useralias'];
 		$result['password'] = $card['uipass'];
 	}
-	$view = CustomerForms::holdEmailResult('signup_activation', $result);
-	header('Location: ' . CustomerForms::$portal . 'index?activation_view=' . $view, true, 303);
+	header('Location: ' . CustomerForms::indexViewUrl('activation_view', $result), true, 303);
 	exit;
 }
 

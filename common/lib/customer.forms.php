@@ -2,6 +2,8 @@
 
 class CustomerForms
 {
+    const INDEX_VIEWS = array('reset_view' => 'reset_grant', 'activation_view' => 'signup_activation', 'signup_view' => 'signup_profile');
+
     public static $portal;
     public static $portalOrigin;
     public static $here;
@@ -116,15 +118,34 @@ class CustomerForms
             . " img-src $portal data:; connect-src $portal; form-action $portal; frame-ancestors $portal; base-uri 'none'");
     }
 
-    // The outer page can select an email link result without receiving its contents or the private form handle.
-    public static function holdEmailResult($field, $value)
+    // Only display flags and a browser-bound selector may travel through the outer page.
+    public static function indexQuery($input)
     {
-        self::$documents[self::$handle][$field] = $value;
-        return hash('sha256', self::$handle);
+        $query = array();
+        foreach (array('signup', 'forgot', 'oidc_error', 'email_login_error', 'password_reset_success') as $flag) {
+            if (isset($input[$flag]) && $input[$flag] === '1') $query[$flag] = '1';
+        }
+        foreach (self::INDEX_VIEWS as $name => $field) {
+            if (isset($input[$name]) && is_string($input[$name]) && preg_match('/\A[a-f0-9]{64}\z/', $input[$name])) {
+                $query[$name] = $input[$name];
+                break;
+            }
+        }
+        if (isset($input['error']) && is_numeric($input['error']) && $input['error'] >= 5) $query['forgot'] = '1';
+        if (isset($input['ui_language'])) $query['ui_language'] = LANGUAGE;
+        return $query;
     }
 
-    public static function takeEmailResult($field, $view)
+    public static function indexViewUrl($name, $value, $query = array())
     {
+        self::$documents[self::$handle][self::INDEX_VIEWS[$name]] = $value;
+        $query[$name] = hash('sha256', self::$handle);
+        return self::$portal . 'index?' . http_build_query($query);
+    }
+
+    public static function takeIndexView($name, $view)
+    {
+        $field = self::INDEX_VIEWS[$name];
         foreach (self::$documents as $id => $document) {
             if (isset($document[$field]) && hash('sha256', $id) === $view) {
                 unset(self::$documents[$id][$field]);
@@ -156,12 +177,12 @@ class CustomerForms
             http_response_code(204);
             exit;
         }
-        $emailNavigation = $script === 'activate.php'
+        $privateNavigation = $script === 'activate.php'
             || ($script === 'fastsignin.php' && isset($_GET['reset']) && $_GET['reset'] === '1')
-            || ($script === 'index.php' && (isset($_GET['activation_view']) || isset($_POST['activation_view'])
+            || ($script === 'index.php' && (array_intersect_key(self::INDEX_VIEWS, $_GET + $_POST)
                 || isset($_POST['reset_grant'])));
-        // Check before consuming a mail link or opening its result. Origin: null alone also occurs on fetches.
-        if ($emailNavigation) {
+        // Check before consuming a link or opening private results. Origin: null alone also occurs on fetches.
+        if ($privateNavigation) {
             $mode = isset($_SERVER['HTTP_SEC_FETCH_MODE']) ? $_SERVER['HTTP_SEC_FETCH_MODE'] : null;
             $dest = isset($_SERVER['HTTP_SEC_FETCH_DEST']) ? $_SERVER['HTTP_SEC_FETCH_DEST'] : null;
             if ((strpos(self::$portalOrigin, 'https://') === 0 && ($mode === null || $dest === null))
@@ -197,7 +218,7 @@ class CustomerForms
         return $ticket;
     }
 
-    public static function submit($destination, $fields)
+    public static function submit($destination, $fields, $topLevelUrl = null)
     {
         header('Cache-Control: no-store');
         echo '<!doctype html><meta charset="utf-8"><form method="post" action="'
@@ -205,7 +226,9 @@ class CustomerForms
         foreach ($fields as $name => $value) {
             echo '<input type="hidden" name="' . $name . '" value="' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '">';
         }
-        echo '</form><script>document.forms[0].submit();</script>';
+        echo '</form><script>';
+        if ($topLevelUrl !== null) echo 'if (self === parent) location.replace(' . json_encode($topLevelUrl, JSON_HEX_TAG) . '); else ';
+        echo 'document.forms[0].submit();</script>';
         exit;
     }
 

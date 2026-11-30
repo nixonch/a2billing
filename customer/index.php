@@ -5,43 +5,30 @@ $disable_load_conf = true;
 $email_link_response = defined('CUSTOMER_INPUT');
 if (!$email_link_response) include ("lib/customer.defines.php");
 
+$view = CustomerForms::indexQuery($_GET);
+$portal_index = CustomerForms::$portal . 'index' . ($view ? '?' . http_build_query($view) : '');
+$private_view = array_intersect_key($view, CustomerForms::INDEX_VIEWS);
 if (!CustomerForms::$onForms) {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET' && $_SERVER['REQUEST_METHOD'] !== 'HEAD') CustomerForms::deny();
-    // Never forward arbitrary query parameters or render session credentials in the outer page.
-    $view = array();
-    foreach (array('signup', 'forgot', 'oidc_error', 'email_login_error', 'password_reset_success') as $flag) {
-        if (isset($_GET[$flag]) && $_GET[$flag] === '1') $view[$flag] = '1';
-    }
-    $email_frame = null;
-    foreach (array('reset_view' => 'fastsignin?reset=1&', 'activation_view' => 'index?form=1&') as $name => $route) {
-        if (isset($_GET[$name]) && is_string($_GET[$name]) && preg_match('/\A[a-f0-9]{64}\z/', $_GET[$name])) {
-            $view[$name] = $_GET[$name];
-            $email_frame = $route . $name . '=' . $view[$name];
-            break;
-        }
-    }
-    $email_result = $email_frame !== null || !empty($view['email_login_error']);
-    if ($email_result) {
+    $show_result = $private_view || !empty($view['email_login_error']);
+    if ($show_result) {
         header('Cache-Control: no-store');
         header('Referrer-Policy: no-referrer');
     }
-    if (!empty($_GET['error']) && is_numeric($_GET['error']) && $_GET['error'] >= 5) $view['forgot'] = '1';
-    if (isset($_GET['ui_language'])) $view['ui_language'] = LANGUAGE;
-    $frame_route = 'index' . ($view ? '?' . http_build_query($view) : '');
     if (CustomerForms::$here !== CustomerForms::$portalOrigin) {
-        header('Location: ' . CustomerForms::$portal . $frame_route, true, 303);
+        header('Location: ' . $portal_index, true, 303);
         exit;
     }
     include ("lib/customer.module.access.php");
-    if (has_rights(ACX_ACCESS) && !$email_result && empty($view['oidc_error']) && empty($view['password_reset_success'])) {
+    if (has_rights(ACX_ACCESS) && !$show_result && empty($view['oidc_error']) && empty($view['password_reset_success'])) {
         header('Location: userinfo', true, 303);
         exit;
     }
     include ("lib/customer.smarty.php");
     CustomerForms::browserBinding(true);
-    $frame_route = $email_frame ?: 'index?' . http_build_query(array('form' => 1) + $view);
-    $smarty->assign('forms_frame', CustomerForms::$portal . $frame_route);
-    $smarty->assign('restore_index_url', $email_frame !== null);
+    $smarty->assign('forms_frame', CustomerForms::$portal . 'index?' . http_build_query(array('form' => 1) + $view));
+    $smarty->assign('restore_index_url', (bool)$private_view);
+    $smarty->assign('show_signup', !empty($view['signup']));
     $smarty->assign('email_login_error', !empty($view['email_login_error']));
     $smarty->assign('portal_origin', CustomerForms::$portalOrigin);
     $smarty->assign('CUSTOMER_INTERFACE_URL', CustomerForms::$portal);
@@ -50,8 +37,15 @@ if (!CustomerForms::$onForms) {
     $smarty->display('index.tpl');
     exit;
 }
-if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['activation_view']) && is_string($_GET['activation_view'])) {
-    CustomerForms::submit('index', array('form_session' => CustomerForms::$handle, 'activation_view' => $_GET['activation_view']));
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && $private_view) {
+    $fields = array('form_session' => CustomerForms::$handle) + $private_view;
+    if (isset($private_view['reset_view'])) {
+        if (empty($A2B->config['signup']['enable_forgot_password'])) CustomerForms::deny();
+        $_SESSION['email_login_csrf'] = bin2hex(a2b_random_bytes(32));
+        $fields['csrf'] = $_SESSION['email_login_csrf'];
+        CustomerForms::submit('fastsignin?reset=1', $fields, $portal_index);
+    }
+    CustomerForms::submit('index', $fields, $portal_index);
 }
 getpost_ifset(array ('error', 'password', 'username', 'action'));
 if (empty($A2B->config['signup']['enable_forgot_password']) && isset($action)
@@ -242,6 +236,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($action)
 include_once ("lib/customer.module.access.php");
 include ("lib/customer.smarty.php");
 $smarty->assign('form_session', CustomerForms::$handle);
+$smarty->assign('portal_index', $portal_index);
 $smarty->assign('email_login_error', $email_login_error);
 $smarty->assign('password_reset', $password_reset);
 $smarty->assign('password_reset_error', $password_reset_error);
@@ -265,7 +260,7 @@ try {
 
 // Only a native POST from the sandbox can display the one-time activation result.
 $activation = isset($_POST['form_session'], $_POST['activation_view'])
-    ? CustomerForms::takeEmailResult('signup_activation', $_POST['activation_view']) : false;
+    ? CustomerForms::takeIndexView('activation_view', $_POST['activation_view']) : false;
 $signin_notice = '';
 if ($email_login_error) {
     $signin_notice = gettext('This sign-in link is invalid or has expired. Please use your login and password.');
@@ -291,9 +286,25 @@ if ($signup_confirmed || $signin_notice !== '') {
 }
 
 $signup = a2b_getpost_scalar('signup', $has_signup);
+if (SIGNUPENABLE && isset($_POST['form_session'], $_POST['signup_view'])) {
+    $signup = '1';
+    $profile = CustomerForms::takeIndexView('signup_view', $_POST['signup_view']);
+    if (!empty($profile['email_verified'])) {
+        $signup = $profile['open_id'] = CustomerOidc::random();
+        $_SESSION['oidc_pending'] = $profile;
+    } elseif ($profile) {
+        $_SESSION['signup_prefill'] = $profile;
+    }
+}
 $external_signup = SIGNUPENABLE ? CustomerOidc::pending($A2B->config, $signup, true) : null;
+$signup_prefill = $external_signup;
+if (SIGNUPENABLE && $signup === '1' && isset($_POST['form_session'], $_SESSION['signup_prefill'])) {
+    $signup_prefill = $_SESSION['signup_prefill'];
+    unset($_SESSION['signup_prefill']);
+}
 $smarty->assign('show_signup', SIGNUPENABLE && $signup !== '');
 $smarty->assign('external_signup', $external_signup);
+$smarty->assign('signup_prefill', $signup_prefill);
 if ($external_signup) {
     header('Cache-Control: no-store');
     $smarty->assign('external_signup_csrf', CustomerOidc::csrf());

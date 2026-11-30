@@ -104,11 +104,17 @@ try {
         exit;
     }
     if (has_rights(ACX_ACCESS) || !SIGNUPENABLE) throw new RuntimeException('Use account settings to link this identity');
-    $identity['open_id'] = CustomerOidc::random();
+    $validEmail = a2b_valid_card_email($identity['email']);
+    unset($_SESSION['oidc_pending']);
+    if (!$validEmail && $identity['fullname'] === '') {
+        header('Location: ' . CustomerForms::$portal . 'index?signup=1', true, 303);
+        exit;
+    }
     CustomerForms::openForm();
-    $_SESSION['ui_language'] = LANGUAGE;
-    $_SESSION['oidc_pending'] = $identity;
-    CustomerForms::submit(CustomerForms::$portal . 'index', array('form_session' => CustomerForms::$handle, 'signup' => $identity['open_id']));
+    $profile = $identity['email_verified'] && $validEmail ? $identity
+        : array('fullname' => $identity['fullname'], 'email' => $validEmail ? $identity['email'] : '');
+    header('Location: ' . CustomerForms::indexViewUrl('signup_view', $profile, array('signup' => '1', 'ui_language' => LANGUAGE)), true, 303);
+    exit;
 } catch (Exception $error) {
     // HTTP exceptions can contain credentials and authorization codes.
     error_log('Customer external sign-in failed (' . get_class($error) . ')');

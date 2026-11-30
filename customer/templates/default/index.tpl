@@ -9,13 +9,19 @@
 {if empty($forms_frame) || !empty($restore_index_url) || !empty($email_login_error)}
     <script>
     (function () {
-        var url = new URL({if !empty($external_signup)}"index?signup=1"{elseif !empty($restore_index_url)}"index"{else}location.href{/if}, location.href);
+{if empty($forms_frame)}
+        if (self === parent) {
+            location.replace('{$portal_index|escape:'javascript'}');
+            return;
+        }
+{/if}
+        var url = new URL({if !empty($signup_prefill) || (!empty($show_signup) && !empty($restore_index_url))}"index?signup=1"{elseif !empty($restore_index_url)}"index"{else}location.href{/if}, location.href);
 {if !empty($email_login_error)}
         url.searchParams.delete("email_login_error");
 {/if}
 {if empty($forms_frame)}
         // A reload of the embedded form must stay in the form document.
-        if (self !== parent) url.searchParams.set("form", "1");
+        url.searchParams.set("form", "1");
 {/if}
         if (url.href !== location.href) history.replaceState(null, "", url.href);
     })();
@@ -173,9 +179,9 @@ window.addEventListener('message', function (event) {
 {include file="login_providers.tpl" providers_title=gettext("Sign up with")}
           </div>
           <label for="fullname">{gettext("Full name")}</label>
-          <input class="form-styling" type="text" name="fullname" id="fullname" autocomplete="section-signup name"{if !empty($external_signup)} value="{$external_signup.fullname|default:''|escape:'html'}"{/if}/>
+          <input class="form-styling" type="text" name="fullname" id="fullname" autocomplete="section-signup name"{if !empty($signup_prefill)} value="{$signup_prefill.fullname|default:''|escape:'html'}"{/if}/>
           <label for="r_email">{gettext("E-Mail")}</label>
-          <input class="form-styling" type="email" name="r_email" id="r_email" autocomplete="section-signup email"{if !empty($external_signup)} value="{$external_signup.email|default:''|escape:'html'}" readonly{/if}/>
+          <input class="form-styling" type="email" name="r_email" id="r_email" autocomplete="section-signup email"{if !empty($signup_prefill)} value="{$signup_prefill.email|default:''|escape:'html'}"{/if}{if !empty($external_signup)} readonly{/if}/>
           <label for="pr_country">{gettext("COUNTRY")}</label>
           <div class="select-styling">
 {a2b_countries}
