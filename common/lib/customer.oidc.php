@@ -177,8 +177,9 @@ class CustomerOidc
             }
         }
         $signingKeys = \Firebase\JWT\JWK::parseKeySet($keys);
-        // php-jwt 5 supports PHP 5.6; version 6 changed the decode API to Key objects.
-        $claims = (array)(class_exists('Firebase\\JWT\\Key') ?
+        // php-jwt 5.5.1 returns OpenSSL keys without algorithm metadata.
+        $firstKey = reset($signingKeys);
+        $claims = (array)($firstKey instanceof \Firebase\JWT\Key ?
             \Firebase\JWT\JWT::decode($token, $signingKeys) :
             \Firebase\JWT\JWT::decode($token, $signingKeys, array('RS256')));
         foreach (array('iss', 'sub', 'aud', 'exp', 'iat', 'nonce') as $required) {
