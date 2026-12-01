@@ -16,6 +16,11 @@ class CustomerOidc
 {
     const PROFILE_URL = 'A2B_entity_card?atmenu=password&form_action=ask-edit&stitle=Personal+Information';
     const PROVIDERS = array('google' => 'Google', 'apple' => 'Apple', 'microsoft' => 'Microsoft');
+
+    // Tenant shared by all personal Microsoft accounts.
+    // https://learn.microsoft.com/en-us/entra/identity-platform/id-token-claims-reference#payload-claims
+    const MICROSOFT_PERSONAL_TENANT_ID = '9188040d-6c67-4c5b-b112-36a304b66dad';
+
     private $config;
     private $http;
 
@@ -229,8 +234,11 @@ class CustomerOidc
             $authoritative = $domain === '@gmail.com' || (isset($claims['hd']) && is_string($claims['hd']) && $claims['hd'] !== '');
         } elseif ($name === 'microsoft') {
             // xms_edov verifies a domain. Only the consumer issuer controls these mailboxes.
-            $authoritative = strcasecmp($claims['tid'], '9188040d-6c67-4c5b-b112-36a304b66dad') === 0
+            $authoritative = strcasecmp($claims['tid'], self::MICROSOFT_PERSONAL_TENANT_ID) === 0
                 && in_array($domain, array('@outlook.com', '@hotmail.com', '@live.com', '@msn.com'), true);
+            if ($authoritative && !array_key_exists($emailVerifiedClaim, $claims) && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $emailVerified = true;
+            }
         } else {
             $authoritative = $name === 'apple';
         }
