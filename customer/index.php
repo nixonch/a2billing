@@ -289,7 +289,7 @@ $signup = a2b_getpost_scalar('signup', $has_signup);
 if (SIGNUPENABLE && isset($_POST['form_session'], $_POST['signup_view'])) {
     $signup = '1';
     $profile = CustomerForms::takeIndexView('signup_view', $_POST['signup_view']);
-    if (!empty($profile['email_verified'])) {
+    if (isset($profile['provider'])) {
         $signup = $profile['open_id'] = CustomerOidc::random();
         $_SESSION['oidc_pending'] = $profile;
     } elseif ($profile) {

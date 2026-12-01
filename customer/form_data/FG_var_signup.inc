@@ -559,7 +559,7 @@ $mycreditlimit		= $A2B->config["signup"]['creditlimit'];
 
 if (!$quicksignup) {
 	$status = 1;
-} elseif ($A2B->config["signup"]['activatedbyuser'] || ($external_signup && $external_identity['email_verified_for_link'])) {
+} elseif ($A2B->config["signup"]['activatedbyuser'] || $microsoft_signup || ($external_signup && $external_identity['email_verified_for_link'])) {
 	$status = $A2B->config["signup"]['activated'] ? 1 : 2;
 } else {
 	$status = 3; // Waiting for email confirmation.
