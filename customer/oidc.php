@@ -110,10 +110,8 @@ try {
         header('Location: ' . CustomerForms::$portal . 'index?signup=1', true, 303);
         exit;
     }
-    $externalSignup = $validEmail && ($identity['email_verified']
-        || ($identity['provider'] === 'microsoft' && !CustomerOidc::cardByEmail($db, $identity)));
     CustomerForms::openForm();
-    $profile = $externalSignup ? $identity
+    $profile = $identity['email_verified'] && $validEmail ? $identity
         : array('fullname' => $identity['fullname'], 'email' => $validEmail ? $identity['email'] : '');
     header('Location: ' . CustomerForms::indexViewUrl('signup_view', $profile, array('signup' => '1', 'ui_language' => LANGUAGE)), true, 303);
     exit;

@@ -154,7 +154,6 @@ if (!$dealer_signup) {
     $_GET = array();
 }
 $external_signup = !has_rights(ACX_ACCESS) && isset($_POST['external']);
-$microsoft_signup = false;
 if ($external_signup) {
     header('Cache-Control: no-store');
     $external_identity = CustomerOidc::pending($A2B->config, $_POST['external']);
@@ -167,8 +166,7 @@ if ($external_signup) {
         }
         sendForgot(7, gettext('External sign-in has expired. Please sign in with the service again.'));
     }
-    $microsoft_signup = $external_identity['provider'] === 'microsoft';
-    if (!$microsoft_signup && empty($external_identity['email_verified'])) {
+    if (empty($external_identity['email_verified'])) {
         sendForgot(7, gettext('The service did not provide a verified email address. Use regular registration or another external account.'));
     }
     $signup_email = $external_identity['email'];
@@ -324,9 +322,7 @@ if ($external_signup) {
             throw new RuntimeException('Pending registration has changed');
         }
         if ($signup_card) {
-            if (!$signup_card['pending_signup'] || empty($external_identity['email_verified'])) {
-                throw new RuntimeException('Use the existing account to link this identity');
-            }
+            if (!$signup_card['pending_signup']) throw new RuntimeException('Use the existing account to link this identity');
             CustomerInput::form($HD_Form, true);
             $saved = $db->Execute('UPDATE cc_card SET firstname=?, lastname=?, country=?, id_timezone=?, email=?, language=?, uipass=?, loginkey=?, oidc_signup=?
                 WHERE id=? AND status=3 AND id_diller=0 AND TRIM(email)=BINARY ? AND loginkey=?
