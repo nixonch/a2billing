@@ -447,7 +447,7 @@ if ($id > 0 && ($payment_transaction_claimed || is_null($is_transaction[0][0])))
 		$instance_table = new Table("cc_card", "username, id");
 		$param_update .= " credit = credit+'".$amount_without_vat."'";
 		$FG_EDITION_CLAUSE = " id='$id'";
-		$instance_table -> Update_table ($DBHandle, $param_update, $FG_EDITION_CLAUSE, $func_table = null);
+		$instance_table -> Update_table ($DBHandle, $param_update, $FG_EDITION_CLAUSE);
 		write_log(LOGFILE_EPAYMENT, basename(__FILE__).' line:'.__LINE__." - transactionID=$transactionID"." Update_table cc_card : $param_update - CLAUSE : $FG_EDITION_CLAUSE");
 		
 		$addfield = " (".$mc_gross." ".$currCurrency.")";

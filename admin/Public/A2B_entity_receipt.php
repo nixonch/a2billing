@@ -56,7 +56,7 @@ if ($action == "lock") {
 		$instance_table_invoice = new Table("cc_receipt");
 		$param_update_invoice = "status = '1'";
 		$clause_update_invoice = " id ='$id'";
-		$instance_table_invoice->Update_table($DBHandle, $param_update_invoice, $clause_update_invoice, $func_table = null);
+		$instance_table_invoice->Update_table($DBHandle, $param_update_invoice, $clause_update_invoice);
 	}
 	die();
 }

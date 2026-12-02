@@ -55,55 +55,55 @@ if($form_action=="ask-update") {
 	$table_invoice_conf= new Table("cc_invoice_conf");
 	$param_update_conf = "value ='".$company_name."'";
 	$clause_update_conf = "key_val = 'company_name'";
-	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf, $func_table = null);
+	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf);
 
 	$param_update_conf = "value ='".$address."'";
 	$clause_update_conf = "key_val = 'address'";
-	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf, $func_table = null);
+	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf);
 	
 	$param_update_conf = "value ='".$zipcode."'";
 	$clause_update_conf = "key_val = 'zipcode'";
-	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf, $func_table = null);
+	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf);
 	
 	$param_update_conf = "value ='".$country."'";
 	$clause_update_conf = "key_val = 'country'";
-	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf, $func_table = null);
+	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf);
 	
 	$param_update_conf = "value ='".$city."'";
 	$clause_update_conf = "key_val = 'city'";
-	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf, $func_table = null);
+	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf);
 	
 	$param_update_conf = "value ='".$phone."'";
 	$clause_update_conf = "key_val = 'phone'";
-	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf, $func_table = null);
+	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf);
 	
 	$param_update_conf = "value ='".$fax."'";
 	$clause_update_conf = "key_val = 'fax'";
-	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf, $func_table = null);
+	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf);
 	
 	$param_update_conf = "value ='".$phone."'";
 	$clause_update_conf = "key_val = 'phone'";
-	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf, $func_table = null);
+	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf);
 	
 	$param_update_conf = "value ='".$email."'";
 	$clause_update_conf = "key_val = 'email'";
-	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf, $func_table = null);
+	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf);
 	
 	$param_update_conf = "value ='".$vat."'";
 	$clause_update_conf = "key_val = 'vat'";
-	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf, $func_table = null);
+	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf);
 	
 	$param_update_conf = "value ='".$web."'";
 	$clause_update_conf = "key_val = 'web'";
-	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf, $func_table = null);
+	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf);
 	
 	$param_update_conf = "value ='".$comments."'";
 	$clause_update_conf = "key_val = 'comments'";
-	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf, $func_table = null);
+	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf);
 	
 	$param_update_conf = "value ='".$display_account."'";
 	$clause_update_conf = "key_val = 'display_account'";
-	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf, $func_table = null);
+	$table_invoice_conf -> Update_table ($DBHandle, $param_update_conf, $clause_update_conf);
 	
 }
 

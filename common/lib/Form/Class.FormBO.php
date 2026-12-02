@@ -120,7 +120,7 @@ class FormBO {
 		$instance_table_card = new Table("cc_card");
 		$param_update_card = "credit = credit + '".$credit."'";
 		$clause_update_card = " id='$card_id'";
-		$instance_table_card -> Update_table ($FormHandler->DBHandle, $param_update_card, $clause_update_card, $func_table = null);
+		$instance_table_card -> Update_table ($FormHandler->DBHandle, $param_update_card, $clause_update_card);
 	}
 	
 	static public function check_add_card_refill_diller()
@@ -231,12 +231,12 @@ class FormBO {
 		//  Substract credit for diller
 		$param_update_diller = "credit = credit - '".$credit."'";
 		$FG_TABLE_CLAUSE_DILLER = "id='$id_diller'";
-		$instance_table -> Update_table ($FormHandler -> DBHandle, $param_update_diller, $FG_TABLE_CLAUSE_DILLER, $func_table = null);
+		$instance_table -> Update_table ($FormHandler -> DBHandle, $param_update_diller, $FG_TABLE_CLAUSE_DILLER);
 
 		// REFILL CARD
 		$param_update_card = "credit = credit + '".$credit."'";
 		$clause_update_card = "id='$card_id'";
-		$instance_table -> Update_table ($FormHandler->DBHandle, $param_update_card, $clause_update_card, $func_table = null);
+		$instance_table -> Update_table ($FormHandler->DBHandle, $param_update_card, $clause_update_card);
 
 		if (D7_API_TOKEN && $credit>0 && CCMAINTITLE && $processed['sendsms']) {
 		    $result = $instance_table -> Get_list($FormHandler->DBHandle, $clause_update_card);
@@ -958,7 +958,7 @@ class FormBO {
 		$instance_table_invoice = new Table("cc_invoice");
 		$param_update_invoice = "reference = '".$reference."'";
 		$clause_update_invoice = " id ='$id_invoice'";
-		$instance_table_invoice-> Update_table ($FormHandler->DBHandle, $param_update_invoice, $clause_update_invoice, $func_table = null);
+		$instance_table_invoice-> Update_table ($FormHandler->DBHandle, $param_update_invoice, $clause_update_invoice);
 		
 	}
 	
@@ -997,12 +997,12 @@ class FormBO {
 			$instance_table_card = new Table("cc_card");
 			$param_update_card = "credit = credit + '".$credit_without_vat."'";
 			$clause_update_card = " id='$card_id'";
-			$instance_table_card -> Update_table ($FormHandler->DBHandle, $param_update_card, $clause_update_card, $func_table = null);
+			$instance_table_card -> Update_table ($FormHandler->DBHandle, $param_update_card, $clause_update_card);
 			//LINK THE REFILL TO THE PAYMENT .. UPADTE PAYMENT
 			$instance_table_pay = new Table("cc_logpayment");
 			$param_update_pay = "id_logrefill = '".$id_refill."'";
 			$clause_update_pay = " id ='$id_payment'";
-			$instance_table_pay-> Update_table ($FormHandler->DBHandle, $param_update_pay, $clause_update_pay, $func_table = null);
+			$instance_table_pay-> Update_table ($FormHandler->DBHandle, $param_update_pay, $clause_update_pay);
 		
 			// Create invoice associated
 		
@@ -1020,7 +1020,7 @@ class FormBO {
 				$count++;
 				$param_update_conf = "value ='".$count."'";
 				$clause_update_conf = "key_val = 'count_$year'";
-				$invoice_conf_table -> Update_table ($FormHandler->DBHandle, $param_update_conf, $clause_update_conf, $func_table = null);
+				$invoice_conf_table -> Update_table ($FormHandler->DBHandle, $param_update_conf, $clause_update_conf);
 			} else {
 				// insert newcount
 				$count=1;
@@ -1066,7 +1066,7 @@ class FormBO {
 				$table_payment = new Table("cc_logpayment");
 				$param_update = "agent_id = '".$id_agent."'";
 				$clause_update_payment_agent = " id ='$id_payment'";
-				$table_payment-> Update_table ($FormHandler->DBHandle, $param_update, $clause_update_payment_agent, $func_table = null);
+				$table_payment-> Update_table ($FormHandler->DBHandle, $param_update, $clause_update_payment_agent);
 				
 				$agent_table = new Table("cc_agent", "commission");
 				$agent_clause = "id = ".$id_agent;
@@ -1086,7 +1086,7 @@ class FormBO {
 					$table_agent = new Table('cc_agent');
 					$param_update_agent = "com_balance = com_balance + '".$commission."'";
 					$clause_update_agent = " id='".$id_agent."'";
-					$table_agent -> Update_table ($FormHandler->DBHandle, $param_update_agent, $clause_update_agent, $func_table = null);
+					$table_agent -> Update_table ($FormHandler->DBHandle, $param_update_agent, $clause_update_agent);
 				}
 			}	
 		}
@@ -1142,7 +1142,7 @@ class FormBO {
 			$instance_sub_table = new Table("cc_card");
 			$param_update_card = "lock_date = NOW()";
 			$clause_update_card = "id = $id";
-			$instance_sub_table -> Update_table ($FormHandler->DBHandle, $param_update_card, $clause_update_card, $func_table = null);
+			$instance_sub_table -> Update_table ($FormHandler->DBHandle, $param_update_card, $clause_update_card);
 		}
 	}
 	
@@ -1160,7 +1160,7 @@ class FormBO {
 			if ($card_lock_info != $processed['block'] && $processed['block'] == 1) {
 				$param_update_card = "lock_date = NOW()";
 				$clause_update_card = "id = ".$processed['id'];
-				$instance_sub_table -> Update_table ($FormHandler->DBHandle, $param_update_card, $clause_update_card, $func_table = null);
+				$instance_sub_table -> Update_table ($FormHandler->DBHandle, $param_update_card, $clause_update_card);
 			}
 		}
 		return true;

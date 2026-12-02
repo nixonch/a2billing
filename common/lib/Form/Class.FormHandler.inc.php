@@ -2393,7 +2393,7 @@ class FormHandler
 		$instance_sub_table = new Table($table_split[0]);
 		$SPLIT_FG_UPDATE_SET = $table_split[16]."='".$valcon."'";
 		$SPLIT_FG_UPDATE_CLAUSE = $table_split[1]."='".$value."' AND ".$table_split[5]."='".trim($id)."'";
-		$instance_sub_table -> Update_table ($this->DBHandle, $SPLIT_FG_UPDATE_SET, $SPLIT_FG_UPDATE_CLAUSE, $func_table = null);
+		$instance_sub_table -> Update_table ($this->DBHandle, $SPLIT_FG_UPDATE_SET, $SPLIT_FG_UPDATE_CLAUSE);
 	}
 	
 	
@@ -2412,7 +2412,7 @@ class FormHandler
 		}
 		$instance_sub_table = new Table($table_split[0], $table_split[1].", ".$table_split[5]);	
 		$SPLIT_FG_DELETE_CLAUSE = $table_split[1]."='".$value."' AND ".$table_split[5]."='".trim($id)."'";
-		$instance_sub_table -> Delete_table ($this->DBHandle, $SPLIT_FG_DELETE_CLAUSE, $func_table = null);
+		$instance_sub_table -> Delete_table ($this->DBHandle, $SPLIT_FG_DELETE_CLAUSE);
 	}
 	
 	

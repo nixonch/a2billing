@@ -1881,7 +1881,7 @@ function generate_invoice_reference() {
 		$count++;
 		$param_update_conf = "value ='" . $count . "'";
 		$clause_update_conf = "key_val = 'count_$year'";
-		$invoice_conf_table->Update_table($handle, $param_update_conf, $clause_update_conf, $func_table = null);
+		$invoice_conf_table->Update_table($handle, $param_update_conf, $clause_update_conf);
 	} else {
 		//insert newcount
 		$count = 1;
