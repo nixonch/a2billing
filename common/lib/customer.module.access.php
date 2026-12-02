@@ -129,12 +129,13 @@ if (!isset($_SESSION['pr_login']) || !isset($_SESSION['pr_password']) || !isset(
 		
 		if ($pr_login) {
 			
+			$userAlias = $pr_login;
 			$pr_login = $return[0];
 			
 			if ($FG_DEBUG == 1)
 				echo "<br>3. $pr_login-$pr_password-$cus_rights";
 			
-			customer_start_login_session($return, $pr_password);
+			customer_start_login_session($return, $pr_password, $userAlias);
 
 			$ticket = CustomerForms::loginTicket();
 			if ($_POST["done"]=="submit_sig") {
@@ -151,7 +152,7 @@ if (!isset($_SESSION['pr_login']) || !isset($_SESSION['pr_password']) || !isset(
 
 // Functions
 
-function customer_start_login_session($return, $password)
+function customer_start_login_session($return, $password, $userAlias)
 {
     global $DBHandle;
     if (!CustomerForms::$onForms) session_regenerate_id(true);
@@ -163,6 +164,7 @@ function customer_start_login_session($return, $password)
             $_SESSION['dealer_signup_popup'], $_SESSION['oidc_signup_card'], $_SESSION['oidc_signup_provider'],
             $_SESSION['oidc_signup_email'], $_SESSION['oidc_signup_link_failed'], $_SESSION['language_code']);
     }
+    $_SESSION['user_alias'] = $userAlias;
     $_SESSION['pr_login'] = $return[0];
     // Legacy customer pages interpolate this session value into quoted SQL literals.
     $_SESSION['pr_password'] = $DBHandle->addQ($password);
@@ -184,7 +186,7 @@ function customer_start_login_session($return, $password)
 }
 
 // Called only after a verified external identity or one-time token has resolved to this card.
-function customer_external_login($cardId)
+function customer_external_login($cardId, $beforeSession = null)
 {
     global $DBHandle;
     $DBHandle = DbConnect();
@@ -192,7 +194,8 @@ function customer_external_login($cardId)
     if (!$res || !($credentials = $res->fetchRow())) return false;
     $return = login($credentials[0], $credentials[1]);
     if (!is_array($return) || (int)$return[3] !== (int)$cardId) return false;
-    customer_start_login_session($return, $credentials[1]);
+    if ($beforeSession !== null) $beforeSession();
+    customer_start_login_session($return, $credentials[1], $credentials[0]);
     return true;
 }
 
@@ -227,7 +230,6 @@ function login ($user, $pass)
 		else
 			return -1;
 	}
-	$_SESSION["user_alias"] = $user;
 	return ($row[0]);
 }
 

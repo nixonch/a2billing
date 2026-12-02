@@ -94,16 +94,18 @@ try {
         if ($pendingCardId) $identity['signup_card_id'] = $pendingCardId;
     }
     if ($cardId) {
-        if (!customer_external_login($cardId)) {
+        $refreshProfile = function () use ($db, $identity, $cardId) {
+            CustomerOidc::updateProfile($db, $identity, $cardId);
+        };
+        if (!customer_external_login($cardId, $refreshProfile)) {
             if (!CustomerOidc::activateLinkedSignup($db, $cardId, $A2B->config)) {
                 throw new RuntimeException('Account is inactive or blocked');
             }
             Realtime::create_signup_accounts($db, $cardId);
-            if (!customer_external_login($cardId)) {
+            if (!customer_external_login($cardId, $refreshProfile)) {
                 throw new RuntimeException('Account is inactive or blocked');
             }
         }
-        CustomerOidc::updateProfile($db, $identity, $cardId);
         header('Location: userinfo', true, 303);
         exit;
     }
