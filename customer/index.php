@@ -64,7 +64,18 @@ function sendRecoveryEmails($cards, $requested_email = null, $landline = false)
             $mail->send();
             $sent = true;
             if ($requested_email === null) {
-                $mailto .= '<br>' . htmlspecialchars(preg_replace('/(?!^).(?=[^@]+@)/', '*', $recipient), ENT_QUOTES, 'UTF-8');
+                $address = trim($recipient);
+                $at = strrpos($address, '@');
+                $local = substr($address, 0, $at);
+                $domain_parts = explode('.', substr($address, $at + 1), 2);
+                $mask_part = function ($part) {
+                    $length = strlen($part);
+                    if ($length <= 2) return str_repeat('*', $length);
+                    return $part[0] . str_repeat('*', $length - 2) . $part[$length - 1];
+                };
+                $domain_parts[0] = $mask_part($domain_parts[0]);
+                $masked_address = $mask_part($local) . '@' . implode('.', $domain_parts);
+                $mailto .= '<br>' . htmlspecialchars($masked_address, ENT_QUOTES, 'UTF-8');
             }
         } catch (A2bMailException $e) {
             error_log('Customer recovery email failed (' . $e->getLogReason() . ')');

@@ -91,6 +91,7 @@ class Realtime {
 		
 		
 		if (is_array($list_friend)) {
+		    // The shared-file overwrite race is accepted until SIP and IAX use database-backed Realtime only.
 		    $fd =@ fopen($buddyfile, "w");
 			if (!$fd) {
 				$error_msg = "</br><center><b><font color=red>" . gettext("Could not open buddy file") . $buddyfile . "</font></b></center>";
@@ -146,6 +147,7 @@ class Realtime {
 			}
 			if (!$saved) throw new RuntimeException('Cannot save signup VoIP accounts');
 		} catch (Exception $error) {
+			// Administrators recover partial signup VoIP provisioning after temporary database failures.
 			error_log('Cannot create VoIP accounts for confirmed signup ' . (int)$id . ' (' . get_class($error) . ')');
 		}
 	}
