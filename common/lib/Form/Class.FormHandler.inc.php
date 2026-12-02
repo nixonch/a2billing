@@ -2261,7 +2261,17 @@ class FormHandler
 		}
 		$instance_table->FK_DELETE = ($this->FG_FK_WARNONLY ? false : true);
 
-		$this -> RESULT_QUERY = $instance_table -> Delete_table ($this->DBHandle, $this->FG_EDITION_CLAUSE, $func_table = null);
+		$lockCard = DB_TYPE === 'mysql' && $this->FG_TABLE_NAME === 'cc_card'
+			&& in_array('cc_card_identity', (array)$instance_table->FK_TABLES, true);
+		$this->RESULT_QUERY = false;
+		// Keep identity cleanup and card deletion under the same lock on MyISAM.
+		if (!$lockCard || $this->DBHandle->Execute('LOCK TABLES cc_card WRITE, ' . implode(' WRITE, ', $instance_table->FK_TABLES) . ' WRITE')) {
+			try {
+				$this->RESULT_QUERY = $instance_table->Delete_table($this->DBHandle, $this->FG_EDITION_CLAUSE);
+			} finally {
+				if ($lockCard) $this->DBHandle->Execute('UNLOCK TABLES');
+			}
+		}
 		if ($res_funct === false) $this->RESULT_QUERY = false;
 		$agent  = (isset($_SESSION["card_id"])) ? 2 : 0 ;
 		$idcust = ($agent) ? $_SESSION["card_id"]:$_SESSION["admin_id"];
