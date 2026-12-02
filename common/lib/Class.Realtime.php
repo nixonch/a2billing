@@ -124,6 +124,43 @@ class Realtime {
 		} // end if is_array
 	}
 	
+	public static function create_signup_accounts($db, $id)
+	{
+		try {
+			$card = $db->GetRow('SELECT username, useralias, uipass, language,
+				sip_buddy=1 AND NOT EXISTS (SELECT 1 FROM cc_sip_buddies WHERE name=cc_card.useralias AND id_cc_card=cc_card.id) AS create_sip,
+				iax_buddy=1 AND NOT EXISTS (SELECT 1 FROM cc_iax_buddies WHERE name=cc_card.username AND id_cc_card=cc_card.id) AS create_iax
+				FROM cc_card WHERE id=? AND id_diller=0', array($id));
+			if ($card === false) throw new RuntimeException('Cannot read confirmed signup');
+			if (!$card || (!$card['create_sip'] && !$card['create_iax'])) return;
+
+			$realtime = new self();
+			$sip = (int)$card['create_sip'];
+			$iax = (int)$card['create_iax'];
+			$saved = $realtime->insert_voip_config($sip, $iax, $id, $db->addQ($card['username']),
+				$db->addQ($card['uipass']), $db->addQ($card['useralias']), $db->addQ($card['language']));
+			if ($sip) $realtime->create_trunk_config_file('sip');
+			if ($iax) $realtime->create_trunk_config_file('iax');
+			if (RELOAD_ASTERISK_IF_SIPIAX_CREATED && !self::reload_asterisk()) {
+				error_log('Cannot connect to Asterisk after signup confirmation');
+			}
+			if (!$saved) throw new RuntimeException('Cannot save signup VoIP accounts');
+		} catch (Exception $error) {
+			error_log('Cannot create VoIP accounts for confirmed signup ' . (int)$id . ' (' . get_class($error) . ')');
+		}
+	}
+
+	public static function reload_asterisk()
+	{
+		require_once __DIR__ . '/phpagi/phpagi-asmanager.php';
+		$manager = new AGI_AsteriskManager();
+		if (!@$manager->connect(MANAGER_HOST, MANAGER_USERNAME, MANAGER_SECRET)) return false;
+		$manager->Command('sip reload');
+		$manager->Command('iax2 reload');
+		$manager->disconnect();
+		return true;
+	}
+
 	// insert_voip_config
 	// sip : 1 / 0
 	// iax : 1 / 0
@@ -185,7 +222,7 @@ class Realtime {
 
 			$QUERY = "INSERT INTO cc_voicemail_users (customer_id, sip_buddy_id, context, mailbox, password, fullname, email, language)
 					SELECT cc_card.id, cc_sip_buddies.id, cc_card.username, '701', '0000', concat(lastname,' ',firstname) fullname, email, cc_card.language FROM cc_card, cc_sip_buddies WHERE cc_card.id='$id_card' AND cc_sip_buddies.name='{$useralias}'";
-			$result = $instance_sip_table->SQLExec($this->DBHandler, $QUERY, 0);
+			$result = $result_query1 && $instance_sip_table->SQLExec($this->DBHandler, $QUERY, 0);
 			if (USE_REALTIME) {
 				$_SESSION["is_sip_iax_change"] = 1;
 				$_SESSION["is_sip_changed"] = 1;
@@ -206,6 +243,7 @@ class Realtime {
 				$_SESSION["is_iax_changed"] = 1;
 			}
 		}
+		return (!$sip || $result) && (!$iax || $result_query2);
 	
 	}
 

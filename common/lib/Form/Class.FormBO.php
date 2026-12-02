@@ -97,21 +97,8 @@ class FormBO {
      */
 	static public function create_sipiax_friends_reload()
 	{
-		$FormHandler = FormHandler::GetInstance();
-		self :: create_sipiax_friends();
-		
-		// RELOAD SIP & IAX CONF
-		require_once (dirname(__FILE__)."/../phpagi/phpagi-asmanager.php");
-		
-		$as = new AGI_AsteriskManager();
-		// && CONNECTING  connect($server=NULL, $username=NULL, $secret=NULL)
-		$res =@  $as->connect(MANAGER_HOST,MANAGER_USERNAME,MANAGER_SECRET);				
-		if	($res) {
-			$res = $as->Command('sip reload');		
-			$res = $as->Command('iax2 reload');		
-			// && DISCONNECTING	
-			$as->disconnect();
-		} else {
+		self::create_sipiax_friends();
+		if (!Realtime::reload_asterisk()) {
 			echo "Error : Manager Connection";
 		}
 	}

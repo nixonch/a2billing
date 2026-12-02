@@ -109,6 +109,7 @@ if (!empty($key)) {
 }
 
 if ($card) {
+	Realtime::create_signup_accounts($db, $card['id']);
 	$message = $confirmed_status === 1 ? gettext("Welcome! Your account has been successfully activated. Thank you!")
 		: gettext('Your account is awaiting administrator approval.');
 

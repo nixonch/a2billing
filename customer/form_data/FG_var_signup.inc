@@ -606,7 +606,7 @@ $HD_Form->FG_BUTTON_EDITION_SRC = $HD_Form->FG_BUTTON_ADITION_SRC = Images_Path 
 $HD_Form->FG_ADD_PAGE_CONFIRM_BUTTON = gettext("SIGNUP");
 
 $HD_Form->FG_ADDITIONAL_FUNCTION_BEFORE_ADD = $quicksignup ? '' : 'convert_username_to_id';
-$HD_Form->FG_ADDITIONAL_FUNCTION_AFTER_ADD = 'processing_card_signup';
+$HD_Form->FG_ADDITIONAL_FUNCTION_AFTER_ADD = $status === 3 ? 'create_notification_signup' : 'processing_card_signup';
 
 $HD_Form->FG_GO_LINK_AFTER_ACTION_EDIT = $_SERVER['PHP_SELF'] . "?atmenu=document&stitle=Document&wh=AC&id=";
 $HD_Form->FG_GO_LINK_AFTER_ACTION_DELETE = $_SERVER['PHP_SELF'] . "?atmenu=document&stitle=Document&wh=AC&id=";

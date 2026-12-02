@@ -335,8 +335,11 @@ if ($external_signup) {
                     CustomerOidc::signupData($external_identity, $signup_card['id'], $activation_token),
                     $signup_card['id'], $signup_card['mailbox'], $signup_card['loginkey']));
             if (!$saved || $db->Affected_Rows() != 1) throw new RuntimeException('Pending registration has changed');
-            if ($external_identity['email_verified_for_link'] && !CustomerOidc::confirmSignup($db, $activation_token, $A2B->config)) {
-                throw new RuntimeException('Cannot complete registration');
+            if ($external_identity['email_verified_for_link']) {
+                if (!CustomerOidc::confirmSignup($db, $activation_token, $A2B->config)) {
+                    throw new RuntimeException('Cannot complete registration');
+                }
+                Realtime::create_signup_accounts($db, $signup_card['id']);
             }
         }
         $HD_Form->FG_ADDITION_BOUND_VALUES['email'] = $signup_email;

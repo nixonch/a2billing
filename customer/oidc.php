@@ -95,7 +95,11 @@ try {
     }
     if ($cardId) {
         if (!customer_external_login($cardId)) {
-            if (!CustomerOidc::activateLinkedSignup($db, $cardId, $A2B->config) || !customer_external_login($cardId)) {
+            if (!CustomerOidc::activateLinkedSignup($db, $cardId, $A2B->config)) {
+                throw new RuntimeException('Account is inactive or blocked');
+            }
+            Realtime::create_signup_accounts($db, $cardId);
+            if (!customer_external_login($cardId)) {
                 throw new RuntimeException('Account is inactive or blocked');
             }
         }
