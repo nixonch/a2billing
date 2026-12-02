@@ -252,6 +252,7 @@ if ($popup_select>=1) {
 } else {
 // Search form
     $HD_Form -> FG_FILTER_SEARCH_FORM = true;
+    $HD_Form -> FG_FILTER_SEARCH_DELETE_ALL = false;
 
     $HD_Form -> FG_FILTER_SEARCH_TOP_TEXT = gettext('Define specific criteria to search for cards created.');
     $HD_Form -> FG_FILTER_SEARCH_1_TIME = true;
