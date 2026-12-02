@@ -89,7 +89,9 @@ $customer_script = basename($_SERVER['SCRIPT_FILENAME']);
 CustomerForms::checkRequest($customer_script);
 if (!CustomerForms::$onForms) {
     if ($customer_script === 'index.php' && isset($_POST['forms_ticket'])) {
-        CustomerForms::acceptLogin($_POST['forms_ticket']);
+        CustomerForms::acceptPortalTicket('forms_ticket');
+    } elseif ($customer_script === 'index.php' && isset($_POST['reset_ticket'])) {
+        CustomerForms::acceptPortalTicket('reset_ticket');
     } elseif ($customer_script === 'userinfo.php' && !$_GET && isset($_POST['forms_ticket']) && count($_POST) === 1) {
         $admin_login_card = CustomerForms::takeTicket($_POST['forms_ticket'], 'admin_card_id');
         CustomerForms::portalSession();

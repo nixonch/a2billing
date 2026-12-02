@@ -222,8 +222,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($action)
                 $password_reset_error = gettext('Use 8 to 49 Latin letters and numbers, including at least one of each.');
             } elseif (!isset($_POST['confirm_password']) || $_POST['new_password'] !== $_POST['confirm_password']) {
                 $password_reset_error = gettext('Value mismatch, New Password should be equal to Confirm New Password');
-            } elseif (CustomerEmailLogin::savePassword(DbConnect(), $_POST['reset_grant'], $_POST['new_password'])) {
-                CustomerForms::submit('index?password_reset_success=1', array('form_session' => CustomerForms::$handle));
+            } elseif (CustomerEmailLogin::savePassword(DbConnect(), $_POST['reset_grant'], $_POST['new_password'], $cardId)) {
+                CustomerForms::submit('index', array('reset_ticket' => CustomerForms::passwordResetTicket($cardId)));
             } else {
                 $password_reset = false;
                 $email_login_error = true;

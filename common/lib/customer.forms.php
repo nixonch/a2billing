@@ -245,6 +245,17 @@ class CustomerForms
         return self::newTicket(array('forms_account' => $account, 'ticket_browser' => self::$browser));
     }
 
+    /**
+     * Issue a one-time ticket bound to the browser that submitted the reset form.
+     *
+     * @param int|string $cardId ID of the card confirmed by the password update.
+     * @return string Opaque ticket for the portal.
+     */
+    public static function passwordResetTicket($cardId)
+    {
+        return self::newTicket(array('reset_card_id' => $cardId, 'ticket_browser' => self::$browser));
+    }
+
     public static function takeTicket($ticket, $field)
     {
         if (!self::validHandle($ticket) || !isset($_SERVER['HTTP_ORIGIN'])) self::deny();
@@ -270,8 +281,15 @@ class CustomerForms
         if (!session_start()) self::deny();
     }
 
-    public static function acceptLogin($ticket)
+    /**
+     * Redeem a form ticket on the portal. A reset ticket ends the session only for the updated card.
+     *
+     * @param string $name POST field containing the ticket, either forms_ticket or reset_ticket.
+     * @return never Ends the request after sending a handoff, result or error response.
+     */
+    public static function acceptPortalTicket($name)
     {
+        $ticket = $_POST[$name];
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !self::validHandle($ticket)) self::deny();
         header('Cache-Control: no-store');
         header("Content-Security-Policy: frame-ancestors 'self'; default-src 'none'; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'");
@@ -280,14 +298,27 @@ class CustomerForms
             // cookies can be absent from the original POST by the opaque form.
             if (!isset($_SERVER['HTTP_ORIGIN']) || $_SERVER['HTTP_ORIGIN'] !== 'null') self::deny();
             header('Referrer-Policy: strict-origin');
-            self::submit(self::$portal . 'index?complete=1', array('forms_ticket' => $ticket));
+            self::submit(self::$portal . 'index?complete=1', array($name => $ticket));
+        }
+        header('Referrer-Policy: no-referrer');
+        if ($name === 'reset_ticket') {
+            $cardId = self::takeTicket($ticket, 'reset_card_id');
+            if (isset($_COOKIE['UICSESSION']) && self::validHandle($_COOKIE['UICSESSION'])) {
+                // PHP does not reload the cookie after switching from the detached ticket.
+                session_id($_COOKIE['UICSESSION']);
+                self::portalSession();
+                if (isset($_SESSION['card_id']) && (string)$_SESSION['card_id'] === (string)$cardId) {
+                    if (!session_destroy()) self::deny();
+                }
+            }
+            header('Location: index?form=1&password_reset_success=1', true, 303);
+            exit;
         }
         $account = self::takeTicket($ticket, 'forms_account');
         self::portalSession();
         if (!session_regenerate_id(true)) self::deny();
         $_SESSION = $account;
         session_write_close();
-        header('Referrer-Policy: no-referrer');
         echo '<!doctype html><meta charset="utf-8"><script>if(parent===self){location.replace("userinfo");}'
             . 'else{parent.postMessage("customer-signed-in",' . json_encode(self::$portalOrigin) . ');}</script>';
         exit;

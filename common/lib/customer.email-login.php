@@ -74,7 +74,18 @@ class CustomerEmailLogin
         return $card ? $card[1] : false;
     }
 
-    public static function savePassword($db, $grant, $password)
+    /**
+     * Save the new password and consume the reset grant in the same update.
+     *
+     * @param ADOConnection $db Customer database connection.
+     * @param string $grant Reset grant submitted by the form.
+     * @param string $password New password validated by the form.
+     * @param int|string|null $cardId Receives the updated card ID on success.
+     * @return bool Whether the grant was accepted and the password saved.
+     * @throws RuntimeException If the grant cannot be read or the password cannot be saved.
+     * @throws ADODB_Exception If a query fails with ADOdb exception handling enabled.
+     */
+    public static function savePassword($db, $grant, $password, &$cardId = null)
     {
         $card = self::read($db, $grant, true);
         if (!$card) return false;
@@ -86,7 +97,9 @@ class CustomerEmailLogin
             array($password, 'reset.' . $card[2], $card[3], $card[2], $card[0], $card[1])) === false) {
             throw new RuntimeException('Cannot save the new password');
         }
-        return (int)$db->Affected_Rows() === 1;
+        if ((int)$db->Affected_Rows() !== 1) return false;
+        $cardId = $card[3];
+        return true;
     }
 
     private static function read($db, $value, $reset)
