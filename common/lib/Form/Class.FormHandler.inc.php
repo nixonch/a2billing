@@ -2275,8 +2275,8 @@ class FormHandler
 		if ($res_funct === false) $this->RESULT_QUERY = false;
 		$agent  = (isset($_SESSION["card_id"])) ? 2 : 0 ;
 		$idcust = ($agent) ? $_SESSION["card_id"]:$_SESSION["admin_id"];
-		if ($this -> FG_ENABLE_LOG == 1) {
-		    $this -> logger -> insertLog($idcust, 3, "A ".strtoupper($this->FG_INSTANCE_NAME)." DELETED" , "A RECORD IS DELETED, EDITION CLAUSE USED IS ".$this->FG_EDITION_CLAUSE, $this->FG_TABLE_NAME, $_SERVER['REMOTE_ADDR'], $_SERVER['REQUEST_URI'], $param_update, $agent);
+		if ($this -> FG_ENABLE_LOG == 1 && (!$lockCard || $this->RESULT_QUERY)) {
+		    $this -> logger -> insertLog($idcust, 3, "A ".strtoupper($this->FG_INSTANCE_NAME)." DELETED" , "A RECORD IS DELETED, EDITION CLAUSE USED IS ".$this->FG_EDITION_CLAUSE, $this->FG_TABLE_NAME, $_SERVER['REMOTE_ADDR'], $_SERVER['REQUEST_URI'], '', $agent);
 		}
 		$pageName = explode('?', basename($_SERVER['REQUEST_URI']));
 		$_SESSION["last_page"] = array_shift($pageName);
