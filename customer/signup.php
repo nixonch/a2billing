@@ -200,6 +200,10 @@ $HD_Form->init();
 
 $signup_card = false;
 if (!$dealer_signup) {
+    $processed =& $HD_Form->getProcessed();
+    $processed['sip_buddy'] = $sip_account;
+    $processed['iax_buddy'] = $iax_account;
+
     try {
         CustomerOidc::validateLocation($HD_Form->DBHandle, $country, $id_timezone);
     } catch (Exception $error) {
