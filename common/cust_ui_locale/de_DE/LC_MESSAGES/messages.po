@@ -4333,11 +4333,20 @@ msgstr "Ihr Passwort konnte nicht gespeichert werden. Bitte versuchen Sie es ern
 msgid "Use 8 to 49 Latin letters and numbers, including at least one of each."
 msgstr "Verwenden Sie 8 bis 49 lateinische Buchstaben und Ziffern, darunter mindestens einen Buchstaben und eine Ziffer."
 
-msgid "A password reset email has been sent to you."
-msgstr "Eine E-Mail zum Zurücksetzen Ihres Passworts wurde Ihnen gesendet."
+msgid "Check your email. If a password reset is available, the email will include a link. Otherwise, it will tell you what to do next."
+msgstr "Prüfen Sie Ihr E-Mail-Postfach. Wenn Sie Ihr Passwort zurücksetzen können, enthält die E-Mail einen Link. Andernfalls steht darin, was Sie als Nächstes tun können."
 
-msgid "Your home phone can't receive SMS.<br>A password reset email has been sent to you."
-msgstr "Ihr Festnetztelefon kann keine SMS empfangen.<br>Eine E-Mail zum Zurücksetzen Ihres Passworts wurde Ihnen gesendet."
+msgid "Your home phone can't receive SMS."
+msgstr "Ihr Festnetztelefon kann keine SMS empfangen."
+
+msgid "Account status"
+msgstr "Kontostatus"
+
+msgid "Your account is awaiting email confirmation."
+msgstr "Die Bestätigung Ihrer E-Mail-Adresse steht noch aus."
+
+msgid "Contact the administrator for help accessing your account."
+msgstr "Wenden Sie sich an den Administrator, wenn Sie Hilfe beim Zugriff auf Ihr Konto benötigen."
 
 #~ msgid "Deletion confirmation"
 #~ msgstr "Lösch-Bestätigung"

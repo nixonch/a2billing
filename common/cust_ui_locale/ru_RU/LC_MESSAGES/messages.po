@@ -4939,11 +4939,20 @@ msgstr "Не удалось сохранить пароль. Повторите 
 msgid "Use 8 to 49 Latin letters and numbers, including at least one of each."
 msgstr "Используйте от 8 до 49 латинских букв и цифр, хотя бы одну букву и одну цифру."
 
-msgid "A password reset email has been sent to you."
-msgstr "Вам отправлено письмо для восстановления пароля."
+msgid "Check your email. If a password reset is available, the email will include a link. Otherwise, it will tell you what to do next."
+msgstr "Проверьте почту. Если пароль можно сбросить, в письме будет ссылка. В остальных случаях мы подскажем, что делать дальше."
 
-msgid "Your home phone can't receive SMS.<br>A password reset email has been sent to you."
-msgstr "Ваш домашний телефон не может принимать SMS.<br>Вам отправлено письмо для восстановления пароля."
+msgid "Your home phone can't receive SMS."
+msgstr "Ваш домашний телефон не может принимать SMS."
+
+msgid "Account status"
+msgstr "Состояние аккаунта"
+
+msgid "Your account is awaiting email confirmation."
+msgstr "Ваш аккаунт ожидает подтверждения адреса электронной почты."
+
+msgid "Contact the administrator for help accessing your account."
+msgstr "Обратитесь к администратору за помощью с доступом к аккаунту."
 
 
 #: templates/default/index.tpl

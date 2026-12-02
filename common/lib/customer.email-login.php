@@ -22,17 +22,20 @@ class CustomerEmailLogin
         $baseUrl = self::portalUrl($baseUrl);
         if ($baseUrl === false) throw new RuntimeException('Invalid customer interface URL');
         $baseUrl .= '/';
-        if (!$card || !in_array($card['status'], array(1, 8))) return $baseUrl;
+        if (!$card || !in_array($card['status'], array(1, 8))) return $reset ? false : $baseUrl;
 
         $token = bin2hex(a2b_random_bytes(32));
         $hash = self::digest($token, $card['uipass'], $card['email']);
         $prefix = $reset ? 'password_reset' : 'fastsignin';
         if ($db->Execute('UPDATE cc_card SET ' . $prefix . '_token=?, ' . $prefix . '_expires=DATE_ADD(UTC_TIMESTAMP(), INTERVAL 15 MINUTE)'
-            . ' WHERE id=? AND status IN (1,8) AND BINARY uipass=? AND BINARY email=?',
+            . ' WHERE id=? AND status IN (1,8) AND BINARY uipass=? AND BINARY email=?' . ($reset ? self::RESET_GROUP_CONDITION : ''),
             array($hash, $card['id'], $card['uipass'], $card['email'])) === false) {
             throw new RuntimeException('Cannot store a sign-in token');
         }
-        if ((int)$db->Affected_Rows() !== 1) throw new RuntimeException('The account has changed');
+        if ((int)$db->Affected_Rows() !== 1) {
+            if ($reset) return false;
+            throw new RuntimeException('The account has changed');
+        }
         // Fragments are not sent in HTTP requests, access logs or Referer headers.
         return $baseUrl . 'fastsignin' . ($reset ? '?reset=1' : '') . '#' . $card['id'] . '.' . $token;
     }

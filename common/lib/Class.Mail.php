@@ -353,6 +353,7 @@ class Mail {
 	public function setMessage($message)
 	{
 		$this->messageParts = array($message);
+		$this->linkMarker = '';
 	}
 	
 	public function setToEmail($to_email)
@@ -370,6 +371,7 @@ class Mail {
 		$this->attachfile = $attachfile;
 	}
 
+	// For password recovery, report whether the delivered email contains a newly issued reset link.
 	public function send($to_email = null)
 	{
 		if (!empty ($to_email)){
@@ -378,20 +380,37 @@ class Mail {
 		try {
 			$link = '';
 			$card = null;
-			if (count($this->messageParts) > 1) {
-				global $A2B;
-				require_once __DIR__ . '/customer.email-login.php';
+			$reset = $this->linkMarker === self::$CUSTOMER_PASSWORD_RESET;
+			$has_link_marker = count($this->messageParts) > 1;
+			if ($reset || $has_link_marker) {
 				$recipient = trim((string)$this->to_email);
 				if ($this->signinCard && $recipient !== '' && strpos($recipient, ',') === false
 					&& strcasecmp($recipient, trim((string)$this->signinCard['email'])) === 0) {
 					$card = $this->signinCard;
 				}
-				$reset = $this->linkMarker === self::$CUSTOMER_PASSWORD_RESET;
-				$url = CustomerEmailLogin::issue($this->DBHandle, $card, $A2B->config['signup']['urlcustomerinterface'], $reset);
-				$link = htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
 			}
-			a2b_mail($card ? $card['email'] : $this->to_email, $this->title, implode($link, $this->messageParts),
-				$this->from_email, $this->from_name, null, $this->attachfile);
+			if ($has_link_marker) {
+				global $A2B;
+				require_once __DIR__ . '/customer.email-login.php';
+				$url = CustomerEmailLogin::issue($this->DBHandle, $card, $A2B->config['signup']['urlcustomerinterface'], $reset);
+				if ($url !== false) $link = htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
+			}
+			$title = $this->title;
+			$message = implode($link, $this->messageParts);
+			if ($reset && $link === '') {
+				// Account status notices intentionally use the recovery form's locale, regardless of the card language.
+				$title = gettext('Account status');
+				$status = $card ? (int)$card['status'] : 0;
+				if ($status === 2) {
+					$message = gettext('Your account is awaiting administrator approval.');
+				} elseif ($status === 3) {
+					$message = gettext('Your account is awaiting email confirmation.');
+				} else {
+					$message = gettext('Contact the administrator for help accessing your account.');
+				}
+			}
+			a2b_mail($has_link_marker && $card ? $card['email'] : $this->to_email, $title, $message, $this->from_email, $this->from_name, null, $this->attachfile);
+			if ($reset) return $link !== '';
 		} catch (\PHPMailer\PHPMailer\Exception $e) {
 			throw new A2bMailException("Error sent mail : ".$e->getMessage()."\n", 0, $e);
         } catch (RuntimeException $e) {

@@ -4009,11 +4009,20 @@ msgstr "Не вдалося зберегти пароль. Повторіть с
 msgid "Use 8 to 49 Latin letters and numbers, including at least one of each."
 msgstr "Використовуйте від 8 до 49 латинських літер і цифр, щонайменше одну літеру й одну цифру."
 
-msgid "A password reset email has been sent to you."
-msgstr "Вам надіслано лист для відновлення пароля."
+msgid "Check your email. If a password reset is available, the email will include a link. Otherwise, it will tell you what to do next."
+msgstr "Перевірте пошту. Якщо пароль можна скинути, у листі буде посилання. В інших випадках ми підкажемо, що робити далі."
 
-msgid "Your home phone can't receive SMS.<br>A password reset email has been sent to you."
-msgstr "Ваш домашній телефон не може отримувати SMS.<br>Вам надіслано лист для відновлення пароля."
+msgid "Your home phone can't receive SMS."
+msgstr "Ваш домашній телефон не може отримувати SMS."
+
+msgid "Account status"
+msgstr "Стан облікового запису"
+
+msgid "Your account is awaiting email confirmation."
+msgstr "Ваш обліковий запис очікує на підтвердження адреси електронної пошти."
+
+msgid "Contact the administrator for help accessing your account."
+msgstr "Зверніться до адміністратора по допомогу з доступом до облікового запису."
 
 #~ msgid "Here you can view your ratecards"
 #~ msgstr "Тут Ви можете переглянути Ваші тарифні плани"

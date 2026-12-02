@@ -50,6 +50,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $private_view) {
 getpost_ifset(array ('error', 'password', 'username', 'action'));
 if (empty($A2B->config['signup']['enable_forgot_password']) && isset($action)
     && in_array($action, array('email', 'password_reset_open', 'password_reset'), true)) CustomerForms::deny();
+
+function sendRecoveryEmails($cards, $requested_email = null, $landline = false)
+{
+    $sent = false;
+    $mailto = '';
+    foreach ($cards as $card) {
+        try {
+            $mail = new Mail(Mail::$TYPE_FORGETPASSWORD, $card[0]);
+            $recipient = $mail->getToEmail();
+            if ($requested_email === null ? !a2b_valid_card_email(trim($recipient)) : $recipient !== $requested_email) continue;
+            $mail->replaceInEmail(Mail::$CUSTOMER_INTERFACE, CUSTOMER_INTERFACE_URL);
+            $mail->send();
+            $sent = true;
+            if ($requested_email === null) {
+                $mailto .= '<br>' . htmlspecialchars(preg_replace('/(?!^).(?=[^@]+@)/', '*', $recipient), ENT_QUOTES, 'UTF-8');
+            }
+        } catch (A2bMailException $e) {
+            error_log('Customer recovery email failed (' . $e->getLogReason() . ')');
+        }
+    }
+    if (!$sent) return false;
+
+    $message = gettext('Check your email. If a password reset is available, the email will include a link. Otherwise, it will tell you what to do next.');
+    if ($landline) $message = gettext("Your home phone can't receive SMS.") . '<br>' . $message;
+    return $message . $mailto . '<br><br>' . gettext('You can now close this tab.');
+}
+
 $pr_email = a2b_getpost_scalar('pr_email', $has_pr_email);
 
 if ($has_pr_email && isset ($action)) {
@@ -90,22 +117,9 @@ if ($has_pr_email && isset ($action)) {
 			}
 			$notmobile = ((strpos($phone,'49')===0 && strpos($phone,'491')!==0) || strpos($phone,'38044')===0) ? true : false;
 			if (!D7_API_TOKEN || $secsleft<3600 || $notmobile) {
-			    foreach ($list as $recordset) {
-				list ($id_card, $username, $lastname, $firstname, $email, $uipass, $cardalias, $phone, $secsleft) = $recordset;
-				if (filter_var(trim($email), FILTER_VALIDATE_EMAIL)) try {
-				    $mail = new Mail(Mail::$TYPE_FORGETPASSWORD, $id_card);
-				    $mail -> replaceInEmail(Mail::$CUSTOMER_INTERFACE, CUSTOMER_INTERFACE_URL);
-				    $mail -> send();
-				    $mailto .= "<br>".preg_replace("/(?!^).(?=[^@]+@)/", "*", $email);
-				} catch (A2bMailException $e) {
-				    $error_msg = $e->getMessage();
-				}
-			    }
-			    if ($notmobile) {
-				sendForgot(5,gettext("Your home phone can't receive SMS.<br>A password reset email has been sent to you.").$mailto."<br><br>".gettext("You can now close this tab."));
-			    } else {
-				sendForgot(5,gettext("A password reset email has been sent to you.").$mailto."<br><br>".gettext("You can now close this tab."));
-			    }
+			    $message = sendRecoveryEmails($list, null, $notmobile);
+			    if ($message !== false) sendForgot(5, $message);
+			    sendForgot(7, gettext("Mail sender error.<br>Try again please."));
 			}
 			switch(LANGUAGE) {
 			    case 'german'	: $message = "Login: $cardalias\nPasswort: $uipass"; break;
@@ -153,16 +167,8 @@ if ($has_pr_email && isset ($action)) {
 			    } catch (A2bMailException $e) {
 				$error_msg = $e->getMessage();
 			    }
-			    foreach ($list as $recordset) {
-				list ($id_card, $username, $lastname, $firstname, $email, $uipass, $cardalias, $phone, $secsleft) = $recordset;
-				if (filter_var(trim($email), FILTER_VALIDATE_EMAIL)) try {
-				    $mail = new Mail(Mail::$TYPE_FORGETPASSWORD, $id_card);
-				    $mail -> replaceInEmail(Mail::$CUSTOMER_INTERFACE, CUSTOMER_INTERFACE_URL);
-				    $mail -> send();
-				} catch (A2bMailException $e) {
-				    $error_msg = $e->getMessage();
-				}
-			    }
+			    $message = sendRecoveryEmails($list);
+			    if ($message !== false) sendForgot(5, $message);
 			    sendForgot(7,gettext("SMS sender error.<br>Try again please."));
 			}
 			$DBHandle->Execute("UPDATE cc_card SET last_sms=NOW() WHERE id='$id_card'");
@@ -170,29 +176,14 @@ if ($has_pr_email && isset ($action)) {
 		    }
 		    sendForgot(7,gettext("Please provide your valid email address<br>to get your login information"));
 		}
-		$QUERY = "SELECT id, username, lastname, firstname, email, uipass, useralias FROM cc_card WHERE BINARY email=?";
+		$QUERY = "SELECT id FROM cc_card WHERE BINARY email=?";
 		$res = $DBHandle->Execute($QUERY, array($pr_email));
-		$num = 0;
-		if ($res)
-			$num = $res->RecordCount();
-		if (!$num) {
+		if (!$res || !$res->RecordCount()) {
 			sendForgot(6,gettext("No such login exists"));
 		}
-		for ($i = 0; $i < $num; $i++) {
-			$list[] = $res->fetchRow();
-		}
-		foreach ($list as $recordset) {
-			list ($id_card, $username, $lastname, $firstname, $email, $uipass, $cardalias) = $recordset;
-			try {
-				$mail = new Mail(Mail :: $TYPE_FORGETPASSWORD, $id_card);
-				if ($mail->getToEmail() !== $pr_email) throw new A2bMailException('The recipient has changed');
-				$mail -> replaceInEmail(Mail::$CUSTOMER_INTERFACE, CUSTOMER_INTERFACE_URL);
-				$mail -> send();
-			} catch (A2bMailException $e) {
-				sendForgot(7,gettext("Mail sender error.<br>Try again please."));
-			}
-		}
-		sendForgot(5,gettext("A password reset email has been sent to you.")."<br><br>".gettext("You can now close this tab."));
+		$message = sendRecoveryEmails($res->GetArray(), $pr_email);
+		if ($message !== false) sendForgot(5, $message);
+		sendForgot(7, gettext("Mail sender error.<br>Try again please."));
 	} else {
 		sendForgot(7,gettext("Invalid Action"));
 	}
